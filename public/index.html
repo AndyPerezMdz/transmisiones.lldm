@@ -49,6 +49,7 @@
   .sala-menu { display: flex; gap: 2px; }
   .btn-borrar:hover { color: var(--rojo-texto); background: var(--rojo-suave); }
   .sala-acciones { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
+  @media (max-width: 560px) { .sala-acciones { grid-template-columns: 1fr; } }
   .sala-bloque { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid var(--borde); }
   .enlace-fila { display: flex; flex-direction: column; gap: 4px; }
   .enlace-tit { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 13px; }

@@ -317,6 +317,8 @@ body.experto #noHistory, body.experto .otra-laptop .ayuda { display: none !impor
   .ahora-titulo { font-size: 30px; }
   .controles { grid-template-columns: 1fr; }
   .controles #btnPrev, .controles #btnNext, .controles #btnClear { display: none; }
+  .letrero { grid-template-columns: 1fr 1fr; }
+  .letrero #btnBanner { grid-column: 1 / -1; }
   .barra-movil { display: flex; gap: 8px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
     background: color-mix(in srgb, var(--superficie) 92%, transparent); border-top: 1px solid var(--borde); backdrop-filter: blur(10px); }
   .barra-movil .btn { height: 54px; font-size: 16px; flex: 1; }
@@ -392,4 +394,9 @@ body.experto #noHistory, body.experto .otra-laptop .ayuda { display: none !impor
   .col-aire .col-cuerpo > .controles { grid-template-columns: 1fr 1.8fr 1fr 1fr; }
   .col-aire .controles #btnNext { grid-column: auto; grid-row: auto; }
   .col-aire .controles .btn { font-size: 11px; height: 50px; }
+}
+/* Celular angosto (iPhone SE y similares) */
+@media (max-width: 380px) {
+  .col-cab .fila, .registro .fila { flex-wrap: wrap; }
+  .barra-movil .btn { min-width: 0; padding: 0 8px; font-size: 14px; letter-spacing: .06em; }
 }

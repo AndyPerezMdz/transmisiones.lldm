@@ -43,6 +43,14 @@ input[type=range] { width: 100%; margin-top: 8px; }
 .barra-guardar.cambios #saveMsg { color: var(--titulo); font-weight: 600; }
 .barra-guardar.cambios #saveMsg::before { content: "● "; color: var(--oro); }
 .barra-guardar .crece { flex: 1; }
+@media (max-width: 700px) {
+  .barra-guardar { flex-wrap: wrap; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
+  .barra-guardar #saveMsg { flex-basis: 100%; text-align: center; }
+  .barra-guardar .crece { display: none; }
+  .barra-guardar .btn { flex: 1; min-width: 0; }
+  .barra-guardar #btnSave { flex: 2; }
+  .editor-grid { padding-bottom: 130px; }
+}
 
 @media (max-width: 1000px) {
   .editor-grid { grid-template-columns: 1fr; }

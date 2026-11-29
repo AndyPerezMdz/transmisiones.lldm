@@ -48,7 +48,10 @@ test('poner un himno lo manda al aire y al overlay de OBS', async () => {
   await buscarYPoner(cab, 'h1');
   await assert.doesNotReject(cab.waitForFunction(() => document.querySelector('#onairLabel').textContent.startsWith('Himno 1')));
   await ov.waitForFunction(() => document.querySelector('.lt.on .lt-card'));
-  assert.match((await letrerosEnObs(ov)).join(' '), /Himno 1/);
+  const enObs = (await letrerosEnObs(ov)).join(' ');
+  assert.match(enObs, /Himno/);
+  assert.match(enObs, /Canto de prueba/);
+  assert.doesNotMatch(enObs, /Himno\s*\d/, 'el número del himno no debe salir en la transmisión: ' + enObs);
   assert.deepEqual(errores, []);
   await ctx.close();
 });
@@ -77,7 +80,7 @@ test('varios letreros al aire a la vez (tema y letrero libre)', async () => {
   await cab.click('.tab[data-tab="aviso"]'); await cab.fill('#avText', 'Santa Cena'); await cab.click('#btnAviso');
   await ov.waitForFunction(() => document.querySelectorAll('.lt.on .lt-card').length >= 3);
   const todo = (await letrerosEnObs(ov)).join(' | ');
-  for (const t of ['Himno 1', 'La fe que vence', 'Santa Cena']) assert.ok(todo.includes(t), t + ' no salió: ' + todo);
+  for (const t of ['Canto de prueba', 'La fe que vence', 'Santa Cena']) assert.ok(todo.includes(t), t + ' no salió: ' + todo);
   await ctx.close();
 });
 

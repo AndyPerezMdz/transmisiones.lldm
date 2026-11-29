@@ -53,7 +53,7 @@ for (const [id, n] of Object.entries(POSITIONS)) posSel.append(new Option(n, id)
 for (const [id, n] of Object.entries(LADOS)) document.querySelector('[data-b="lado"]').append(new Option(n, id));
 
 // ---------- Vista previa de la transmisión (logos + letrero + expositor) ----------
-const SAMPLES = [['Lectura', 'Juan 3:16'], ['Himno 25', 'Un título de himno algo largo para probar'], ['Tema', 'La fe que vence al mundo'], ['Transmitiendo desde', 'Colonia, ciudad, estado']];
+const SAMPLES = [['Lectura', 'Juan 3:16'], ['Himno', 'Un título de himno algo largo para probar'], ['Tema', 'La fe que vence al mundo'], ['Transmitiendo desde', 'Colonia, ciudad, estado']];
 let selected = 'tag';
 const txStage = $('bannerStage'), txBox = $('bannerBox');
 const fitTx = fitStage(txStage, txBox, { center: false });
@@ -514,7 +514,7 @@ function renderLayerRows() {
 const SCREEN_SAMPLES = [
   { item: { kind: 'bible', key: 'b', version: 'Reina-Valera 1909', slides: [{ header: 'Juan 3:16', verse: 16, text: 'Porque de tal manera amó Dios al mundo, que ha dado á su Hijo unigénito, para que todo aquel que en él cree, no se pierda, mas tenga vida eterna.' }] }, index: 0 },
   { item: { kind: 'hymn', key: 'h', slides: [{ header: 'Título del himno', label: 'Estrofa 1', lines: ['Así se verá la letra', 'de un himno o un coro', 'en la pantalla', 'de letra completa.'] }] }, index: 0 },
-  { item: { kind: 'hymn', key: 'p', slides: [{ header: 'Himno 25', title: 'Título del himno', lines: [] }] }, index: 0 },
+  { item: { kind: 'hymn', key: 'p', slides: [{ header: 'Himno', title: 'Título del himno', lines: [] }] }, index: 0 },
   { item: null, index: 0, theme: 'La fe que vence al mundo' }
 ];
 let ssample = 0;

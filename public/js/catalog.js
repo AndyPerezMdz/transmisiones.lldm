@@ -26,7 +26,9 @@ export function createCatalog({ songs = [], bible }) {
   function songItem(ref) {
     const s = (ref.id && songs.find(x => x.id === ref.id)) || byNum[ref.kind]?.get(Number(ref.number));
     if (!s) return null;
-    const head = s.number ? kindName[s.kind] + ' ' + s.number : kindName[s.kind];
+    // A la transmisión no sale el número: el de nuestro himnario no siempre es el del libro que tiene
+    // la gente (ediciones, cantos importados). El número solo se ve en la cabina.
+    const head = kindName[s.kind];
     const slides = [{ header: head, title: s.title, lines: [] }];
     for (const sec of s.sections || []) {
       const lines = sec.lines.filter(l => l.trim());

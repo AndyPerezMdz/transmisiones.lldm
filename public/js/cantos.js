@@ -4,7 +4,7 @@ import { norm } from './detector.js';
 import { parseSongText, songToText, parseSongBook, normalizeSong } from './song-text.js';
 
 import { $, toast, mountNav, modal } from './ui.js';
-import { leerFotos, borrarCapturas, limpiarCapturasViejas } from './foto-canto.js';
+import { leerFotos } from './foto-canto.js';
 import { aTextoEditor } from './foto-texto.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -55,10 +55,9 @@ form.addEventListener('submit', async e => {
   const { data, error } = await query.select('id, kind, number, title, sections').single();
   if (error) return toast('No se guardó: ' + error.message);
   songs = current ? songs.map(s => s.id === data.id ? data : s) : [...songs, data];
-  const conFoto = !!foto;
   terminarFoto();
   sortSongs(); kind = data.kind; setTab(); edit(data);
-  toast(conFoto ? 'Canto guardado. La foto se borró.' : 'Canto guardado', 'ok');
+  toast('Canto guardado', 'ok');
 });
 
 $('btnDelete').onclick = async () => {
@@ -81,11 +80,10 @@ $('tabs').addEventListener('click', e => {
 const sortSongs = () => songs.sort((a, b) => a.kind.localeCompare(b.kind) || (a.number ?? 1e9) - (b.number ?? 1e9) || a.title.localeCompare(b.title));
 
 // ---------- Leer de una foto (partitura o página del himnario) ----------
-// La foto vive en Supabase solo mientras revisas: se borra al guardar o al descartar.
-let foto = null; // { paths, urls }
+// Se lee en este navegador: la foto no se sube a ningún lado.
+let foto = null; // { urls }
 function terminarFoto() {
   if (!foto) return;
-  borrarCapturas(demo ? null : sb, foto.paths);
   foto.urls.forEach(u => URL.revokeObjectURL(u));
   foto = null; $('fotoPanel').hidden = true;
 }
@@ -94,23 +92,22 @@ $('btnFoto').onclick = () => {
   $('fotoDestino').textContent = current ? `“${current.title}”` : (kind === 'hymn' ? 'Himnario' : 'Coros');
   $('fotoDlg').showModal();
 };
-$('fotoDescartar').onclick = () => { terminarFoto(); toast('Foto descartada y borrada.', 'info'); };
+$('fotoDescartar').onclick = () => terminarFoto();
 for (const input of document.querySelectorAll('#fotoDlg input[type=file]')) input.addEventListener('change', async () => {
   const files = [...input.files]; input.value = '';
   if (!files.length) return;
   $('fotoDlg').close();
   terminarFoto();
   const urls = files.slice(0, 4).map(f => URL.createObjectURL(f));
-  foto = { paths: [], urls };
+  foto = { urls };
   const mio = foto;
   $('fotoMinis').replaceChildren(...urls.map(u => { const a = el('a'); a.href = u; a.target = '_blank'; const img = el('img'); img.src = u; img.alt = 'Foto del canto'; a.append(img); return a; }));
   $('fotoPanel').hidden = false; $('fotoAviso').hidden = true;
   $('fotoTitulo').textContent = 'Leyendo la foto…';
   const estado = t => { if (foto === mio) $('fotoEstado').textContent = t; };
   try {
-    const { res, paths, aviso } = await leerFotos({ sb: demo ? null : sb, teamId: team?.id, files, tipo: input.dataset.tipo, onEstado: estado });
-    if (foto !== mio) return borrarCapturas(demo ? null : sb, paths); // ya la descartaron
-    foto.paths = paths;
+    const res = await leerFotos({ files, tipo: input.dataset.tipo, onEstado: estado });
+    if (foto !== mio) return; // ya la descartaron
     if (!current) {
       form.kind.value = kind;
       if (res.numero) form.number.value = res.numero;
@@ -121,9 +118,8 @@ for (const input of document.querySelectorAll('#fotoDlg input[type=file]')) inpu
     }
     form.lyrics.value = aTextoEditor(res.secciones);
     $('fotoTitulo').textContent = 'Revisa la letra y corrige lo que haga falta';
-    estado((res.motor === 'ia' ? 'Leída con IA. ' : 'Leída con el lector gratis. ') + 'Compárala con la foto (tócala para verla grande) y luego presiona Guardar canto.');
-    const notas = [aviso, res.dudas ? 'Dudas: ' + res.dudas : ''].filter(Boolean).join(' ');
-    $('fotoAviso').hidden = !notas; $('fotoAviso').textContent = notas;
+    estado('Compárala con la foto (tócala para verla grande) y luego presiona Guardar canto.');
+    if (input.dataset.tipo === 'coro') { $('fotoAviso').hidden = false; $('fotoAviso').textContent = 'En partituras el lector se equivoca más: revisa sobre todo que las estrofas no se hayan mezclado.'; }
     if (!res.secciones?.length) toast('No se encontró letra. Prueba con una foto más derecha y con más luz.', 'info');
     form.lyrics.focus();
   } catch (err) {
@@ -132,7 +128,6 @@ for (const input of document.querySelectorAll('#fotoDlg input[type=file]')) inpu
     estado(err.message);
   }
 });
-addEventListener('pagehide', () => { if (foto?.paths.length) borrarCapturas(demo ? null : sb, foto.paths); });
 
 // ---------- Bienvenida: equipo sin cantos ----------
 function showWelcome() { $('bienvenida').hidden = songs.length > 0; }
@@ -246,7 +241,6 @@ for (const b of document.querySelectorAll('[data-base]')) b.onclick = importBase
     }
     document.querySelector('.pagina-cabeza .ayuda').textContent = `Himnario y coros de “${team.name}”. Todo el equipo los ve y los puede editar; lo que agregues aparece al instante en el buscador de la cabina.`;
     songs = await loadSongs(team.id);
-    if (!demo) limpiarCapturasViejas(sb, team.id);
   } catch (err) { toast(err.message); }
   sortSongs(); edit(null); showWelcome();
 })();

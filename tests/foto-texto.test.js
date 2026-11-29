@@ -49,3 +49,10 @@ test('un renglón en blanco del OCR a media estrofa no la parte si sigue en min�
   const r = limpiarTexto(`10 Título\n\nCoro\nGrande es tu fidelidad,\n\ngrande es tu fidelidad.\n\n2 La noche oscura`, 'himno');
   assert.deepEqual(r.secciones, [{ tipo: 'coro', lineas: ['Grande es tu fidelidad,', 'grande es tu fidelidad.'] }, { tipo: 'estrofa', lineas: ['La noche oscura'] }]);
 });
+
+test('partitura: fuera créditos y notas leídas como letras', () => {
+  const r = limpiarTexto(`Cristo vive en mí\nLetra y música: Anónimo\n1 al alalal\nCris- to vi- ve en mí, a- le- lu- ya,\nglo- ria al Rey de re- yes por siem- pre\n© 2021`, 'coro');
+  assert.equal(r.titulo, 'Cristo vive en mí');
+  assert.deepEqual(r.secciones, [{ tipo: 'estrofa', lineas: ['Cristo vive en mí, aleluya,', 'gloria al Rey de reyes por siempre'] }]);
+  assert.deepEqual(limpiarTexto('Título\nQuien cree en Cristo', 'coro').secciones[0].lineas, ['Quien cree en Cristo']);
+});

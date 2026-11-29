@@ -134,23 +134,13 @@ Línea del coro
 
 ### Leer de una foto
 
-**Leer de una foto** lee una partitura de coro o una página del himnario y llena el editor para revisar antes de guardar.
+**Leer de una foto** lee una partitura de coro o una página del himnario y llena el editor para revisar antes de guardar. Todo pasa en el navegador y la foto no se sube a ningún lado:
 
-1. La foto se achica en el navegador y se sube al bucket privado `capturas/<equipo>/`.
-2. La función `leer-canto` (`supabase/functions/leer-canto`) la descarga con el token del usuario, así que las reglas del bucket deciden quién puede leerla. Luego la manda a la API de Claude, que quita notas y acordes, junta sílabas y separa estrofas y coro.
-3. Si la función no está configurada o falla, se lee en el navegador con Tesseract.js (OCR gratis, desde jsDelivr), y `public/js/foto-texto.js` limpia el texto.
-4. La foto se borra al guardar o descartar. Las olvidadas por más de 2 horas se borran cuando alguien del equipo abre Cantos.
+1. La foto se achica. En partituras se pasa a blanco y negro y se borran las líneas del pentagrama.
+2. Se lee con Tesseract.js, un OCR gratis que se descarga de jsDelivr la primera vez.
+3. `public/js/foto-texto.js` limpia el texto: junta sílabas ("a - le - lu - ya"), quita notas, acordes y créditos, y separa estrofas y coro.
 
-Para activar la IA (una vez):
-
-```powershell
-npx supabase login
-npx supabase link --project-ref yufdhggeikaicukbiusm
-npx supabase secrets set ANTHROPIC_API_KEY=tu-llave
-npx supabase functions deploy leer-canto
-```
-
-`ANTHROPIC_MODEL` es opcional: por defecto se usa `claude-sonnet-5-5`. La llave vive solo como secreto en Supabase y nunca va en `config.js` ni en el repo.
+En partituras con varias estrofas apiladas bajo el mismo pentagrama, el lector las puede mezclar, así que hay que revisarlas.
 
 ## Desarrollo
 

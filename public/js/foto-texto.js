@@ -20,6 +20,10 @@ function pareceLetra(linea, tipo) {
   const letras = (linea.match(LETRA) || []).length;
   const visibles = linea.replace(/\s/g, '').length;
   if (letras < 3) return false;
+  // Créditos: "Letra y música: …", "Arreglo de …", "© 2020"
+  if (/^(letra|m[uú]sica|autor|arr(eglo|\.)|compositor|adaptaci[oó]n|traducci[oó]n)\b.*|©|copyright/i.test(linea)) return false;
+  // Cabezas de nota leídas como letras: "alalal", "ooooo"
+  if (tipo === 'coro' && linea.split(/\s+/).some(w => /(\p{L}{1,2})\1\1/u.test(w))) return false;
   if (tipo === 'coro' && letras / visibles < 0.7) return false;
   // Acordes sueltos: "Do Sol Re7", "C G Am D7"
   if (/^(?:\s*(?:do|re|mi|fa|sol|la|si|[A-G])(?:#|b|m|maj|min|sus|dim|aug|\d)*\s*)+$/i.test(linea)) return false;

@@ -18,6 +18,7 @@
 import { subscribe } from '/js/live.js';
 import { roomId, qs } from '/js/db.js';
 import { anunciar } from '/js/presencia.js';
+import '/js/errores.js';
 import { createBanner, createLayers, fitStage, LETREROS, mergeDesign } from '/js/render.js';
 
 if (qs.has('preview')) document.body.classList.add(qs.get('preview') === 'cam' ? 'camara' : 'preview');

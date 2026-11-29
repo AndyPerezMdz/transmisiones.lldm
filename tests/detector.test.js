@@ -105,3 +105,15 @@ test('citas que la voz escribe raro', () => {
   assert.deepEqual(labels('cantemos el himno numero 5'), []);    // "numero" no es Números
   assert.deepEqual(labels('Juan 3 16 2 veces'), ['Juan 3:16']);
 });
+
+test('más formas de decir las citas', () => {
+  assert.deepEqual(labels('1a de Corintios 13'), ['1 Corintios 13']);
+  assert.deepEqual(labels('2da de Timoteo 3 16'), ['2 Timoteo 3:16']);
+  assert.deepEqual(labels('Juan tres, dieciséis al dieciocho'), ['Juan 3:16-18']);
+  assert.deepEqual(labels('Proverbios tres cinco y seis'), ['Proverbios 3:5-6']);
+  assert.deepEqual(labels('el evangelio según San Mateo 5 3'), ['Mateo 5:3']);
+  assert.deepEqual(labels('Romanos doce del uno al dos'), ['Romanos 12:1-2']);
+  assert.deepEqual(labels('Mateo veintiocho diecinueve y veinte'), ['Mateo 28:19-20']);
+  assert.deepEqual(labels('Salmo ciento diecinueve versículo ciento cinco'), ['Salmos 119:105']);
+  assert.deepEqual(labels('Romanos 8:28'), ['Romanos 8:28']);
+});

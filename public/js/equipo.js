@@ -159,6 +159,27 @@ $('backupDownload').onclick = async () => {
   btn.disabled = false; btn.innerHTML = html;
 };
 
+// Copias automáticas que hace Supabase cada domingo (se guardan las últimas 8).
+async function cargarAutoRespaldos() {
+  const ol = $('autoRespaldos'); ol.replaceChildren();
+  if (demo || !team?.id) { $('autoVacio').textContent = 'En modo de prueba no hay copias automáticas.'; return; }
+  const { data, error } = await sb.from('respaldos').select('id, creado, cantos').eq('team_id', team.id).order('creado', { ascending: false });
+  if (error) { $('autoVacio').textContent = 'No se pudieron leer las copias automáticas (¿falta correr el SQL nuevo?).'; return; }
+  $('autoVacio').hidden = data.length > 0;
+  for (const r of data) {
+    const fecha = new Date(r.creado).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    const b = el('button', { class: 'btn btn-sec', type: 'button', text: 'Descargar', 'data-icon': 'bajar', 'data-icon-size': 14 });
+    b.onclick = async () => {
+      const { data: d, error: e } = await sb.from('respaldos').select('datos').eq('id', r.id).single();
+      if (e) return toast(e.message);
+      const blob = new Blob([JSON.stringify(d.datos, null, 1)], { type: 'application/json' });
+      const a = el('a', { href: URL.createObjectURL(blob), download: `respaldo-automatico-${String(r.creado).slice(0, 10)}.json` });
+      document.body.append(a); a.click(); a.remove();
+    };
+    ol.append(el('li', {}, el('span', { text: fecha.charAt(0).toUpperCase() + fecha.slice(1) + ' · ' + r.cantos + ' cantos' }), b));
+  }
+}
+
 $('backupFile').addEventListener('change', async e => {
   const file = e.target.files[0]; e.target.value = '';
   if (!file) return;
@@ -226,4 +247,5 @@ $('inviteForm').addEventListener('submit', async e => {
   sb = await supa();
   $('siteUrl').textContent = location.host;
   try { await load(); } catch (err) { toast(err.message); }
+  cargarAutoRespaldos().catch(() => {});
 })();

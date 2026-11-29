@@ -156,7 +156,10 @@ function createDetector({ hymns = [], coros = [], bible = {} } = {}) {
     const ctx = { ...context };
     const original = String(raw);
     const folded = fold(original);
-    let text = ' ' + wordsToDigits(norm(original).replace(/[¿?¡!;"“”()]/g, ' ').replace(/\s+/g, ' ')) + ' ';
+    let text = ' ' + wordsToDigits(norm(original).replace(/[¿?¡!;"“”()]/g, ' ')
+      .replace(/([a-zñ])([,.:])/g, '$1 $2 ')            // "tres, dieciséis" → "tres , dieciséis"
+      .replace(/\b([123])(?:ª|º|era|ero|ra|ro|er|da|do|a|o)\b/g, '$1') // "1a", "1ra", "2do" → "1", "2"
+      .replace(/\s+/g, ' ')) + ' ';
     // "1 de corintios" -> "1 corintios"
     const push = (item, at) => { if (item && !found.some(f => f.key === item.key)) found.push({ ...item, at }); };
     const spans = [];

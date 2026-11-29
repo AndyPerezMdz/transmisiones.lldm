@@ -81,6 +81,13 @@ Si el receptor (DJI) va a la laptop de la transmisión y la cabina se maneja en 
 - **Manual**: el botón *Manual* de la barra abre el PDF del bucket `manual` de Supabase (archivo `manual-cabina-en-vivo.pdf`; se sube desde Storage).
 - **Atajos extra**: teclado numérico (`6`/`+` siguiente, `4`/`-` anterior, `0` quitar, `.` ocultar, `Enter` poner la sugerencia), controles de presentación (`AvPág`/`RePág`) y `F13`–`F16` para Stream Deck (siguiente, anterior, quitar, ocultar).
 
+### Calidad: pruebas, errores y respaldos
+
+- **Pruebas**: `npm test` (detector) y `npm run test:e2e` (abre la app con Playwright y revisa cabina, overlay, práctica, semáforo, registro y celular). Corren solas en GitHub en cada push (*Actions → Pruebas*). La primera vez en tu compu: `npm install` y `npx playwright install chromium`.
+- **Errores**: lo que truene en el navegador (cabina, overlay, etc.) queda en la tabla `errores` de Supabase (*Table Editor → errores*). Se borran solos a los 90 días.
+- **Respaldo automático**: cada domingo Supabase guarda una copia de cantos y diseños de cada equipo (tabla `respaldos`, últimas 8). Se descargan en *Equipo → Copias automáticas*. Usa la extensión `pg_cron`, que el SQL activa.
+- **Oído privado**: el canal del Oído es privado; solo los miembros del equipo de la sala pueden mandar o recibir texto.
+
 ## Uso
 
 **Voz:** presiona **Escuchar** (`M`). Lo que se detecta aparece como tarjeta. Con `Enter` la pones al aire y con `Supr` la descartas. Si el expositor dice "versículo 18" sin repetir el libro, se usa el último libro y capítulo que mencionó.

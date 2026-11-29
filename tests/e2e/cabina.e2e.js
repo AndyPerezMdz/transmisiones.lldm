@@ -1,0 +1,136 @@
+// Pruebas de punta a punta: abren la app en modo demo con un navegador de verdad (Playwright)
+// y revisan que lo importante funcione: poner cosas al aire, que lleguen al overlay de OBS, etc.
+// Correr: npm run test:e2e   (la primera vez: npx playwright install chromium)
+import test, { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { readFile } from 'node:fs/promises';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const PORT = 5199, BASE = `http://127.0.0.1:${PORT}`;
+let server, browser;
+
+before(async () => {
+  server = spawn(process.execPath, ['scripts/dev.mjs'], { env: { ...process.env, PORT: String(PORT) }, stdio: 'ignore' });
+  for (let i = 0; i < 50; i++) { try { await fetch(BASE + '/'); break; } catch { await new Promise(r => setTimeout(r, 100)); } }
+  browser = await chromium.launch();
+});
+after(async () => { await browser?.close(); server?.kill(); });
+
+// Contexto nuevo por prueba, con la guía de "primera vez" ya vista.
+async function nuevo(viewport = { width: 1366, height: 768 }) {
+  const ctx = await browser.newContext({ viewport, acceptDownloads: true });
+  await ctx.addInitScript(() => { try { localStorage.setItem('cabina-guia-vista', '1'); } catch {} });
+  const errores = [];
+  const abrir = async ruta => {
+    const p = await ctx.newPage();
+    p.on('pageerror', e => errores.push(ruta + ': ' + e.message));
+    await p.goto(BASE + ruta);
+    return p;
+  };
+  return { ctx, abrir, errores };
+}
+const sala = (extra = '') => `/control?sala=demo&demo${extra}`;
+async function buscarYPoner(p, q) {
+  await p.click('.tab[data-tab="buscar"]');
+  await p.fill('#search', q);
+  await p.waitForSelector('#results li');
+  await p.press('#search', 'Enter');
+}
+const letrerosEnObs = ov => ov.locator('.lt.on .lt-card').allTextContents();
+
+test('poner un himno lo manda al aire y al overlay de OBS', async () => {
+  const { ctx, abrir, errores } = await nuevo();
+  const ov = await abrir('/overlay?sala=demo&demo');
+  const cab = await abrir(sala());
+  await cab.waitForFunction(() => window.simularVoz);
+  await buscarYPoner(cab, 'h1');
+  await assert.doesNotReject(cab.waitForFunction(() => document.querySelector('#onairLabel').textContent.startsWith('Himno 1')));
+  await ov.waitForFunction(() => document.querySelector('.lt.on .lt-card'));
+  assert.match((await letrerosEnObs(ov)).join(' '), /Himno 1/);
+  assert.deepEqual(errores, []);
+  await ctx.close();
+});
+
+test('la voz sugiere la cita y Enter la pone', async () => {
+  const { ctx, abrir, errores } = await nuevo();
+  const cab = await abrir(sala());
+  await cab.waitForFunction(() => document.querySelector('#suggestions') && window.simularVoz);
+  await cab.waitForTimeout(1500); // que cargue la Biblia
+  await cab.evaluate(() => window.simularVoz('abramos en Filipenses cuatro ocho nueve'));
+  await cab.waitForSelector('#suggestions li');
+  assert.match(await cab.locator('#suggestions li .label').first().textContent(), /Filipenses 4:8-9/);
+  await cab.keyboard.press('Enter');
+  await cab.waitForFunction(() => document.querySelector('#onairLabel').textContent.includes('Filipenses'));
+  assert.deepEqual(errores, []);
+  await ctx.close();
+});
+
+test('varios letreros al aire a la vez (tema y letrero libre)', async () => {
+  const { ctx, abrir } = await nuevo();
+  const ov = await abrir('/overlay?sala=demo&demo');
+  const cab = await abrir(sala());
+  await cab.waitForFunction(() => window.simularVoz);
+  await buscarYPoner(cab, 'h1');
+  await cab.fill('#theme', 'La fe que vence'); await cab.press('#theme', 'Enter');
+  await cab.click('.tab[data-tab="aviso"]'); await cab.fill('#avText', 'Santa Cena'); await cab.click('#btnAviso');
+  await ov.waitForFunction(() => document.querySelectorAll('.lt.on .lt-card').length >= 3);
+  const todo = (await letrerosEnObs(ov)).join(' | ');
+  for (const t of ['Himno 1', 'La fe que vence', 'Santa Cena']) assert.ok(todo.includes(t), t + ' no salió: ' + todo);
+  await ctx.close();
+});
+
+test('el modo práctica no manda nada a OBS', async () => {
+  const { ctx, abrir } = await nuevo();
+  const ov = await abrir('/overlay?sala=demo&demo');
+  const cab = await abrir(sala('&practica=1'));
+  await cab.waitForFunction(() => window.simularVoz);
+  assert.ok(await cab.locator('#practicaBar').isVisible());
+  await buscarYPoner(cab, 'c1');
+  await cab.waitForFunction(() => document.querySelector('#onairLabel').textContent.startsWith('Coro'));
+  await ov.waitForTimeout(1200);
+  assert.deepEqual(await letrerosEnObs(ov), []);
+  await ctx.close();
+});
+
+test('el semáforo ve a OBS y el registro del culto se descarga', async () => {
+  const { ctx, abrir } = await nuevo();
+  const cab = await abrir(sala());
+  await cab.waitForFunction(() => window.simularVoz);
+  await abrir('/overlay?sala=demo&demo');
+  await cab.waitForFunction(() => document.querySelector('#semaforo [data-s="obs"]').dataset.ok === 'si', null, { timeout: 8000 });
+  await cab.waitForTimeout(1500);
+  await cab.evaluate(() => window.simularVoz('cantemos el himno número uno'));
+  await buscarYPoner(cab, 'h1');
+  await cab.waitForTimeout(1000);
+  const [descarga] = await Promise.all([cab.waitForEvent('download'), cab.click('#regDescargar')]);
+  const texto = await readFile(await descarga.path(), 'utf8');
+  assert.match(texto, /REGISTRO DEL CULTO/);
+  assert.match(texto, /cantemos el himno número uno/);
+  assert.match(texto, /Himno 1/);
+  await ctx.close();
+});
+
+test('la cabina cabe en una laptop sin scroll de página', async () => {
+  const { ctx, abrir, errores } = await nuevo({ width: 1366, height: 768 });
+  const cab = await abrir(sala());
+  await cab.waitForFunction(() => window.simularVoz);
+  const [alto, ventana] = await cab.evaluate(() => [document.documentElement.scrollHeight, innerHeight]);
+  assert.ok(alto <= ventana + 1, `la página mide ${alto} y la ventana ${ventana}`);
+  assert.deepEqual(errores, []);
+  await ctx.close();
+});
+
+test('ninguna página truena ni se sale de lado en celular', async () => {
+  const { ctx, abrir, errores } = await nuevo({ width: 390, height: 844 });
+  for (const ruta of ['/?demo', sala(), '/diseno?sala=demo&demo', '/cantos?demo', '/equipo?demo', '/oido?sala=demo&demo']) {
+    const p = await abrir(ruta);
+    await p.waitForTimeout(800);
+    const deLado = await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
+    assert.equal(deLado, false, ruta + ' se sale de lado');
+    await p.close();
+  }
+  assert.deepEqual(errores, []);
+  await ctx.close();
+});

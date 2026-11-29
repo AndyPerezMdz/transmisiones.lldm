@@ -1,5 +1,7 @@
 // Piezas de interfaz compartidas: tema claro/oscuro, barra de navegación y avisos.
 import { demo, supa, qs, myTeams, pickTeam, manualUrl } from './db.js';
+import { SUPABASE_URL } from '../config.js';
+import './errores.js';
 import { icon, hydrateIcons } from './icons.js';
 export { icon };
 
@@ -112,6 +114,13 @@ export function mountNav(active, { roomName = '' } = {}) {
       el('div', { class: 'nav-der' }, sala_, manual, help, themeButton(),
         demo ? el('span', { class: 'nav-boton', title: 'Sin base de datos', text: 'Demo' }) : salir)));
   document.body.prepend(header);
+  // Modo de prueba: que nadie lo confunda con la cabina real.
+  if (demo && SUPABASE_URL) {
+    const sin = new URL(location.href); sin.searchParams.delete('demo');
+    header.after(el('div', { class: 'aviso-demo' },
+      el('span', { text: 'Estás en el modo de prueba: no se guarda nada y no sale a la transmisión real.' }),
+      el('a', { href: sin.pathname + sin.search, text: 'Salir del modo de prueba' })));
+  }
   // Pinta la app con la paleta del equipo (ya se aplicó la última conocida antes de dibujar).
   myTeams().then(ts => { const t = pickTeam(ts); if (t) applyTheme(t.theme); }).catch(() => {});
   return header;

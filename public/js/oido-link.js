@@ -11,14 +11,22 @@ export function createOidoLink(room, onMessage) {
     bc.onmessage = e => onMessage(e.data || {});
     return { send: msg => bc.postMessage(msg), close: () => bc.close(), ready: Promise.resolve() };
   }
-  let channel = null, queue = [];
-  const ready = supa().then(sb => new Promise(resolve => {
-    channel = sb.channel(name, { config: { broadcast: { self: false, ack: false } } });
-    channel.on('broadcast', { event: 'm' }, ({ payload }) => onMessage(payload || {}))
+  // Canal privado: solo los miembros del equipo de la sala pueden mandar o recibir (reglas en realtime.messages).
+  let channel = null, queue = [], reintento = null;
+  const conectar = () => supa().then(async sb => {
+    await sb.realtime.setAuth?.();
+    const viejo = channel; channel = null;
+    if (viejo) sb.removeChannel(viejo);
+    const ch = channel = sb.channel(name, { config: { private: true, broadcast: { self: false, ack: false } } });
+    ch.on('broadcast', { event: 'm' }, ({ payload }) => onMessage(payload || {}))
       .subscribe(status => {
-        if (status === 'SUBSCRIBED') { for (const m of queue) channel.send({ type: 'broadcast', event: 'm', payload: m }); queue = []; resolve(); }
+        if (ch !== channel) return;
+        if (status === 'SUBSCRIBED') { for (const m of queue) ch.send({ type: 'broadcast', event: 'm', payload: m }); queue = []; }
+        else if (['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(status)) { clearTimeout(reintento); reintento = setTimeout(conectar, 5000); }
       });
-  }));
+  });
+  const ready = conectar();
+  addEventListener('online', conectar);
   return {
     send(msg) {
       if (channel?.state === 'joined') channel.send({ type: 'broadcast', event: 'm', payload: msg });

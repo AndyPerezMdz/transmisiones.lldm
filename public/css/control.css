@@ -489,3 +489,14 @@ body.practica .col-aire::after { border-color: rgb(91 141 239 / .35); }
 .col-aire .letrero .crece { display: none; }
 .col-aire .letrero .btn { height: 38px; padding: 0 10px; font-size: 10.5px; letter-spacing: .14em; min-width: 0; }
 .col-aire .letrero-estado { font: italic 14px var(--display); color: rgb(241 236 225 / .5); }
+
+/* Lo último que pusiste: plegable */
+.hist-toggle { border: 0; background: none; padding: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; color: inherit; }
+.hist-toggle h3 { display: inline-flex; align-items: center; gap: 6px; }
+.hist-toggle h3::before { content: ""; width: 7px; height: 7px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg); margin: -3px 4px 0 2px; transition: transform .2s; }
+body.hist-cerrado .hist-toggle h3::before { transform: rotate(-45deg); margin-top: 0; }
+body.hist-cerrado #history, body.hist-cerrado #noHistory, body.hist-cerrado #clearHistory { display: none !important; }
+#histN { color: var(--suave); letter-spacing: .1em; }
+/* Con el aviso del modo de prueba arriba, la cabina se encoge para seguir sin scroll */
+@media (min-width: 1101px) and (min-height: 620px) { body:has(.aviso-demo) .cab { height: calc(100dvh - 69px - 38px); } }

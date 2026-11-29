@@ -223,6 +223,7 @@ function render() {
   }
 
   const h = $('history'); h.replaceChildren();
+  $('histN').textContent = state.history.length ? `(${state.history.length})` : '';
   $('noHistory').hidden = state.history.length > 0;
   $('clearHistory').hidden = !state.history.length;
   for (const entry of state.history.slice(0, 12)) {
@@ -510,6 +511,16 @@ function renderResults() {
   });
   ol.children[sel]?.scrollIntoView({ block: 'nearest' });
 }
+
+// ---------- "Lo último que pusiste": se puede plegar (se recuerda en esta computadora) ----------
+const HIST_KEY = 'cabina-historial-plegado';
+function setHist(plegado) {
+  document.body.classList.toggle('hist-cerrado', plegado);
+  $('histToggle').setAttribute('aria-expanded', String(!plegado));
+  try { localStorage.setItem(HIST_KEY, plegado ? '1' : '0'); } catch {}
+}
+$('histToggle').onclick = () => setHist(!document.body.classList.contains('hist-cerrado'));
+try { setHist(localStorage.getItem(HIST_KEY) === '1'); } catch {}
 
 // ---------- Para después (cola) ----------
 // Cuando el expositor anuncia algo que va a leer o cantar más adelante, se aparta aquí.

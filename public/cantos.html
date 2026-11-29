@@ -34,7 +34,7 @@
   .opcion-inicio b { color: var(--titulo); }
   .envuelve { flex-wrap: wrap; }
   @media (max-width: 960px) { .opciones-inicio { grid-template-columns: 1fr; } }
-  @media (max-width: 860px) { .cantos { grid-template-columns: 1fr; } .campos { grid-template-columns: 1fr 1fr; } .campos label:last-child { grid-column: span 2; } }
+  @media (max-width: 860px) { .cantos { grid-template-columns: minmax(0, 1fr); } .cantos > * { min-width: 0; } .campos { grid-template-columns: 1fr 1fr; } .campos label:last-child { grid-column: span 2; } }
 </style>
 </head>
 <body>

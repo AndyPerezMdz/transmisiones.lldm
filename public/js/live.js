@@ -20,7 +20,12 @@ export function createPublisher(room, { getState, onSyncChange = () => {}, pract
     let failed = false;
     try {
       const sb = await supa();
-      const { error } = await sb.from('rooms').update({ state }).eq('id', room);
+      let { error } = await sb.from('rooms').update({ state }).eq('id', room);
+      // Sesión vencida (la laptop se durmió, se cayó el internet un rato): se renueva y se reintenta.
+      if (error && (error.code === 'PGRST301' || /jwt|token|expired/i.test(error.message || ''))) {
+        await sb.auth.refreshSession().catch(() => {});
+        ({ error } = await sb.from('rooms').update({ state }).eq('id', room));
+      }
       if (error) throw error;
       onSyncChange('ok');
     } catch (err) {
@@ -33,6 +38,10 @@ export function createPublisher(room, { getState, onSyncChange = () => {}, pract
     }
   }
   setInterval(() => { if (pending) flush(); }, 5000);
+  // Al volver el internet o al regresar a la pestaña, se manda de inmediato lo pendiente.
+  const ahora = () => { if (pending) flush(); };
+  addEventListener('online', ahora);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') ahora(); });
 
   return {
     publish(state) {
@@ -97,12 +106,25 @@ export function subscribe(room, onState, onDesign = () => {}, { practica = false
   const refresh = () => loadRoom(room).then(r => { if (r) { applyDesign(r.design); if (!practica) apply(r.state); } }).catch(() => {});
   refresh();
   if (!demo) {
-    supa().then(sb => sb.channel('sala-' + room)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'rooms', filter: 'id=eq.' + room }, p => {
-        if (p.new?.design) applyDesign(p.new.design);
-        if (!practica) apply(p.new?.state);
-      })
-      .subscribe(status => { if (status === 'SUBSCRIBED') refresh(); }));
+    // Si el canal de tiempo real se cae (internet, sesión), se vuelve a abrir solo.
+    let canal = null, reintento = null;
+    const conectar = () => supa().then(sb => {
+      const viejo = canal; canal = null;
+      if (viejo) sb.removeChannel(viejo);
+      const ch = canal = sb.channel('sala-' + room)
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'rooms', filter: 'id=eq.' + room }, p => {
+          if (p.new?.design) applyDesign(p.new.design);
+          if (!practica) apply(p.new?.state);
+        })
+        .subscribe(status => {
+          if (ch !== canal) return; // un canal viejo que se cerró a propósito
+          if (status === 'SUBSCRIBED') refresh();
+          else if (['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(status)) { clearTimeout(reintento); reintento = setTimeout(conectar, 5000); }
+        });
+    });
+    conectar();
+    addEventListener('online', () => { refresh(); conectar(); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
     // Red de seguridad por si se cae el realtime un rato.
     setInterval(refresh, 15000);
   }

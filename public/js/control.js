@@ -1,5 +1,6 @@
 // Cabina: escucha al expositor, sugiere lo que dijo y controla TVs y OBS.
-import { demo, requireSession, loadSongs, loadBible, roomId, qs } from './db.js';
+import { demo, requireSession, loadSongs, loadBible, roomId, qs, supa } from './db.js';
+import { hoy, nuevoRegistro, textoRegistro, descargarTexto, juntar, subirRegistro } from './registro.js';
 import { vigilar } from './presencia.js';
 import { createCatalog } from './catalog.js';
 import { createPublisher, loadRoom } from './live.js';
@@ -105,6 +106,7 @@ const actions = {
     dropWhere(s => s.item.key === item.key);
     state.cola = (state.cola || []).filter(c => c.label !== item.label);
     registrar('puestos', { kind: item.kind, label: item.label });
+    contarUso();
     commit();
   },
   go(i) {
@@ -550,64 +552,53 @@ function renderCola() {
 $('colaVaciar').onclick = () => { state.cola = []; commit(); };
 
 // ---------- Registro del culto (lo que se escuchó y lo que se puso) ----------
-// Se guarda en esta computadora, por sala y por día, y se descarga como texto.
-const hoy = () => new Date().toLocaleDateString('sv'); // AAAA-MM-DD
+// Se guarda en esta computadora y, con Supabase, también en la nube (por sala y por día).
+// Así se puede descargar después desde Salas aunque se cierre o se cambie de laptop.
 const REG_KEY = 'cabina-registro:' + room + (practica ? ':practica' : '');
 let registro = (() => { try { const r = JSON.parse(localStorage.getItem(REG_KEY) || 'null'); if (r?.fecha === hoy()) return r; } catch {} return null; })()
-  || { fecha: hoy(), inicio: Date.now(), oido: [], detectados: [], puestos: [] };
-let regTimer;
+  || nuevoRegistro();
+let regTimer, nubeTimer, nube = null; // nube: { sb, teamId } cuando se puede subir
 function registrar(tipo, dato) {
-  if (registro.fecha !== hoy()) registro = { fecha: hoy(), inicio: Date.now(), oido: [], detectados: [], puestos: [] };
+  if (registro.fecha !== hoy()) registro = nuevoRegistro();
   const lista = registro[tipo];
   if (tipo !== 'oido' && lista.length && lista[lista.length - 1].label === dato.label && Date.now() - lista[lista.length - 1].at < 60000) return;
   lista.push(tipo === 'oido' ? { at: Date.now(), text: dato } : { at: Date.now(), ...dato });
   clearTimeout(regTimer);
   regTimer = setTimeout(() => { try { localStorage.setItem(REG_KEY, JSON.stringify(registro)); } catch {} pintaRegistro(); }, 800);
+  programarSubida();
+}
+// Se sube como mucho cada 20 s (y al cerrar), para no gastar peticiones.
+function programarSubida(ya = false) {
+  if (!nube || nubeTimer && !ya) return;
+  clearTimeout(nubeTimer);
+  nubeTimer = setTimeout(async () => {
+    nubeTimer = null;
+    const err = await subirRegistro(nube.sb, { room, teamId: nube.teamId, registro }).catch(e => e);
+    $('registroNube').textContent = err ? 'No se pudo guardar en la nube; queda en esta computadora.' : 'Guardado en la nube a las ' + hora(Date.now()) + '.';
+  }, ya ? 0 : 20000);
+}
+addEventListener('pagehide', () => { if (nubeTimer) programarSubida(true); });
+async function conectarRegistroNube(teamId) {
+  if (demo || practica || !teamId) return;
+  const sb = await supa();
+  const { data } = await sb.from('registros').select('datos').eq('room_id', room).eq('fecha', hoy()).maybeSingle();
+  if (data?.datos) { registro = juntar(registro, data.datos); pintaRegistro(); }
+  nube = { sb, teamId };
+  $('registroNube').textContent = 'Se guarda también en la nube. Lo descargas después desde Salas.';
 }
 function pintaRegistro() {
   const n = registro.oido.length, p = registro.puestos.length;
   $('registroInfo').textContent = n || p ? `${n} frases escuchadas · ${p} cosas puestas en pantalla` : 'Todavía no hay nada.';
 }
 const hora = t => new Date(t).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' });
-function textoRegistro() {
-  const r = registro, sala = $('navSala')?.textContent || '';
-  const fecha = new Date(r.inicio).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  const NOMBRE = { bible: 'Citas', hymn: 'Himnos', coro: 'Coros', theme: 'Tema', expositor: 'Expositor', aviso: 'Letreros libres' };
-  const unicos = (lista, kind) => [...new Map(lista.filter(x => x.kind === kind).map(x => [x.label, x])).values()];
-  const L = [];
-  L.push('REGISTRO DEL CULTO — Cabina en Vivo' + (practica ? ' (modo práctica)' : ''));
-  L.push(fecha.charAt(0).toUpperCase() + fecha.slice(1) + (sala ? ' · ' + sala : ''));
-  L.push('');
-  for (const kind of ['expositor', 'theme', 'hymn', 'coro', 'bible', 'aviso']) {
-    const puestos = unicos(r.puestos, kind), dichos = unicos(r.detectados, kind).filter(d => !puestos.some(p => p.label === d.label));
-    if (!puestos.length && !dichos.length) continue;
-    L.push('== ' + NOMBRE[kind].toUpperCase() + ' ==');
-    for (const x of puestos) L.push(`  ${hora(x.at)}  ${x.label}`);
-    for (const x of dichos) L.push(`  ${hora(x.at)}  ${x.label}  (se mencionó, no se puso)`);
-    L.push('');
-  }
-  L.push('== EN ORDEN: LO QUE SE PUSO EN PANTALLA ==');
-  for (const x of r.puestos) L.push(`  ${hora(x.at)}  [${NOMBRE[x.kind] || x.kind}] ${x.label}`);
-  if (!r.puestos.length) L.push('  (nada)');
-  L.push('');
-  L.push('== LO QUE ESCUCHÓ EL MICRÓFONO ==');
-  L.push('(Transcripción automática del navegador: puede tener errores.)');
-  for (const x of r.oido) L.push(`  ${hora(x.at)}  ${x.text}`);
-  if (!r.oido.length) L.push('  (nada)');
-  return L.join('\r\n');
-}
-$('regDescargar').onclick = () => {
-  const blob = new Blob(['﻿' + textoRegistro()], { type: 'text/plain;charset=utf-8' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `culto-${registro.fecha}${practica ? '-practica' : ''}.txt`;
-  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-};
+$('regDescargar').onclick = () => descargarTexto(textoRegistro(registro, { sala: $('navSala')?.textContent || '', practica }),
+  `culto-${registro.fecha}${practica ? '-practica' : ''}.txt`);
 $('regBorrar').onclick = async () => {
-  if (!(await modal({ title: 'Empezar un registro nuevo', text: 'Se borra lo que se ha guardado hoy en esta computadora (lo escuchado y lo puesto). Si lo quieres, descárgalo antes.', ok: 'Borrar y empezar', danger: true }))) return;
-  registro = { fecha: hoy(), inicio: Date.now(), oido: [], detectados: [], puestos: [] };
+  if (!(await modal({ title: 'Empezar un registro nuevo', text: 'Se borra lo que se ha guardado hoy de esta sala (aquí y en la nube). Si lo quieres, descárgalo antes.', ok: 'Borrar y empezar', danger: true }))) return;
+  registro = nuevoRegistro();
   try { localStorage.removeItem(REG_KEY); } catch {}
   pintaRegistro();
+  if (nube) programarSubida(true);
 };
 pintaRegistro();
 
@@ -744,7 +735,6 @@ $('btnSettings').onclick = () => {
   form.showBanner.checked = s.showBanner !== false;
   form.voiceLang.value = s.voiceLang || 'es-MX';
   form.speakerSeconds.value = s.speakerSeconds ?? 0;
-  $('urlTv').textContent = absolute('/pantalla', { sala: room });
   $('urlObs').textContent = absolute('/overlay', { sala: room });
   $('urlPiezas').replaceChildren(...PIEZAS_OBS.flatMap(p => [el('span', 'chico', p.name), el('code', '', absolute('/overlay', { sala: room, solo: p.id }))]));
   dlg.showModal();
@@ -811,6 +801,34 @@ $('vgCerrar').onclick = cerrarGrande;
 $('vgPrev').onclick = actions.prev; $('vgNext').onclick = actions.next;
 vg.addEventListener('click', e => { if (e.target === vg) cerrarGrande(); });
 
+// ---------- Modo experto ----------
+// Esconde explicaciones y ejemplos. Después de unos cultos se ofrece una vez; si dicen que no,
+// queda la opción en Ajustes. Se guarda en esta computadora.
+const EXP_KEY = 'cabina-experto', USO_KEY = 'cabina-uso';
+const leer = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+function setExperto(on) { document.body.classList.toggle('experto', on); $('modoExperto').checked = on; const e = leer(EXP_KEY, {}); guardar(EXP_KEY, { ...e, on }); }
+$('modoExperto').onchange = e => setExperto(e.target.checked);
+setExperto(!!leer(EXP_KEY, {}).on);
+// Cuenta los días en que se usó la cabina de verdad (al menos 5 cosas puestas en pantalla).
+function contarUso() {
+  if (practica || demo) return;
+  const u = leer(USO_KEY, { dias: {} }); const d = new Date().toLocaleDateString('sv');
+  u.dias[d] = (u.dias[d] || 0) + 1; guardar(USO_KEY, u);
+  const diasDeUso = Object.values(u.dias).filter(n => n >= 5).length;
+  const e = leer(EXP_KEY, {});
+  if (diasDeUso >= 3 && !e.on && !e.preguntado && !document.querySelector('dialog[open]')) {
+    guardar(EXP_KEY, { ...e, preguntado: true });
+    setTimeout(async () => {
+      const si = await modal({ title: '¿Pasarte al modo experto?',
+        text: 'Ya llevas varios cultos con la cabina. En el modo experto se esconden las explicaciones y los ejemplos para dejar más espacio a lo importante. Lo puedes cambiar cuando quieras en Ajustes.',
+        ok: 'Sí, modo experto', cancel: 'No, gracias' });
+      if (si) { setExperto(true); toast('Listo. Si lo quieres quitar, está en Ajustes.', 'ok'); }
+      else toast('Va. Si después lo quieres, está en Ajustes → Modo experto.', 'info');
+    }, 1500);
+  }
+}
+
 // ---------- Modo práctica ----------
 $('irPractica').href = withDemo('/control', { sala: room, practica: '1' });
 $('salirPractica').href = withDemo('/control', { sala: room });
@@ -849,6 +867,7 @@ if (practica) { $('practicaBar').hidden = false; document.body.classList.add('pr
     }
     document.title = (saved?.name ? saved.name + ' · ' : '') + 'Cabina en Vivo';
     if ($('navSala')) $('navSala').textContent = saved?.name || 'Sala de prueba';
+    conectarRegistroNube(saved?.team_id).catch(() => {});
     const [songs, bible] = await Promise.all([loadSongs(saved?.team_id), loadBible()]);
     catalog = createCatalog({ songs, bible });
     setTimeout(() => catalog.warmUp(), 300); // arma el índice de versículos antes de que se necesite

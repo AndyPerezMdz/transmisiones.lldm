@@ -5,7 +5,7 @@ Proyección para el templo que **escucha al expositor** y te sugiere en el momen
 Nada sale al aire sin que el operador lo confirme.
 
 - **Cabina** (`/control`): voz, sugerencias, buscador rápido y control de lo que está al aire.
-- **Pantalla** (`/pantalla`): la salida para las TVs (HDMI).
+- **Pantalla** (`/pantalla`): letra completa. Ya no aparece en la interfaz (las TVs muestran lo de OBS), pero la página sigue funcionando para los enlaces viejos.
 - **Overlay** (`/overlay`): el banner con fondo transparente para OBS.
 - **Cantos** (`/cantos`): captura, edición e importación del himnario y los coros.
 
@@ -76,7 +76,9 @@ Si el receptor (DJI) va a la laptop de la transmisión y la cabina se maneja en 
 
 - **Semáforo** (arriba del escenario): *OBS* se pone verde cuando hay al menos una fuente de Navegador de OBS abierta en esa sala; *Micrófono* cuando se está escuchando aquí o en el Oído; *Internet* cuando hay conexión.
 - **Para después** (botón **+** en sugerencias y resultados): aparta lo que el expositor anuncia para más adelante; aparece en *Buscar → Para después* y se pone con un clic.
-- **Registro del culto**: todo lo que escuchó el micrófono (con hora), lo que se detectó y lo que se puso en pantalla se guarda en esa computadora por sala y por día. **Descargar** baja un `.txt` con expositor, tema, himnos, coros, citas, letreros y la transcripción.
+- **Registro del culto**: todo lo que escuchó el micrófono (con hora), lo que se detectó y lo que se puso en pantalla se guarda en esa computadora y en la nube (tabla `registros`, uno por sala y día, 120 días) por sala y por día. **Descargar** baja un `.txt` con expositor, tema, himnos, coros, citas, letreros y la transcripción. Los de días anteriores se descargan desde la tarjeta de la sala en Salas. El modo práctica no sube nada.
+- **Eliminar sala** (solo administradores): en la tarjeta de la sala; pide escribir el nombre para confirmar. Borra también su diseño y sus registros.
+- **Modo experto**: después de 3 días de uso real se ofrece una vez esconder las explicaciones; si dicen que no, queda en Ajustes.
 - **Modo práctica** (`/control?sala=…&practica=1`, o desde Salas y Ajustes): la cabina funciona igual pero nada sale a OBS ni a las TVs.
 - **Manual**: el botón *Manual* de la barra abre el PDF del bucket `manual` de Supabase (archivo `manual-cabina-en-vivo.pdf`; se sube desde Storage).
 - **Teclado**: no hay atajos de letras (escribir fuera de un campo ponía cosas al aire); lo que se teclee fuera de un campo va al buscador. Quedan las flechas y `AvPág`/`RePág` (control de presentaciones) y `F13`–`F16` para Stream Deck (siguiente, anterior, quitar, ocultar).

@@ -117,3 +117,14 @@ test('más formas de decir las citas', () => {
   assert.deepEqual(labels('Salmo ciento diecinueve versículo ciento cinco'), ['Salmos 119:105']);
   assert.deepEqual(labels('Romanos 8:28'), ['Romanos 8:28']);
 });
+
+test('el buscador aguanta errores de dedo', () => {
+  const q = t => cat.search(t)[0]?.label || '';
+  assert.equal(q('salmo23'), 'Salmos 23');
+  assert.match(q('himmo 246'), /^Himno 246/);
+  assert.match(q('corro 7'), /^Coro 7/);
+  assert.equal(q('filipences 4 8'), 'Filipenses 4:8');
+  assert.equal(q('juna 3 16'), 'Juan 3:16');
+  assert.equal(q('romanso 8 28'), 'Romanos 8:28');
+  assert.equal(q('jn 3 16'), 'Juan 3:16');
+});

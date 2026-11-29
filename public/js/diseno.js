@@ -4,7 +4,7 @@ import { obsViewUrl } from './obs-vista.js';
 import { loadRoom, saveDesign, subscribe } from './live.js';
 import { createTurno } from './turno.js';
 import { $, el, toast, mountNav, modal, themeColors } from './ui.js';
-import { FONTS, POSITIONS, LADOS, ANIMS, STYLES, LAYER_SLOTS, LETREROS, DEFAULT_DESIGN, mergeDesign, placeLayer,
+import { FONTS, POSITIONS, LADOS, ANIMS, STYLES, LAYER_SLOTS, LETREROS, DEFAULT_DESIGN, mergeDesign, placeLayer, apilar,
   createBanner, createLayers, createScreen, applyScreenDesign, fitStage } from './render.js';
 
 const room = roomId();
@@ -114,13 +114,20 @@ function snapDelta(node, e) {
   return { dx: bx ? Math.round(bx.d) : 0, dy: by ? Math.round(by.d) : 0 };
 }
 
+// "Ver como en vivo": todos encendidos y acomodados en escalera, como en OBS cuando se enciman.
+const enVivo = () => $('comoEnVivo').checked && (tab === 'banner' || tab === 'speaker');
+const ORDEN_VIVO = ['lectura', 'himno', 'coro', 'tema', 'ubicacion', 'aviso'];
+$('comoEnVivo').onchange = () => { drawTx(); };
+
 function drawTx() {
   layers.setDesign(design.layers);
+  const vivo = enVivo();
   for (const [k, b] of Object.entries(tipos)) {
     b.setDesign(design.letreros[k]);
     // Los demás letreros se ven tenues, para acomodar este sin que se encimen (y el imán se pega a ellos).
     const otro = !editKind() || k !== tipo || editPath() === 'speaker';
-    b.root.classList.toggle('fantasma', otro && tab !== 'screen');
+    b.root.classList.toggle('fantasma', otro && tab !== 'screen' && !vivo);
+    b.root.dataset.desde = String(ORDEN_VIVO.indexOf(k) + 1);
     // Himno y coro nunca salen juntos: de fantasma se ve solo uno.
     const pareja = (k === 'coro' && tipo !== 'coro') || (k === 'himno' && tipo === 'coro');
     if ((tab === 'screen' && k !== tipo) || (otro && pareja)) b.hide();
@@ -128,7 +135,12 @@ function drawTx() {
   }
   speakerLt.setDesign(design.speaker);
   speakerLt.show('Ministro', 'Hno. Juan Pérez', { instant: true });
-  speakerLt.root.classList.toggle('fantasma', editPath() !== 'speaker' && tab !== 'screen');
+  speakerLt.root.classList.toggle('fantasma', editPath() !== 'speaker' && tab !== 'screen' && !vivo);
+  speakerLt.root.dataset.desde = '99';
+  const roots = [...Object.values(tipos), speakerLt].map(b => b.root);
+  if (vivo) setTimeout(() => apilar(roots), 30);
+  else for (const r of roots) r.style.setProperty('--apilar', '0px');
+  txStage.classList.toggle('como-en-vivo', vivo);
   const k = editKind();
   const imgMode = k && lt().mode === 'image';
   $('bannerEmpty').hidden = !(imgMode && !lt().image?.url);
@@ -222,6 +234,7 @@ $('fotoPrueba').onchange = e => {
 let drag = null, selectedLayer = 'der';
 txStage.addEventListener('pointerdown', e => {
   if (readOnly) return;
+  if (enVivo() && e.target.closest('.lt [data-drag]')) { toast('Quita “Ver como en vivo” para mover los letreros.', 'info'); return; }
   const target = e.target.closest('[data-drag]');
   if (!target) return;
   const path = target.dataset.drag;

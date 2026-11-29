@@ -134,9 +134,47 @@ export function createCatalog({ songs = [], bible }) {
     });
   }
 
+  // ---------- Errores de dedo en el buscador ----------
+  // "salmo23" → "salmo 23", "himmo 25" → "himno 25", "filipences 4 8" → "filipenses 4 8".
+  const PALABRAS = ['himno', 'himnos', 'coro', 'coros', 'capitulo', 'versiculo'];
+  function distancia(a, b) { // Levenshtein con letras volteadas ("juna" → "juan" cuenta 1)
+    if (Math.abs(a.length - b.length) > 2) return 9;
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+    return d[a.length][b.length];
+  }
+  const anagrama = (a, b) => [...a].sort().join('') === [...b].sort().join('') ? 1 : 0; // letras volteadas: lo más probable
+  // Devuelve versiones corregidas de la búsqueda, de la más parecida a la menos.
+  function corregir(q) {
+    const t = norm(q).replace(/([a-zñ])(\d)/g, '$1 $2').replace(/(\d)([a-zñ]{3,})/g, '$1 $2');
+    const conocidas = [...detector.nombres, ...PALABRAS];
+    const ws = t.split(/\s+/);
+    let opciones = [ws];
+    ws.forEach((w, i) => {
+      if (w.length < 4 || /\d/.test(w) || conocidas.includes(w)) return;
+      const siguiente = ws[i + 1] || '';
+      if (!/^\d/.test(siguiente) && !PALABRAS.some(p => siguiente.startsWith(p.slice(0, 4)))) return; // solo antes de un número
+      const max = w.length >= 6 ? 2 : 1;
+      const cands = conocidas.map(c => [c, distancia(w, c)]).filter(([, k]) => k <= max)
+        .sort((x, y) => x[1] - y[1] || anagrama(w, y[0]) - anagrama(w, x[0])).slice(0, 4).map(([c]) => c);
+      if (cands.length) opciones = opciones.flatMap(o => cands.map(c => { const n = [...o]; n[i] = c; return n; }));
+    });
+    return [t, ...opciones.map(o => o.join(' '))].filter((x, i, a) => a.indexOf(x) === i).slice(0, 12);
+  }
+
   function search(q) {
     q = String(q || '').trim();
     if (!q) return [];
+    if (!/^t(?:ema)?\s*[:\s]/i.test(q)) {
+      if (!detector.detect(q, { mode: 'manual' }).items.length) {
+        const c = corregir(q).find(x => detector.detect(x, { mode: 'manual' }).items.length);
+        if (c) q = c;
+      }
+    }
     const theme = q.match(/^t(?:ema)?\s*[:\s]\s*(\S.*)$/i);
     if (theme) return [{ kind: 'theme', text: theme[1], key: 'Tema|' + norm(theme[1]), label: 'Tema: ' + theme[1] }];
     const results = detector.detect(q, { mode: 'manual' }).items.filter(i => i.kind !== 'theme');

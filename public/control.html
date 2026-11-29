@@ -57,7 +57,7 @@
         <div class="copiar"><input class="campo" id="oidoLink" readonly><button class="btn btn-sec" id="oidoCopiar" type="button" data-icon="copiar">Copiar</button></div>
       </details>
       <div class="registro">
-        <div><b>Registro del culto</b><span class="chico" id="registroInfo">Todavía no hay nada.</span></div>
+        <div><b>Registro del culto</b><span class="chico" id="registroInfo">Todavía no hay nada.</span><span class="chico" id="registroNube"></span></div>
         <div class="fila">
           <button type="button" class="btn btn-sec" id="regDescargar" data-icon="bajar" data-icon-size="15">Descargar</button>
           <button type="button" class="btn btn-mini" id="regBorrar">Empezar de nuevo</button>
@@ -211,6 +211,7 @@
         <option value="es-ES">Español de España</option>
       </select>
     </label>
+    <label class="fila etiqueta experto-opcion"><input type="checkbox" id="modoExperto"> Modo experto: esconder explicaciones y ejemplos (solo en esta computadora)</label>
     <div class="practica-opcion">
       <b>Modo práctica</b>
       <p class="ayuda">Para aprender o ensayar: la cabina funciona igual, pero nada sale a OBS ni a las TVs.</p>
@@ -219,7 +220,6 @@
     <div class="enlaces">
       <span class="chico">Gráficos para OBS, todo junto (logos, letreros y expositor)</span><code id="urlObs"></code>
       <details class="piezas-obs"><summary class="chico">O uno por letrero (cada uno como su propia fuente en OBS)</summary><div id="urlPiezas"></div></details>
-      <span class="chico">Letra completa, opcional (otra fuente de Navegador en OBS)</span><code id="urlTv"></code>
     </div>
     <div class="dialogo-pie">
       <button class="btn btn-sec" value="cancel" formnovalidate>Cancelar</button>

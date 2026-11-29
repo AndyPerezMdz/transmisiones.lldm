@@ -2,6 +2,7 @@
 import { PIEZAS_OBS } from './render.js';
 import { demo, supa, qs, acceptInvites, myTeams, pickTeam, rememberTeam } from './db.js';
 import { $, el, toast, mountNav, themeButton, withDemo, absolute, modal } from './ui.js';
+import { textoRegistro, descargarTexto } from './registro.js';
 
 function copyBox(url) {
   const copy = el('button', { class: 'btn btn-sec', type: 'button', text: 'Copiar' });
@@ -12,7 +13,43 @@ function copyBox(url) {
   return el('div', { class: 'enlace-obs' }, el('code', { text: url, title: url }), copy);
 }
 
-function roomCard(room, sb) {
+// Registros de culto guardados en la nube (los últimos de la sala), cada uno se descarga como .txt.
+const fechaCorta = f => new Date(f + 'T12:00').toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+function bloqueRegistros(room, sb, lista) {
+  if (demo || !lista?.length) return null;
+  const items = lista.map(r => {
+    const b = el('button', { class: 'btn btn-mini', type: 'button', 'data-icon': 'bajar', 'data-icon-size': 14, text: fechaCorta(r.fecha) });
+    b.onclick = async () => {
+      const { data, error } = await sb.from('registros').select('datos').eq('room_id', room.id).eq('fecha', r.fecha).maybeSingle();
+      if (error || !data) return toast(error?.message || 'Ese registro ya no está.');
+      descargarTexto(textoRegistro(data.datos, { sala: room.name }), `culto-${r.fecha}.txt`);
+    };
+    return b;
+  });
+  return el('details', { class: 'opcional registros' },
+    el('summary', { text: `Registros del culto (${lista.length})` }),
+    el('p', { class: 'ayuda', text: 'Lo que escuchó el micrófono y lo que se puso en pantalla, por día. Se guardan 120 días.' }),
+    el('div', { class: 'fila envuelve' }, ...items));
+}
+
+// Eliminar una sala (solo administradores). Se confirma escribiendo su nombre.
+function borrarSala(room, sb) {
+  const b = el('button', { class: 'btn btn-mini btn-borrar', type: 'button', text: 'Eliminar', 'data-icon': 'basura', 'data-icon-size': 14 });
+  b.onclick = async () => {
+    const escrito = await modal({ title: 'Eliminar la sala “' + room.name + '”',
+      text: 'Se borran su diseño, su estado y sus registros de culto. Los cantos no se tocan (son del equipo). Las fuentes de OBS con el enlace de esta sala dejarán de funcionar. No se puede deshacer: para confirmar, escribe el nombre de la sala.',
+      input: { label: 'Nombre de la sala', placeholder: room.name, maxLength: 80 }, ok: 'Eliminar para siempre', danger: true });
+    if (escrito == null) return;
+    if (escrito.trim().toLowerCase() !== room.name.trim().toLowerCase()) return toast('El nombre no coincide; no se borró nada.', 'info');
+    const { error } = await sb.from('rooms').delete().eq('id', room.id);
+    if (error) return toast('No se pudo eliminar: ' + error.message);
+    toast('Sala eliminada.', 'ok');
+    showHome(sb);
+  };
+  return b;
+}
+
+function roomCard(room, sb, registros) {
   const rename = el('button', { class: 'btn btn-mini', type: 'button', text: 'Cambiar nombre', 'data-icon': 'editar', 'data-icon-size': 14 });
   rename.onclick = async () => {
     const name = await modal({ title: 'Cambiar nombre', input: { label: 'Nombre de la sala', value: room.name, maxLength: 80 }, ok: 'Guardar' });
@@ -26,7 +63,7 @@ function roomCard(room, sb) {
   return el('section', { class: 'tarjeta sala' },
     el('header', { class: 'sala-cab' },
       el('div', {}, el('h3', { text: 'Sala' }), el('h2', { text: room.name })),
-      demo ? null : rename),
+      demo ? null : el('div', { class: 'sala-menu' }, rename, team?.role === 'admin' ? borrarSala(room, sb) : null)),
     // Lo que se usa cada culto
     el('div', { class: 'sala-acciones' },
       el('a', { class: 'btn btn-primario btn-grande', href: withDemo('/control', { sala: room.id }), 'data-icon': 'mic' , text: 'Abrir la cabina' }),
@@ -43,9 +80,9 @@ function roomCard(room, sb) {
         el('p', { class: 'ayuda', text: 'Una fuente de Navegador por cada uno, para ordenarlos u ocultarlos por separado. Usa estos o el de arriba, no los dos, o se verán doble.' }),
         ...PIEZAS_OBS.map(p => fila(p.name, absolute('/overlay', { sala: room.id, solo: p.id })))),
       el('details', { class: 'opcional' },
-        el('summary', { text: 'Más: letra completa y micrófono en otra laptop' }),
-        fila('Letra completa (opcional)', absolute('/pantalla', { sala: room.id }), 'otra fuente de Navegador, por ejemplo en una escena “Letra”'),
-        fila('Oído', absolute('/oido', { sala: room.id }), 'ábrelo en la laptop que tiene el micrófono'))));
+        el('summary', { text: 'Más: micrófono en otra laptop' }),
+        fila('Oído', absolute('/oido', { sala: room.id }), 'ábrelo en la laptop que tiene el micrófono'))),
+    bloqueRegistros(room, sb, registros));
 }
 
 let team = null;
@@ -83,7 +120,9 @@ async function showHome(sb) {
   const { data, error } = await sb.from('rooms').select('id, name').eq('team_id', team.id).order('created_at');
   if (error) return toast(error.message);
   if (!data.length) list.append(el('div', { class: 'vacio', text: team.role === 'admin' ? 'Todavía no hay salas. Crea la primera aquí abajo.' : 'Todavía no hay salas en este equipo. Pídele a un administrador que cree una.' }));
-  data.forEach(r => list.append(roomCard(r, sb)));
+  const { data: regs } = await sb.from('registros').select('room_id, fecha').eq('team_id', team.id).order('fecha', { ascending: false }).limit(200);
+  const porSala = Map.groupBy ? Map.groupBy(regs || [], r => r.room_id) : (regs || []).reduce((m, r) => m.set(r.room_id, [...(m.get(r.room_id) || []), r]), new Map());
+  data.forEach(r => list.append(roomCard(r, sb, (porSala.get(r.id) || []).slice(0, 12))));
 }
 
 // Cuenta nueva, todavía sin equipo: esperar invitación o crear el suyo.

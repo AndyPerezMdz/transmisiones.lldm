@@ -31,7 +31,7 @@
       <button type="button" class="btn btn-sec activo" data-tab="banner" role="tab" data-icon="tv">Letrero (cantos, citas, tema)</button>
       <button type="button" class="btn btn-sec" data-tab="speaker" role="tab" data-icon="usuario">Nombre del expositor</button>
       <button type="button" class="btn btn-sec" data-tab="layers" role="tab" data-icon="imagen">Logos fijos</button>
-      <button type="button" class="btn btn-sec" data-tab="screen" role="tab" data-icon="texto">Letra completa</button>
+      <button type="button" hidden class="btn btn-sec" data-tab="screen" role="tab" data-icon="texto">Letra completa</button>
     </div>
   </div>
 
@@ -49,6 +49,7 @@
         </div>
         <label class="fila chico"><input type="checkbox" id="fakeCam" checked> Ver sobre una imagen de ejemplo</label>
         <label class="fila chico" title="Líneas cada 120 px, el centro y el margen seguro de la pantalla"><input type="checkbox" id="verCuadricula"> Cuadrícula</label>
+        <label class="fila chico" title="Todos los letreros encendidos a la vez, acomodados en escalera como salen en vivo cuando se enciman"><input type="checkbox" id="comoEnVivo"> Ver como en vivo</label>
         <label class="fila chico" title="Al arrastrar, se pega al centro, a la cuadrícula y a la orilla de lo demás (mantén Shift para moverlo libre)"><input type="checkbox" id="iman" checked> Imán</label>
         <label class="btn btn-mini" for="fotoPrueba" title="Solo para ver cómo queda; no se guarda" data-icon="camara" data-icon-size="15">Probar con una foto de tu templo</label>
         <input type="file" id="fotoPrueba" accept="image/*" hidden>

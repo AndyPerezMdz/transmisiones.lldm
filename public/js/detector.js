@@ -241,7 +241,9 @@ function createDetector({ hymns = [], coros = [], bible = {} } = {}) {
     return { items: found.map(({ at, ...rest }) => rest), context: ctx };
   }
 
-  return { detect, books: bookNames };
+  // Nombres que entiende (para corregir errores de dedo en el buscador).
+  const nombres = [...new Set([...plain.keys(), ...numbered.keys()])].filter(n => !n.includes(' '));
+  return { detect, books: bookNames, nombres };
 }
 
 export { createDetector, wordsToDigits, norm };

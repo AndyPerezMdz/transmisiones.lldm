@@ -482,3 +482,10 @@ body.practica .col-aire::after { border-color: rgb(91 141 239 / .35); }
   .col-aire .controles .btn { height: 40px; }
   .col-aire .monitor-col { grid-row: 1 / span 3; }
 }
+
+/* Letreros en la transmisión: chips arriba y los tres botones parejos abajo */
+.col-aire .letrero { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.col-aire .letrero .letreros-activos { grid-column: 1 / -1; min-height: 28px; }
+.col-aire .letrero .crece { display: none; }
+.col-aire .letrero .btn { height: 38px; padding: 0 10px; font-size: 10.5px; letter-spacing: .14em; min-width: 0; }
+.col-aire .letrero-estado { font: italic 14px var(--display); color: rgb(241 236 225 / .5); }

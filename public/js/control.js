@@ -164,7 +164,7 @@ function render() {
   // Letreros al aire: uno por tipo, cada uno se quita con su ✕.
   const act = $('letrerosActivos'); act.replaceChildren();
   const on = LT_TIPOS.filter(ltOn);
-  if (!on.length) act.append(el('span', 'letrero-estado', state.settings.showBanner ? 'Letreros de la transmisión: ninguno al aire' : 'Letreros de la transmisión: apagados en Ajustes'));
+  if (!on.length) act.append(el('span', 'letrero-estado', state.settings.showBanner ? 'Ninguno al aire' : 'Apagados en Ajustes'));
   for (const t of on) {
     const o = state.letreros[t];
     const chip = el('span', 'chip chip-nombre chip-aire');

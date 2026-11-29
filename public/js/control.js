@@ -764,6 +764,7 @@ $('btnSettings').onclick = () => {
   form.voiceLang.value = s.voiceLang || 'es-MX';
   form.speakerSeconds.value = s.speakerSeconds ?? 0;
   $('urlObs').textContent = absolute('/overlay', { sala: room });
+  $('urlTv').textContent = absolute('/pantalla', { sala: room });
   $('urlPiezas').replaceChildren(...PIEZAS_OBS.flatMap(p => [el('span', 'chico', p.name), el('code', '', absolute('/overlay', { sala: room, solo: p.id }))]));
   dlg.showModal();
 };

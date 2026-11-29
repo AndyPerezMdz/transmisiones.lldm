@@ -80,7 +80,8 @@ function roomCard(room, sb, registros) {
         el('p', { class: 'ayuda', text: 'Una fuente de Navegador por cada uno, para ordenarlos u ocultarlos por separado. Usa estos o el de arriba, no los dos, o se verán doble.' }),
         ...PIEZAS_OBS.map(p => fila(p.name, absolute('/overlay', { sala: room.id, solo: p.id })))),
       el('details', { class: 'opcional' },
-        el('summary', { text: 'Más: micrófono en otra laptop' }),
+        el('summary', { text: 'Más: letra completa y micrófono en otra laptop' }),
+        fila('Letra completa (opcional)', absolute('/pantalla', { sala: room.id }), 'otra fuente de Navegador, por ejemplo en una escena “Letra”'),
         fila('Oído', absolute('/oido', { sala: room.id }), 'ábrelo en la laptop que tiene el micrófono'))),
     bloqueRegistros(room, sb, registros));
 }

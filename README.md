@@ -5,7 +5,7 @@ Proyección para el templo que **escucha al expositor** y te sugiere en el momen
 Nada sale al aire sin que el operador lo confirme.
 
 - **Cabina** (`/control`): voz, sugerencias, buscador rápido y control de lo que está al aire.
-- **Pantalla** (`/pantalla`): letra completa. Ya no aparece en la interfaz (las TVs muestran lo de OBS), pero la página sigue funcionando para los enlaces viejos.
+- **Pantalla** (`/pantalla`): letra completa de cantos y versículos, opcional, como otra fuente de Navegador en OBS. Los cantos salen sin número.
 - **Overlay** (`/overlay`): el banner con fondo transparente para OBS.
 - **Cantos** (`/cantos`): captura, edición e importación del himnario y los coros.
 

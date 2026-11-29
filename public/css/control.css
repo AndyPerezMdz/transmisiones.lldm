@@ -353,3 +353,103 @@
 .practica-bar .btn { margin-left: auto; }
 body.practica .col-aire::after { border-color: rgb(91 141 239 / .35); }
 .practica-opcion { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; padding: 14px; border-radius: 12px; background: var(--campo); border: 1px solid var(--borde); }
+
+/* ===== Todo a la vista en laptop: sin scroll de página; cada panel hace scroll por dentro ===== */
+@media (min-width: 1101px) and (min-height: 620px) {
+  .cab { height: calc(100dvh - 69px); padding: 16px 24px; gap: 14px; overflow: hidden; }
+  .cab-grid { flex: 1; min-height: 0; gap: 16px; grid-template-rows: minmax(0, 1fr) minmax(0, 1.15fr); align-items: stretch; }
+  .col { display: flex; flex-direction: column; min-height: 0; }
+  .col-aire { grid-row: 1 / span 2; }
+  .col-cuerpo { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .col-aire .col-cuerpo { padding: 14px 26px 22px; gap: 12px; }
+  .col-aire .col-cab { padding: 20px 26px 0; }
+  .col-aire .monitor, .col-aire .monitor-pie { width: min(100%, calc(36vh * 16 / 9)); }
+  .ahora-titulo { font-size: 32px; }
+  .col-cab { padding: 16px 22px 0; }
+  .col-cab h3 { font-size: 21px; }
+  .col-cuerpo { padding: 14px 22px 20px; gap: 12px; }
+  .col-tabs { padding: 10px 22px 0; }
+  .tab { padding: 10px 2px 12px; }
+}
+
+/* Recientes (expositores y letreros libres): una línea cada uno, sin salirse */
+.recientes { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 4px; }
+.recientes .chip-nombre { max-width: 100%; min-width: 0; justify-content: space-between; border-radius: 10px; }
+.recientes .chip-nombre .usar { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Paneles de la derecha más compactos */
+@media (min-width: 1101px) and (min-height: 620px) {
+  #voicePanel .col-cab h3 { font-size: 19px; }
+  #voicePanel .col-cab .fila .btn { height: 36px; padding: 0 14px; }
+  #voicePanel:has(#suggestions li) #micStatus { display: none; }
+  .col-aire .monitor, .col-aire .monitor-pie { width: min(100%, calc(32vh * 16 / 9)); }
+  .partes li { width: 170px; padding: 8px 10px; }
+  .controles .btn { height: 44px; }
+  .card { padding: 10px 14px; }
+  .card .label { font-size: 19px; }
+}
+/* Letrero libre: etiqueta, fecha y hora en una sola fila */
+#avForm { display: grid; grid-template-columns: 1.4fr 1fr .8fr; gap: 8px 10px; align-items: end; }
+#avForm > #avText { grid-column: 1 / -1; }
+#avForm > .av-extra { display: contents; }
+#avForm .av-extra label { min-width: 0; }
+#avForm .av-extra .av-lugar { grid-column: 1 / -1; }
+#avForm > .btn, #avForm > .recientes { grid-column: 1 / -1; }
+#avForm > #avTag { grid-column: 1; grid-row: 2; align-self: end; }
+@media (min-width: 1101px) and (min-height: 620px) {
+  .tab-panel > p.ayuda { display: none; }
+  #avForm .av-extra .av-lugar { grid-column: 1 / span 2; }
+  #avForm > .btn { grid-column: 3; grid-row: 4; height: 42px; min-width: 0; }
+  .col-aire .letrero { flex-wrap: wrap; }
+  .col-aire .letreros-activos { flex: 1 1 auto; }
+}
+@media (min-width: 1101px) and (max-height: 860px) {
+  .col-aire .monitor, .col-aire .monitor-pie { width: min(100%, calc(27vh * 16 / 9)); }
+  .ahora-titulo { font-size: 28px; }
+  .col-aire .col-cuerpo { gap: 10px; }
+}
+/* Laptop: monitor a la izquierda y título + controles a la derecha, dentro del escenario */
+@media (min-width: 1101px) and (min-height: 620px) {
+  .col-aire .col-cuerpo { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-auto-rows: min-content; align-items: start; gap: 12px 20px; }
+  .col-aire .monitor-col { grid-column: 1; grid-row: 1 / span 2; }
+  .col-aire .monitor, .col-aire .monitor-pie { width: 100%; }
+  .col-aire .monitor-pie { flex-wrap: nowrap; }
+  .col-aire .monitor-pie .btn-mini { padding: 6px 4px; }
+  .col-aire .ahora-info { grid-column: 2; grid-row: 1; }
+  .col-aire .controles { grid-column: 2; grid-row: 2; grid-template-columns: 1fr 1fr; }
+  .col-aire .controles #btnNext { grid-column: 1 / -1; grid-row: 1; }
+  .col-aire .partes, .col-aire .bloque { grid-column: 1 / -1; }
+  .ahora-titulo { font-size: 26px; }
+}
+#avTag { grid-column: 1; grid-row: 2; }
+#avForm .av-extra label:nth-child(1) { grid-column: 2; grid-row: 2; }
+#avForm .av-extra label:nth-child(2) { grid-column: 3; grid-row: 2; }
+#avForm .av-extra .av-lugar { grid-column: 1 / span 2; grid-row: 3; }
+#avForm > .btn { grid-column: 3; grid-row: 3; height: 42px; min-width: 0; }
+#avForm > .recientes { grid-column: 1 / -1; grid-row: 4; }
+@media (min-width: 1101px) and (min-height: 620px) {
+  .col-aire .col-cuerpo > .partes, .col-aire .col-cuerpo > .bloque { grid-column: 1 / -1; }
+  .col-aire .col-cuerpo > .ahora-info { grid-column: 2; grid-row: 1; }
+  .col-aire .col-cuerpo > .controles { grid-column: 2; grid-row: 2; }
+  .monitor-pie .segmento .chip { white-space: nowrap; }
+  .col-aire #obsConfig { font-size: 0; gap: 0; padding: 8px; }
+  .col-aire .letrero .btn { height: 34px; }
+}
+@media (min-width: 1101px) and (min-height: 620px) {
+  .cab-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+  .col-aire .col-cuerpo > .controles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .col-aire .controles #btnNext { grid-column: 1 / -1; }
+  .col-aire .controles .btn { font-size: 10.5px; letter-spacing: .1em; padding: 0 6px; }
+}
+/* Pantallas altas: el escenario vuelve a apilarse con el monitor grande */
+@media (min-width: 1101px) and (min-height: 861px) {
+  .cab { max-width: 1760px; }
+  .col-aire .col-cuerpo { display: flex; flex-direction: column; align-items: stretch; }
+  .col-aire .monitor, .col-aire .monitor-pie { width: min(100%, calc(42vh * 16 / 9)); align-self: center; }
+  .col-aire #obsConfig { font-size: 10.5px; gap: 8px; padding: 7px 10px; }
+  .ahora-titulo { font-size: 36px; }
+  .col-aire .col-cuerpo > .controles { grid-template-columns: 1fr 1.8fr 1fr 1fr; }
+  .col-aire .controles #btnNext { grid-column: auto; }
+  .col-aire .controles .btn { font-size: 11px; height: 50px; }
+}
+@media (min-width: 1101px) and (min-height: 861px) { .col-aire .controles #btnNext { grid-row: auto; } }

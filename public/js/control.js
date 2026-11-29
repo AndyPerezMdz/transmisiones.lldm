@@ -200,7 +200,7 @@ function render() {
   for (const a of state.avisos || []) {
     const chip = el('span', 'chip chip-nombre');
     const extra = [fechaTexto(a.fecha, a.hora), a.lugar].filter(Boolean).join(' · ');
-    const use = el('button', 'usar', a.text + (a.tag ? ' · ' + a.tag : '') + (extra ? ' · ' + extra : '')); use.type = 'button'; use.title = 'Mostrar este letrero';
+    const use = el('button', 'usar', a.text + (a.tag ? ' · ' + a.tag : '') + (extra ? ' · ' + extra : '')); use.type = 'button'; use.title = 'Mostrar: ' + use.textContent;
     use.onclick = () => { fillAviso(a); showAviso(a); };
     const del = el('button', 'quitar'); del.append(icon('cerrar', { size: 14 })); del.type = 'button'; del.title = 'Quitar de la lista'; del.setAttribute('aria-label', 'Quitar ' + a.text);
     del.onclick = () => { state.avisos = state.avisos.filter(x => avKey(x) !== avKey(a)); commit(); };

@@ -78,7 +78,7 @@
         </div><div class="estado" id="estado"><span class="punto"></span><span id="estadoTxt">Nada en pantalla</span></div></header>
       <div class="col-cuerpo">
         <div class="monitor-col">
-      <div class="monitor"><iframe id="monitor" title="Vista de la transmisión" tabindex="-1" allow="autoplay; fullscreen"></iframe><span class="monitor-tag" id="monitorTag">Simulación de la transmisión</span></div>
+      <div class="monitor"><iframe id="monitor" title="Vista de la transmisión" tabindex="-1" allow="autoplay; fullscreen"></iframe><span class="monitor-tag" id="monitorTag">Simulación de la transmisión</span><button type="button" class="ampliar" id="btnAmpliar" title="Ver en grande (tecla V)" data-icon="pantalla" data-icon-size="16">Ver en grande</button></div>
       <div class="monitor-pie">
         <div class="segmento" id="vistaModo" role="group" aria-label="Qué se ve en la vista previa">
           <button type="button" class="chip activo" data-vista="sim">Simulada</button>
@@ -172,6 +172,15 @@
   </div>
 </main>
 
+<div class="vista-grande" id="vistaGrande" hidden>
+  <div class="vg-marco"><iframe id="monitorGrande" title="Vista grande de la transmisión" tabindex="-1" allow="autoplay; fullscreen"></iframe></div>
+  <div class="vg-barra">
+    <span class="vg-titulo" id="vgTitulo"></span>
+    <button type="button" class="btn btn-sec" id="vgPrev" data-icon="anterior">Anterior</button>
+    <button type="button" class="btn btn-primario" id="vgNext" data-icon="siguiente" data-icon-pos="end">Siguiente</button>
+    <button type="button" class="btn btn-sec" id="vgCerrar" data-icon="cerrar">Cerrar (Esc)</button>
+  </div>
+</div>
 <nav class="barra-movil" aria-label="Controles rápidos">
   <button class="btn btn-sec" id="mPrev" type="button" aria-label="Anterior" data-icon="anterior" data-icon-size="22"></button>
   <button class="btn btn-primario" id="mNext" type="button" data-icon="siguiente" data-icon-pos="end">Siguiente</button>
@@ -266,6 +275,7 @@
       <span><kbd>O</kbd> letrero</span>
       <span><kbd>N</kbd> nombre del expositor</span>
       <span><kbd>L</kbd> letrero libre</span>
+      <span><kbd>V</kbd> ver en grande</span>
       <span><kbd>M</kbd> micrófono</span>
       <span><kbd>/</kbd> buscar</span>
     </div>

@@ -453,3 +453,32 @@ body.practica .col-aire::after { border-color: rgb(91 141 239 / .35); }
   .col-aire .controles .btn { font-size: 11px; height: 50px; }
 }
 @media (min-width: 1101px) and (min-height: 861px) { .col-aire .controles #btnNext { grid-row: auto; } }
+
+/* Ver en grande */
+.monitor { cursor: zoom-in; }
+.ampliar { position: absolute; right: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / .18); background: rgb(10 10 12 / .55); color: #fff; font: 600 10px var(--sans); letter-spacing: .16em;
+  text-transform: uppercase; cursor: pointer; backdrop-filter: blur(6px); opacity: .85; transition: .2s; }
+.ampliar:hover { opacity: 1; border-color: color-mix(in srgb, var(--a) 60%, transparent); }
+.monitor-tag { right: auto; }
+.vista-grande { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+  padding: 24px; background: rgb(6 6 8 / .88); backdrop-filter: blur(6px); animation: entrar .2s ease; }
+.vg-marco { position: relative; width: min(100%, calc((100dvh - 120px) * 16 / 9)); aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #000;
+  box-shadow: 0 0 0 1px rgb(255 240 210 / .12), 0 40px 80px -30px rgb(0 0 0 / .9); }
+.vg-marco iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
+.vg-barra { display: flex; align-items: center; gap: 8px; width: min(100%, calc((100dvh - 120px) * 16 / 9)); }
+.vg-titulo { flex: 1; min-width: 0; color: #f1ece1; font: 400 22px var(--display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vista-grande .btn-sec { background: rgb(255 240 210 / .06); color: #ece6da; border-color: rgb(255 240 210 / .14); }
+@media (max-width: 700px) { .vg-titulo { display: none; } .vg-barra { justify-content: center; } .ampliar { font-size: 0; gap: 0; padding: 8px; } }
+
+/* Laptop: monitor más grande dentro del escenario */
+@media (min-width: 1101px) and (min-height: 620px) and (max-height: 860px) {
+  .cab-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+  .col-aire .col-cuerpo { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
+}
+@media (min-width: 1101px) and (min-height: 620px) and (max-height: 860px) {
+  .col-aire .col-cuerpo > .controles { grid-template-columns: 1fr 1fr; }
+  .col-aire .controles #btnClear { grid-column: 1 / -1; }
+  .col-aire .controles .btn { height: 40px; }
+  .col-aire .monitor-col { grid-row: 1 / span 3; }
+}

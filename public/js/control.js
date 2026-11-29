@@ -176,6 +176,7 @@ function render() {
   if (document.activeElement !== $('theme')) $('theme').value = state.theme || '';
 
   renderCola();
+  try { pintaGrande(); } catch {}
   $('tabSpOn').hidden = !state.speaker.visible;
   $('tabAvOn').hidden = !ltOn('aviso');
   const sp = state.speaker;
@@ -645,6 +646,8 @@ document.addEventListener('click', e => { const b = e.target.closest('button'); 
 
 document.addEventListener('keydown', e => {
   if (document.querySelector('dialog[open]') || e.target.closest('input, select, textarea')) return;
+  if (!vg.hidden && e.key === 'Escape') { e.preventDefault(); return cerrarGrande(); }
+  if ((e.key === 'v' || e.key === 'V') && !e.ctrlKey && !e.metaKey) { e.preventDefault(); return vg.hidden ? abrirGrande() : cerrarGrande(); }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const map = {
     Enter: () => suggestions[0] && accept(suggestions[0]),
@@ -786,6 +789,21 @@ $('obsPushCopiar').onclick = async () => {
   try { await navigator.clipboard.writeText($('obsPush').value); toast('Enlace copiado.', 'ok'); }
   catch { $('obsPush').select(); toast('Selecciónalo y cópialo con Ctrl + C.', 'info'); }
 };
+
+// ---------- Vista grande del monitor ----------
+// Se ve la misma imagen en grande; las teclas de la cabina siguen funcionando (Esc la cierra).
+const vg = $('vistaGrande');
+function abrirGrande() {
+  $('monitorGrande').src = $('monitor').src;
+  vg.hidden = false; document.body.classList.add('con-vista-grande'); pintaGrande();
+}
+function cerrarGrande() { vg.hidden = true; $('monitorGrande').src = 'about:blank'; document.body.classList.remove('con-vista-grande'); }
+function pintaGrande() { if (!vg.hidden) $('vgTitulo').textContent = $('onairLabel').textContent + (state.item ? ' · ' + $('onairSub').textContent : ''); }
+$('btnAmpliar').onclick = abrirGrande;
+document.querySelector('.monitor').addEventListener('dblclick', abrirGrande);
+$('vgCerrar').onclick = cerrarGrande;
+$('vgPrev').onclick = actions.prev; $('vgNext').onclick = actions.next;
+vg.addEventListener('click', e => { if (e.target === vg) cerrarGrande(); });
 
 // ---------- Modo práctica ----------
 $('irPractica').href = withDemo('/control', { sala: room, practica: '1' });

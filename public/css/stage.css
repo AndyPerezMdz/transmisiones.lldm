@@ -102,3 +102,8 @@
 .pos-abajo-centro .lt-card .lt-sub { justify-content: center; }
 [data-style="minimal"] .lt-sub { text-shadow: 0 2px 10px rgb(0 0 0 / .8); }
 [data-style="pildora"] .lt-sub { font-size: 24px; }
+
+/* Letreros en escalera: se recorren con --apilar cuando se enciman */
+.lt-card { translate: 0 var(--apilar, 0px); transition: translate .35s ease; }
+/* Libre a la derecha: anclado por su orilla derecha */
+.pos-libre.con-fr[data-lado="der"] .lt-card { left: auto; right: calc(1920px - var(--fr)); transform-origin: right top; }

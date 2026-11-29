@@ -173,6 +173,8 @@ export function createBanner(stage, { kind = 'banner', path = kind === 'speaker'
       const c = design.colors;
       root.style.setProperty('--x', (design.margin?.x ?? 70) + 'px'); root.style.setProperty('--y', (design.margin?.y ?? 110) + 'px');
       root.style.setProperty('--fx', (design.free?.x ?? 100) + 'px'); root.style.setProperty('--fy', (design.free?.y ?? 100) + 'px');
+      // Libre a la derecha: se ancla por su orilla derecha (free.r) para que no se recorra con textos más cortos o largos.
+      if (design.position === 'libre' && Number.isFinite(design.free?.r)) { root.style.setProperty('--fr', design.free.r + 'px'); root.classList.add('con-fr'); }
       root.style.setProperty('--lt-bg', c.bg); root.style.setProperty('--lt-accent', c.accent);
       root.style.setProperty('--lt-text', c.text); root.style.setProperty('--lt-tag-text', c.tagText);
       root.style.setProperty('--lt-scale', design.size / 100);
@@ -200,7 +202,9 @@ export function createBanner(stage, { kind = 'banner', path = kind === 'speaker'
     if (design.mode === 'image') return;
     let lado = design.lado === 'izq' || design.lado === 'der' ? design.lado : null;
     if (!lado) {
-      if (design.position === 'libre') {
+      if (design.position === 'libre' && Number.isFinite(design.free?.r)) {
+        lado = ((design.free.x ?? 0) + design.free.r) / 2 > 960 ? 'der' : 'izq';
+      } else if (design.position === 'libre') {
         const card = root.querySelector('.lt-card');
         const x = parseFloat(root.style.getPropertyValue('--fx')) || 0;
         const w = (card?.offsetWidth || 0) * (design.size / 100);
@@ -233,6 +237,7 @@ export function createBanner(stage, { kind = 'banner', path = kind === 'speaker'
       const same = current && current.tag === tag && current.title === title && current.fecha === fecha && current.lugar === lugar && root.classList.contains('on');
       current = next;
       if (same) return;
+      if (!root.classList.contains('on')) root.dataset.desde = String(Date.now());
       if (root.classList.contains('on') && !instant) {
         root.classList.remove('on');
         swapTimer = setTimeout(() => { fill(next); root.classList.add('on'); }, (SPEEDS[design.speed] ?? SPEEDS.normal) * 1000);
@@ -355,4 +360,42 @@ export function fitStage(stage, container = document.documentElement, { center =
   ro.observe(container === document.documentElement ? document.body : container);
   addEventListener('resize', apply);
   return apply;
+}
+
+// ---------- Letreros en escalera ----------
+// Si dos letreros al aire se enciman, el que salió después se recorre hacia abajo (o hacia arriba si ya no cabe).
+// Se calcula con el lugar "natural" de cada letrero (sin animaciones), en coordenadas de 1920 × 1080.
+function cajaNatural(root) {
+  const card = root.querySelector('.lt-card');
+  if (!card) return null;
+  const s = parseFloat(getComputedStyle(root).getPropertyValue('--lt-scale')) || 1;
+  const [ox, oy] = getComputedStyle(card).transformOrigin.split(' ').map(parseFloat);
+  let left = card.offsetLeft + ox * (1 - s), top = card.offsetTop + oy * (1 - s);
+  const w = card.offsetWidth * s, h = card.offsetHeight * s;
+  if (root.classList.contains('pos-abajo-centro')) left -= card.offsetWidth / 2;
+  return { left, top, right: left + w, bottom: top + h };
+}
+export function apilar(roots, { alto = 1080, separacion = 16 } = {}) {
+  const vivos = roots.filter(r => r.classList.contains('on') && r.querySelector('.lt-card'))
+    .sort((a, b) => (Number(a.dataset.desde) || 0) - (Number(b.dataset.desde) || 0));
+  for (const r of roots) if (!vivos.includes(r)) r.style.setProperty('--apilar', '0px');
+  const puestos = [];
+  for (const r of vivos) {
+    const c = cajaNatural(r); if (!c) continue;
+    const choca = (dy, p) => c.left < p.right && c.right > p.left && c.top + dy < p.bottom + separacion && c.bottom + dy > p.top - separacion;
+    let dy = 0;
+    for (let i = 0; i < 12; i++) {
+      const p = puestos.find(p => choca(dy, p)); if (!p) break;
+      dy = p.bottom + separacion - c.top;
+    }
+    if (c.bottom + dy > alto) { // ya no cabe abajo: hacia arriba
+      dy = 0;
+      for (let i = 0; i < 12; i++) {
+        const p = puestos.find(p => choca(dy, p)); if (!p) break;
+        dy = p.top - separacion - c.bottom;
+      }
+    }
+    r.style.setProperty('--apilar', Math.round(dy) + 'px');
+    puestos.push({ left: c.left, right: c.right, top: c.top + dy, bottom: c.bottom + dy });
+  }
 }

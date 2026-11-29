@@ -19,7 +19,7 @@ import { subscribe } from '/js/live.js';
 import { roomId, qs } from '/js/db.js';
 import { anunciar } from '/js/presencia.js';
 import '/js/errores.js';
-import { createBanner, createLayers, fitStage, LETREROS, mergeDesign } from '/js/render.js';
+import { createBanner, createLayers, fitStage, LETREROS, mergeDesign, apilar } from '/js/render.js';
 
 if (qs.has('preview')) document.body.classList.add(qs.get('preview') === 'cam' ? 'camara' : 'preview');
 const stage = document.getElementById('stage');
@@ -46,13 +46,19 @@ function pinta(key, b, o = {}) {
   const left = o.until ? o.until - Date.now() : Infinity;
   if (!o.visible || left <= 0) { b.hide(); return; }
   if (o.seq !== seq[key]) { seq[key] = o.seq; b.show(o.tag, o.title, { fecha: o.fecha || '', lugar: o.lugar || '' }); }
-  if (left !== Infinity) timers[key] = setTimeout(b.hide, left);
+  if (left !== Infinity) timers[key] = setTimeout(() => { b.hide(); reacomodar(); }, left);
 }
+let apilarTimer;
+const todos = () => [...Object.values(tipos), ...(speaker ? [speaker] : [])].map(b => b.root);
+function reacomodar() { clearTimeout(apilarTimer); apilarTimer = setTimeout(() => apilar(todos()), 60); }
 function show(state) {
   const ls = letreros(state);
   for (const [k, b] of Object.entries(tipos)) pinta(k, b, ls[k]);
   if (speaker) pinta('speaker', speaker, state.speaker);
+  reacomodar();
+  setTimeout(reacomodar, 1200); // por si cambió el texto tras la animación de salida/entrada
 }
+document.fonts?.ready.then(reacomodar);
 // La vista previa de la cabina no cuenta como OBS.
 if (!qs.has('preview') && !qs.has('practica')) anunciar(roomId(), { tipo: 'obs', solo: qs.get('solo') || '' });
 subscribe(roomId(), state => { last = state; show(state); }, design => {
@@ -61,6 +67,7 @@ subscribe(roomId(), state => { last = state; show(state); }, design => {
   for (const [k, b] of Object.entries(tipos)) b.setDesign(merged.letreros[k]);
   speaker?.setDesign(merged.speaker);
   if (last) { for (const k of Object.keys(seq)) seq[k] = -1; show(last); }
+  reacomodar();
 }, { practica: qs.has('practica') });
 
 </script>

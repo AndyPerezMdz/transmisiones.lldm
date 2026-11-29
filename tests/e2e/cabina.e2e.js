@@ -53,7 +53,7 @@ test('poner un himno lo manda al aire y al overlay de OBS', async () => {
   await ctx.close();
 });
 
-test('la voz sugiere la cita y Enter la pone', async () => {
+test('la voz sugiere la cita y el botón la pone', async () => {
   const { ctx, abrir, errores } = await nuevo();
   const cab = await abrir(sala());
   await cab.waitForFunction(() => document.querySelector('#suggestions') && window.simularVoz);
@@ -61,7 +61,7 @@ test('la voz sugiere la cita y Enter la pone', async () => {
   await cab.evaluate(() => window.simularVoz('abramos en Filipenses cuatro ocho nueve'));
   await cab.waitForSelector('#suggestions li');
   assert.match(await cab.locator('#suggestions li .label').first().textContent(), /Filipenses 4:8-9/);
-  await cab.keyboard.press('Enter');
+  await cab.locator('#suggestions li .btn-primario').first().click();
   await cab.waitForFunction(() => document.querySelector('#onairLabel').textContent.includes('Filipenses'));
   assert.deepEqual(errores, []);
   await ctx.close();
@@ -132,5 +132,38 @@ test('ninguna página truena ni se sale de lado en celular', async () => {
     await p.close();
   }
   assert.deepEqual(errores, []);
+  await ctx.close();
+});
+
+test('escribir fuera de un campo no pone nada al aire: va al buscador', async () => {
+  const { ctx, abrir } = await nuevo();
+  const cab = await abrir(sala());
+  await cab.waitForFunction(() => window.simularVoz);
+  await buscarYPoner(cab, 'h1');
+  await cab.waitForFunction(() => document.querySelector('#onairLabel').textContent.startsWith('Himno 1'));
+  await cab.evaluate(() => document.activeElement.blur());
+  await cab.keyboard.type('Coro bueno');
+  assert.equal(await cab.inputValue('#search'), 'Coro bueno');
+  assert.match(await cab.locator('#onairLabel').textContent(), /^Himno 1/);
+  assert.equal(await cab.evaluate(() => [...document.querySelectorAll('#letrerosActivos .usar')].map(x => x.textContent).join()), 'Himno: Canto de prueba');
+  await ctx.close();
+});
+
+test('los letreros que se enciman se acomodan en escalera', async () => {
+  const { ctx, abrir } = await nuevo();
+  await ctx.addInitScript(() => {
+    const L = { position: 'arriba-der', margin: { x: 70, y: 250 } };
+    localStorage.setItem('cabina-diseno:demo', JSON.stringify({ letreros: { lectura: L, tema: L, aviso: L }, speaker: L }));
+  });
+  const ov = await abrir('/overlay?sala=demo&demo');
+  const cab = await abrir(sala());
+  await cab.waitForFunction(() => window.simularVoz);
+  await buscarYPoner(cab, 'jn 3 16');
+  await cab.fill('#theme', 'La fe que vence'); await cab.press('#theme', 'Enter');
+  await cab.click('.tab[data-tab="aviso"]'); await cab.fill('#avText', 'Santa Cena'); await cab.click('#btnAviso');
+  await ov.waitForFunction(() => document.querySelectorAll('.lt.on .lt-card').length >= 3);
+  await ov.waitForTimeout(1600);
+  const cajas = await ov.evaluate(() => [...document.querySelectorAll('.lt.on .lt-card')].map(c => { const r = c.getBoundingClientRect(); return [r.top, r.bottom]; }).sort((a, b) => a[0] - b[0]));
+  for (let i = 1; i < cajas.length; i++) assert.ok(cajas[i][0] >= cajas[i - 1][1], 'se enciman: ' + JSON.stringify(cajas));
   await ctx.close();
 });

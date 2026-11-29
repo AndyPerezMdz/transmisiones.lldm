@@ -246,7 +246,8 @@ function toFree(kind) {
   if (d.position === 'libre') return;
   const root = instanceFor(kind).root, scale = txBox.clientWidth / 1920, box = txStage.getBoundingClientRect();
   const rects = [...root.querySelectorAll('.lt-card')].map(n => n.getBoundingClientRect());
-  d.free = { x: Math.round((Math.min(...rects.map(r => r.left)) - box.left) / scale), y: Math.round((Math.min(...rects.map(r => r.top)) - box.top) / scale) };
+  d.free = { x: Math.round((Math.min(...rects.map(r => r.left)) - box.left) / scale), y: Math.round((Math.min(...rects.map(r => r.top)) - box.top) / scale),
+    r: Math.round((Math.max(...rects.map(r => r.right)) - box.left) / scale) };
   d.position = 'libre';
   posSel.value = 'libre';
   $('margins').hidden = true;
@@ -289,6 +290,11 @@ txStage.addEventListener('pointermove', e => {
         drag.root.style.setProperty('--fy', drag.obj.y + 'px');
       }
     }
+    if (card) { // orilla derecha, para anclar los letreros que quedan a la derecha
+      const w = card.offsetWidth * (parseFloat(getComputedStyle(drag.root).getPropertyValue('--lt-scale')) || 1);
+      drag.obj.r = Math.round(drag.obj.x + w);
+      drag.root.style.setProperty('--fr', drag.obj.r + 'px'); drag.root.classList.add('con-fr');
+    }
     drag.root.refreshSide?.();
     placeHandle();
     return;
@@ -322,6 +328,7 @@ document.addEventListener('keydown', e => {
   e.preventDefault();
   const step = e.shiftKey ? 10 : 1;
   obj.x += d[0] * step; obj.y += d[1] * step;
+  if (Number.isFinite(obj.r)) obj.r += d[0] * step;
   changed();
 });
 

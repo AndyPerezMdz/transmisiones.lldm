@@ -285,8 +285,7 @@ function renderSuggestions() {
       if (s.item.snippet) label.append(el('span', 'snip', '“' + s.item.snippet + '”'));
     }
     const go = el('button', 'btn btn-primario', 'Poner en pantalla'); go.type = 'button'; go.onclick = () => accept(s);
-    if (i === 0) go.title = 'Tecla Enter';
-    const no = el('button', 'btn btn-mini'); no.append(icon('cerrar', { size: 16 })); no.setAttribute('aria-label', 'Descartar'); no.type = 'button'; no.title = 'Descartar (Supr)'; no.onclick = () => dismiss(s);
+    const no = el('button', 'btn btn-mini'); no.append(icon('cerrar', { size: 16 })); no.setAttribute('aria-label', 'Descartar'); no.type = 'button'; no.title = 'Descartar'; no.onclick = () => dismiss(s);
     const acc = el('div', 'acc'); acc.append(go, botonDespues(s.item, () => dropWhere(x => x.id === s.id)), no);
     const k = el('span', 'kind'); k.append(kindIcon(s.item.kind, 24));
     li.append(k, label, acc,
@@ -655,29 +654,25 @@ $('btnLocation').onclick = actions.location;
 // Evita que Enter o Espacio repitan el último botón presionado.
 document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && e.detail > 0) b.blur(); });
 
+// Teclado: ya no hay atajos de letras (escribir fuera de un campo ponía cosas al aire).
+// Si escribes fuera de un campo, lo que teclees va al buscador. Solo quedan las flechas y AvPág/RePág
+// (control de presentaciones) y F13–F16 (Stream Deck), que no se presionan por accidente.
 document.addEventListener('keydown', e => {
-  if (document.querySelector('dialog[open]') || e.target.closest('input, select, textarea')) return;
+  if (document.querySelector('dialog[open]') || e.target.closest('input, select, textarea, [contenteditable]')) return;
   if (!vg.hidden && e.key === 'Escape') { e.preventDefault(); return cerrarGrande(); }
-  if ((e.key === 'v' || e.key === 'V') && !e.ctrlKey && !e.metaKey) { e.preventDefault(); return vg.hidden ? abrirGrande() : cerrarGrande(); }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const map = {
-    Enter: () => suggestions[0] && accept(suggestions[0]),
-    Delete: () => suggestions[0] && dismiss(suggestions[0]),
-    Backspace: () => suggestions[0] && dismiss(suggestions[0]),
-    ArrowRight: actions.next, ' ': actions.next, PageDown: actions.next, ArrowDown: actions.next,
+    ArrowRight: actions.next, PageDown: actions.next, ArrowDown: actions.next,
     ArrowLeft: actions.prev, PageUp: actions.prev, ArrowUp: actions.prev,
-    Escape: actions.clear,
-    b: actions.blank, o: () => $('btnBanner').click(), u: actions.location, m: () => micBtn.click(),
-    n: () => state.speaker.visible ? hideSpeaker() : $('spForm').requestSubmit(),
-    l: () => avisoVisible() ? (hideLetrero('aviso'), commit()) : $('avForm').requestSubmit(),
-    '/': () => { setTab('buscar'); search.focus(); search.select(); },
-    // Teclado numérico, control de presentaciones y Stream Deck (atajos de teclado)
-    Numpad6: actions.next, Numpad4: actions.prev, NumpadAdd: actions.next, NumpadSubtract: actions.prev,
-    Numpad0: actions.clear, NumpadDecimal: actions.blank, NumpadEnter: () => suggestions[0] && accept(suggestions[0]),
     F13: actions.next, F14: actions.prev, F15: actions.clear, F16: actions.blank
   };
-  const fn = (e.code?.startsWith('Numpad') && map[e.code]) || map[e.key.length === 1 ? e.key.toLowerCase() : e.key] || map[e.key];
-  if (fn) { e.preventDefault(); fn(); }
+  const fn = map[e.key];
+  if (fn) { e.preventDefault(); return fn(); }
+  // Una letra o número suelto: se manda al buscador en lugar de hacer algo en pantalla.
+  if (e.key.length === 1 && e.key !== ' ') {
+    if (!vg.hidden) cerrarGrande();
+    setTab('buscar'); search.focus();
+  }
 });
 
 $('clearHistory').onclick = async () => {

@@ -79,7 +79,8 @@ Si el receptor (DJI) va a la laptop de la transmisión y la cabina se maneja en 
 - **Registro del culto**: todo lo que escuchó el micrófono (con hora), lo que se detectó y lo que se puso en pantalla se guarda en esa computadora por sala y por día. **Descargar** baja un `.txt` con expositor, tema, himnos, coros, citas, letreros y la transcripción.
 - **Modo práctica** (`/control?sala=…&practica=1`, o desde Salas y Ajustes): la cabina funciona igual pero nada sale a OBS ni a las TVs.
 - **Manual**: el botón *Manual* de la barra abre el PDF del bucket `manual` de Supabase (archivo `manual-cabina-en-vivo.pdf`; se sube desde Storage).
-- **Atajos extra**: teclado numérico (`6`/`+` siguiente, `4`/`-` anterior, `0` quitar, `.` ocultar, `Enter` poner la sugerencia), controles de presentación (`AvPág`/`RePág`) y `F13`–`F16` para Stream Deck (siguiente, anterior, quitar, ocultar).
+- **Teclado**: no hay atajos de letras (escribir fuera de un campo ponía cosas al aire); lo que se teclee fuera de un campo va al buscador. Quedan las flechas y `AvPág`/`RePág` (control de presentaciones) y `F13`–`F16` para Stream Deck (siguiente, anterior, quitar, ocultar).
+- **Letreros en escalera**: si dos letreros al aire se enciman, el que salió después se recorre hacia abajo (o hacia arriba si ya no cabe).
 
 ### Calidad: pruebas, errores y respaldos
 
@@ -90,7 +91,7 @@ Si el receptor (DJI) va a la laptop de la transmisión y la cabina se maneja en 
 
 ## Uso
 
-**Voz:** presiona **Escuchar** (`M`). Lo que se detecta aparece como tarjeta. Con `Enter` la pones al aire y con `Supr` la descartas. Si el expositor dice "versículo 18" sin repetir el libro, se usa el último libro y capítulo que mencionó.
+**Voz:** presiona **Escuchar**. Lo que se detecta aparece como tarjeta: **Poner en pantalla** la manda al aire y la ✕ la descarta. Si el expositor dice "versículo 18" sin repetir el libro, se usa el último libro y capítulo que mencionó.
 
 **Buscador** (`/`):
 
@@ -102,7 +103,7 @@ Si el receptor (DJI) va a la laptop de la transmisión y la cabina se maneja en 
 | `t: La fe que vence` | Tema del culto |
 | `un pedazo de letra` | Busca en títulos y letras |
 
-**Teclas** (con el cursor fuera de los campos de texto): `→` / `Espacio` / `AvPág` para avanzar, `←` / `RePág` para regresar, `Esc` para limpiar, `B` para fondo, `O` para el banner de OBS y `U` para la ubicación.
+**Teclas** (con el cursor fuera de los campos de texto): `→` / `AvPág` para avanzar y `←` / `RePág` para regresar. Cualquier letra que escribas va al buscador.
 
 ## Cantos
 

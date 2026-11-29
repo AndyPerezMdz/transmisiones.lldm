@@ -33,6 +33,18 @@
   .opcion-inicio { display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 16px; border: 1px solid var(--borde); background: var(--campo); }
   .opcion-inicio b { color: var(--titulo); }
   .envuelve { flex-wrap: wrap; }
+  .foto-panel { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: start; padding: 12px; border-radius: 14px; background: var(--oro-suave);
+    border: 1px solid color-mix(in srgb, var(--a) 35%, transparent); }
+  .foto-minis { display: flex; gap: 6px; }
+  .foto-minis a { display: block; width: 92px; height: 120px; border-radius: 8px; overflow: hidden; border: 1px solid var(--borde); background: #000; }
+  .foto-minis img { width: 100%; height: 100%; object-fit: cover; }
+  .foto-info { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .foto-info b { color: var(--titulo); font: 400 18px var(--display); }
+  .foto-aviso { color: var(--titulo); }
+  .foto-opciones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .foto-opcion { cursor: pointer; }
+  .foto-opcion:hover, .foto-opcion:focus-within { border-color: var(--oro); background: var(--oro-suave); }
+  @media (max-width: 560px) { .foto-opciones { grid-template-columns: 1fr; } .foto-minis a { width: 64px; height: 84px; } }
   @media (max-width: 960px) { .opciones-inicio { grid-template-columns: 1fr; } }
   @media (max-width: 860px) { .cantos { grid-template-columns: minmax(0, 1fr); } .cantos > * { min-width: 0; } .campos { grid-template-columns: 1fr 1fr; } .campos label:last-child { grid-column: span 2; } }
 </style>
@@ -89,7 +101,17 @@
     <section class="tarjeta">
       <form class="editor" id="editor">
         <div class="tarjeta-cabeza" style="margin:0"><h2 id="editTitle" class="titulo" style="font-size:20px">Canto nuevo</h2>
-          <button type="button" class="btn btn-sec" id="btnNew">+ Canto nuevo</button></div>
+          <div class="fila envuelve"><button type="button" class="btn btn-sec" id="btnFoto" data-icon="imagen">Leer de una foto</button>
+          <button type="button" class="btn btn-sec" id="btnNew">+ Canto nuevo</button></div></div>
+        <div class="foto-panel" id="fotoPanel" hidden>
+          <div class="foto-minis" id="fotoMinis"></div>
+          <div class="foto-info">
+            <b id="fotoTitulo">Leyendo la foto…</b>
+            <span class="chico" id="fotoEstado"></span>
+            <span class="chico foto-aviso" id="fotoAviso" hidden></span>
+            <div class="fila envuelve"><button type="button" class="btn btn-mini" id="fotoDescartar">Descartar la foto</button></div>
+          </div>
+        </div>
         <div class="campos">
           <label class="etiqueta">Es un
             <select class="campo" name="kind"><option value="hymn">Himno</option><option value="coro">Coro</option></select>
@@ -109,6 +131,18 @@
     </section>
   </div>
 </main>
+<dialog id="fotoDlg"><form method="dialog" class="dialogo">
+  <h2 class="titulo">Leer un canto de una foto</h2>
+  <p class="ayuda">Toma la foto derecha, con buena luz y que se vea toda la letra. Puedes elegir hasta 4 fotos si el canto ocupa varias páginas. Después revisas y corriges antes de guardar; al guardar, la foto se borra.</p>
+  <div class="foto-opciones">
+    <label class="opcion-inicio foto-opcion"><b>Partitura (coro)</b><span class="chico">Con notas y la letra partida en sílabas. Se quitan las notas y se juntan las sílabas.</span>
+      <input type="file" accept="image/*" multiple data-tipo="coro" hidden></label>
+    <label class="opcion-inicio foto-opcion"><b>Página del himnario</b><span class="chico">Texto plano: número, título y estrofas.</span>
+      <input type="file" accept="image/*" multiple data-tipo="himno" hidden></label>
+  </div>
+  <p class="chico">Se guarda en la pestaña que tengas abierta (<b id="fotoDestino">Himnario</b>). Si estás editando un canto, solo se reemplaza su letra.</p>
+  <div class="dialogo-pie"><button class="btn btn-sec" value="cancel">Cancelar</button></div>
+</form></dialog>
 <script type="module" src="/js/cantos.js"></script>
 </body>
 </html>

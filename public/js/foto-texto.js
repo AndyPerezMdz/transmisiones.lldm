@@ -1,0 +1,84 @@
+// Convierte lo que se leyó de una foto en un canto: número, título y partes.
+// Lo usa el lector de fotos de Cantos. Con la IA llega ya acomodado; con el OCR gratis
+// (Tesseract) llega texto crudo y aquí se limpia: sílabas partidas, notas, números de estrofa.
+
+const CORO = /^(coro|estribillo)\b[\s:.\-–—]*/i;
+const LETRA = /\p{L}/gu;
+
+// "a - le - lu - ya", "a- le- lu- ya", "a_le_lu_ya" → "aleluya"
+export function juntarSilabas(linea) {
+  return String(linea)
+    .replace(/(\p{L})\s*(?:[-‐‑–—]\s*|_(?=\p{L}))+(?=\p{L})/gu, '$1')
+    // Línea de prolongación ("vi-ve___ en"): fin de palabra
+    .replace(/_+|[-–—]{2,}/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+// ¿Parece letra y no notas, acordes o basura del OCR?
+function pareceLetra(linea, tipo) {
+  const letras = (linea.match(LETRA) || []).length;
+  const visibles = linea.replace(/\s/g, '').length;
+  if (letras < 3) return false;
+  if (tipo === 'coro' && letras / visibles < 0.7) return false;
+  // Acordes sueltos: "Do Sol Re7", "C G Am D7"
+  if (/^(?:\s*(?:do|re|mi|fa|sol|la|si|[A-G])(?:#|b|m|maj|min|sus|dim|aug|\d)*\s*)+$/i.test(linea)) return false;
+  return true;
+}
+
+// Texto crudo (OCR) → { numero, titulo, secciones: [{ tipo: 'estrofa'|'coro', lineas }] }
+export function limpiarTexto(texto, tipo = 'himno') {
+  let lineas = String(texto || '').replace(/\r\n?/g, '\n').split('\n').map(l => l.replace(/[|¦]/g, ' ').replace(/\s+/g, ' ').trim());
+  // Palabra partida al final del renglón: "ale-" + "luya"
+  for (let i = 0; i < lineas.length - 1; i++) {
+    const m = lineas[i].match(/^(.*\p{L})\s*[-‐‑]$/u);
+    if (m && /^\p{Ll}/u.test(lineas[i + 1])) { lineas[i] = m[1] + lineas[i + 1]; lineas[i + 1] = ''; }
+  }
+  lineas = lineas.map(juntarSilabas);
+
+  let numero = null, titulo = '';
+  const secciones = [];
+  let actual = null, corte = false;
+  const nueva = t => { actual = { tipo: t, lineas: [] }; secciones.push(actual); };
+
+  for (const crudo of lineas) {
+    let l = crudo;
+    if (!l) { if (actual?.lineas.length) corte = true; continue; }
+    // Tras un renglón en blanco empieza otra parte, salvo que siga en minúscula (el OCR parte bloques).
+    if (corte) { corte = false; if (!/^\p{Ll}/u.test(l)) actual = null; }
+    // Número y título: lo primero que aparece
+    if (!titulo) {
+      const m = l.match(/^(\d{1,4})\s*[.\-–—]?\s*(.*)$/);
+      if (m && numero == null) { numero = Number(m[1]); l = m[2]; if (!l) continue; }
+      if (pareceLetra(l, 'himno')) { titulo = l.replace(/[.,;:]+$/, ''); continue; }
+      continue;
+    }
+    if (/^\d{1,4}$/.test(l)) { actual = null; continue; }                // número de página o de estrofa suelto
+    const coro = l.match(CORO);
+    if (coro) { nueva('coro'); l = l.slice(coro[0].length); if (!l) continue; }
+    const est = l.match(/^(\d{1,2})\s*[.)]\s*(.+)$/) || (tipo === 'himno' && l.match(/^(\d{1,2})\s+(\p{Lu}.+)$/u));
+    if (est) { nueva('estrofa'); l = est[2]; }
+    if (!pareceLetra(l, tipo)) continue;
+    if (!actual) nueva('estrofa');
+    actual.lineas.push(l.slice(0, 200));
+  }
+  // El coro se escribe una vez: quita repeticiones idénticas.
+  const vistos = new Set();
+  const unicas = secciones.filter(s => {
+    if (!s.lineas.length) return false;
+    if (s.tipo !== 'coro') return true;
+    const k = s.lineas.join('\n').toLowerCase();
+    if (vistos.has(k)) return false;
+    vistos.add(k); return true;
+  });
+  return { numero, titulo, secciones: unicas };
+}
+
+// Al formato del editor de Cantos: [Estrofa 1] / [Coro]
+export function aTextoEditor(secciones) {
+  let n = 0;
+  return (secciones || []).map(s => {
+    const etiqueta = s.tipo === 'coro' ? 'Coro' : 'Estrofa ' + (++n);
+    return `[${etiqueta}]\n${s.lineas.join('\n')}`;
+  }).join('\n\n');
+}

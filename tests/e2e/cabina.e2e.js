@@ -190,3 +190,15 @@ test('en el celular: escenario compacto, Escuchar plegado y aviso de usar el Oí
   assert.deepEqual(errores, []);
   await ctx.close();
 });
+
+test('cantos: el lector de fotos ofrece partitura e himnario', async () => {
+  const { ctx, abrir, errores } = await nuevo();
+  const p = await abrir('/cantos?demo');
+  await p.click('#btnFoto');
+  assert.ok(await p.locator('#fotoDlg').isVisible());
+  assert.equal(await p.locator('#fotoDlg input[data-tipo="coro"]').count(), 1);
+  assert.equal(await p.locator('#fotoDlg input[data-tipo="himno"]').count(), 1);
+  assert.ok(await p.locator('#fotoPanel').isHidden());
+  assert.deepEqual(errores, []);
+  await ctx.close();
+});

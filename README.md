@@ -136,9 +136,10 @@ Línea del coro
 
 **Leer de una foto** lee una partitura de coro o una página del himnario y llena el editor para revisar antes de guardar. Todo pasa en el navegador y la foto no se sube a ningún lado:
 
-1. La foto se achica. En partituras se pasa a blanco y negro y se borran las líneas del pentagrama.
-2. Se lee con Tesseract.js, un OCR gratis que se descarga de jsDelivr la primera vez.
-3. `public/js/foto-texto.js` limpia el texto: junta sílabas ("a - le - lu - ya"), quita notas, acordes y créditos, y separa estrofas y coro.
+1. Se juntan las hojas: la partitura admite hasta 30 y el himnario 2. Se agregan en tandas o una por una desde la cámara, y se reordenan o quitan antes de leer.
+2. Cada hoja se achica y se lee una tras otra. En partituras se pasa a blanco y negro y se borran las líneas del pentagrama. En las hojas 2 en adelante se quita el título repetido arriba.
+3. Se lee con Tesseract.js, un OCR gratis que se descarga de jsDelivr la primera vez.
+4. `public/js/foto-texto.js` limpia el texto: junta sílabas ("a - le - lu - ya"), quita notas, acordes y créditos, y separa estrofas y coro.
 
 En partituras con varias estrofas apiladas bajo el mismo pentagrama, el lector las puede mezclar, así que hay que revisarlas.
 

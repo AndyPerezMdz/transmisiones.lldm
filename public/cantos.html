@@ -33,18 +33,30 @@
   .opcion-inicio { display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 16px; border: 1px solid var(--borde); background: var(--campo); }
   .opcion-inicio b { color: var(--titulo); }
   .envuelve { flex-wrap: wrap; }
-  .foto-panel { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: start; padding: 12px; border-radius: 14px; background: var(--oro-suave);
-    border: 1px solid color-mix(in srgb, var(--a) 35%, transparent); }
-  .foto-minis { display: flex; gap: 6px; }
+  .foto-panel { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 14px; background: var(--oro-suave);
+    border: 1px solid color-mix(in srgb, var(--a) 35%, transparent); min-width: 0; }
+  .foto-minis { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+  .foto-minis a { flex: none; }
   .foto-minis a { display: block; width: 92px; height: 120px; border-radius: 8px; overflow: hidden; border: 1px solid var(--borde); background: #000; }
   .foto-minis img { width: 100%; height: 100%; object-fit: cover; }
   .foto-info { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
   .foto-info b { color: var(--titulo); font: 400 18px var(--display); }
   .foto-aviso { color: var(--titulo); }
   .foto-opciones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .foto-opcion { cursor: pointer; }
+  .foto-opcion { cursor: pointer; text-align: left; font: inherit; color: inherit; }
+  .foto-paso { display: flex; flex-direction: column; gap: 12px; }
+  .foto-hojas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; max-height: 46dvh; overflow: auto; }
+  .foto-hojas:empty { display: none; }
+  .foto-hojas li { position: relative; display: flex; flex-direction: column; gap: 4px; }
+  .foto-hojas img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 8px; border: 1px solid var(--borde); background: #000; }
+  .foto-hojas .num { position: absolute; left: 6px; top: 6px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: rgb(0 0 0 / .7); color: #fff;
+    font: 700 12px/22px var(--sans); text-align: center; }
+  .foto-hojas .acc { display: flex; justify-content: space-between; }
+  .foto-hojas .acc button { border: 1px solid var(--borde); background: var(--campo); color: var(--titulo); border-radius: 8px; width: 28px; height: 28px; cursor: pointer; font-size: 14px; }
+  .foto-hojas .acc button:disabled { opacity: .35; cursor: default; }
+  .foto-agregar { align-self: flex-start; cursor: pointer; }
   .foto-opcion:hover, .foto-opcion:focus-within { border-color: var(--oro); background: var(--oro-suave); }
-  @media (max-width: 560px) { .foto-opciones { grid-template-columns: 1fr; } .foto-minis a { width: 64px; height: 84px; } }
+  @media (max-width: 560px) { .foto-opciones { grid-template-columns: 1fr; } .foto-minis a { width: 64px; height: 84px; } .foto-hojas { grid-template-columns: repeat(3, 1fr); } }
   @media (max-width: 960px) { .opciones-inicio { grid-template-columns: 1fr; } }
   @media (max-width: 860px) { .cantos { grid-template-columns: minmax(0, 1fr); } .cantos > * { min-width: 0; } .campos { grid-template-columns: 1fr 1fr; } .campos label:last-child { grid-column: span 2; } }
 </style>
@@ -132,16 +144,21 @@
   </div>
 </main>
 <dialog id="fotoDlg"><form method="dialog" class="dialogo">
-  <h2 class="titulo">Leer un canto de una foto</h2>
-  <p class="ayuda">Toma la foto derecha, con buena luz y que se vea toda la letra. Puedes elegir hasta 4 fotos si el canto ocupa varias páginas. Se lee en esta computadora: la foto no se sube a ningún lado. Después revisas y corriges antes de guardar.</p>
-  <div class="foto-opciones">
-    <label class="opcion-inicio foto-opcion"><b>Partitura (coro)</b><span class="chico">Con notas y la letra partida en sílabas. Se quitan las notas y se juntan las sílabas.</span>
-      <input type="file" accept="image/*" multiple data-tipo="coro" hidden></label>
-    <label class="opcion-inicio foto-opcion"><b>Página del himnario</b><span class="chico">Texto plano: número, título y estrofas.</span>
-      <input type="file" accept="image/*" multiple data-tipo="himno" hidden></label>
+  <h2 class="titulo">Leer un canto de fotos</h2>
+  <div id="fotoPaso1" class="foto-paso">
+    <p class="ayuda">Se lee en esta computadora: las fotos no se suben a ningún lado. Después revisas y corriges antes de guardar.</p>
+    <div class="foto-opciones">
+      <button type="button" class="opcion-inicio foto-opcion" data-tipo="coro"><b>Partitura (coro)</b><span class="chico">Todas las hojas que tenga (hasta 30). Se quitan el pentagrama y las notas y se juntan las sílabas.</span></button>
+      <button type="button" class="opcion-inicio foto-opcion" data-tipo="himno"><b>Página del himnario</b><span class="chico">Una hoja con texto plano: número, título y estrofas.</span></button>
+    </div>
+    <p class="chico">Se guarda en la pestaña que tengas abierta (<b id="fotoDestino">Himnario</b>). Si estás editando un canto, solo se reemplaza su letra.</p>
   </div>
-  <p class="chico">Se guarda en la pestaña que tengas abierta (<b id="fotoDestino">Himnario</b>). Si estás editando un canto, solo se reemplaza su letra.</p>
-  <div class="dialogo-pie"><button class="btn btn-sec" value="cancel">Cancelar</button></div>
+  <div id="fotoPaso2" class="foto-paso" hidden>
+    <p class="ayuda" id="fotoAyuda2"></p>
+    <ol class="foto-hojas" id="fotoHojas"></ol>
+    <label class="btn btn-sec foto-agregar" id="fotoAgregar" data-icon="imagen"><span id="fotoAgregarTxt">Agregar hojas</span><input type="file" accept="image/*" multiple hidden id="fotoInput"></label>
+  </div>
+  <div class="dialogo-pie"><button class="btn btn-sec" value="cancel">Cancelar</button><button type="button" class="btn btn-primario" id="fotoLeer" hidden disabled>Leer</button></div>
 </form></dialog>
 <script type="module" src="/js/cantos.js"></script>
 </body>

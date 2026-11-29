@@ -191,14 +191,33 @@ test('en el celular: escenario compacto, Escuchar plegado y aviso de usar el Oí
   await ctx.close();
 });
 
-test('cantos: el lector de fotos ofrece partitura e himnario', async () => {
+test('cantos: se juntan varias hojas de partitura, se reordenan y se quitan', async () => {
   const { ctx, abrir, errores } = await nuevo();
   const p = await abrir('/cantos?demo');
+  // Tres "fotos" chiquitas (PNG de 1×1) con nombres distintos
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+  const foto = name => ({ name, mimeType: 'image/png', buffer: png });
   await p.click('#btnFoto');
-  assert.ok(await p.locator('#fotoDlg').isVisible());
-  assert.equal(await p.locator('#fotoDlg input[data-tipo="coro"]').count(), 1);
-  assert.equal(await p.locator('#fotoDlg input[data-tipo="himno"]').count(), 1);
-  assert.ok(await p.locator('#fotoPanel').isHidden());
+  await p.click('#fotoDlg .foto-opcion[data-tipo="coro"]');
+  await p.setInputFiles('#fotoInput', [foto('a.png'), foto('b.png')]);
+  await p.setInputFiles('#fotoInput', [foto('c.png')]);
+  assert.equal(await p.locator('#fotoHojas li').count(), 3);
+  assert.equal((await p.textContent('#fotoLeer')).trim(), 'Leer las 3 hojas');
+  const srcs = () => p.$$eval('#fotoHojas img', is => is.map(i => i.src));
+  const antes = await srcs();
+  await p.click('#fotoHojas li:nth-child(1) .acc button:last-child');            // mover la 1 después
+  const despues = await srcs();
+  assert.deepEqual(despues, [antes[1], antes[0], antes[2]]);
+  await p.click('#fotoHojas li:nth-child(3) .acc button:nth-child(2)');           // quitar la 3
+  assert.equal(await p.locator('#fotoHojas li').count(), 2);
+  // El himnario solo admite 2 hojas
+  await p.press('#fotoDlg', 'Escape');
+  await p.click('#btnFoto');
+  assert.equal(await p.locator('#fotoHojas li').count(), 0, 'al volver a abrir empieza sin hojas');
+  await p.click('#fotoDlg .foto-opcion[data-tipo="himno"]');
+  await p.setInputFiles('#fotoInput', [foto('a.png'), foto('b.png'), foto('c.png')]);
+  assert.equal(await p.locator('#fotoHojas li').count(), 2);
+  assert.ok(await p.locator('#fotoAgregar').isHidden(), 'ya no se pueden agregar más');
   assert.deepEqual(errores, []);
   await ctx.close();
 });

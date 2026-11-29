@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { juntarSilabas, limpiarTexto, aTextoEditor } from '../public/js/foto-texto.js';
+import { juntarSilabas, limpiarTexto, aTextoEditor, quitarEncabezados } from '../public/js/foto-texto.js';
 
 test('junta las sílabas de la partitura', () => {
   assert.equal(juntarSilabas('A - le - lu - ya, glo - ria a Dios'), 'Aleluya, gloria a Dios');
@@ -55,4 +55,15 @@ test('partitura: fuera créditos y notas leídas como letras', () => {
   assert.equal(r.titulo, 'Cristo vive en mí');
   assert.deepEqual(r.secciones, [{ tipo: 'estrofa', lineas: ['Cristo vive en mí, aleluya,', 'gloria al Rey de reyes por siempre'] }]);
   assert.deepEqual(limpiarTexto('Título\nQuien cree en Cristo', 'coro').secciones[0].lineas, ['Quien cree en Cristo']);
+});
+
+test('partitura de varias hojas: el título repetido arriba de cada hoja no se cuela, pero el renglón igual al título sí queda', () => {
+  const hojas = quitarEncabezados([`Cristo vive en mí\nCris- to vi- ve en mí,\n1`, `CRISTO VIVE EN MÍ - 2\na- le- lu- ya`]);
+  const r = limpiarTexto(hojas.join('\n'), 'coro');
+  assert.deepEqual(r.secciones, [{ tipo: 'estrofa', lineas: ['Cristo vive en mí,', 'aleluya'] }]);
+});
+
+test('partitura: las notas leídas como letras no cortan ni ensucian la estrofa', () => {
+  const r = limpiarTexto(`Cristo vive en mí\n- e a e a e e\nCris- to vi- ve en mí, a- le- lu- ya,\nJ J J\n\n- eea o\nglo- ria al Rey de re- yes\n\nLe a Le\ny en su luz yo ca- mi- na- ré\na ti, oh Dios`, 'coro');
+  assert.deepEqual(r.secciones, [{ tipo: 'estrofa', lineas: ['Cristo vive en mí, aleluya,', 'gloria al Rey de reyes', 'y en su luz yo caminaré', 'a ti, oh Dios'] }]);
 });

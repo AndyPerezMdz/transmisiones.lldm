@@ -4,7 +4,7 @@ import { norm } from './detector.js';
 import { parseSongText, songToText, parseSongBook, normalizeSong } from './song-text.js';
 
 import { $, toast, mountNav, modal } from './ui.js';
-import { leerFotos } from './foto-canto.js';
+import { leerFotos, MAX_HOJAS } from './foto-canto.js';
 import { aTextoEditor } from './foto-texto.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -87,27 +87,70 @@ function terminarFoto() {
   foto.urls.forEach(u => URL.revokeObjectURL(u));
   foto = null; $('fotoPanel').hidden = true;
 }
+// Primero se elige qué es; luego se juntan las hojas (en tandas o de una en una con la cámara),
+// se pueden reordenar o quitar, y al final se leen todas seguidas.
+let tipoFoto = 'coro', hojas = [];
+function pintarHojas() {
+  for (const h of hojas) h.url ??= URL.createObjectURL(h.file);
+  $('fotoHojas').replaceChildren(...hojas.map((h, i) => {
+    const li = el('li'), img = el('img'); img.src = h.url; img.alt = 'Hoja ' + (i + 1);
+    const boton = (txt, titulo, fn, off) => { const b = el('button', '', txt); b.type = 'button'; b.title = titulo; b.disabled = off; b.onclick = fn; return b; };
+    const mover = d => () => { [hojas[i], hojas[i + d]] = [hojas[i + d], hojas[i]]; pintarHojas(); };
+    const acc = el('div', 'acc');
+    acc.append(boton('←', 'Mover antes', mover(-1), i === 0), boton('✕', 'Quitar esta hoja', () => { URL.revokeObjectURL(h.url); hojas.splice(i, 1); pintarHojas(); }, false),
+      boton('→', 'Mover después', mover(1), i === hojas.length - 1));
+    li.append(img, el('span', 'num', String(i + 1)), acc);
+    return li;
+  }));
+  const max = MAX_HOJAS[tipoFoto], n = hojas.length;
+  $('fotoLeer').disabled = !n;
+  $('fotoLeer').textContent = n > 1 ? `Leer las ${n} hojas` : 'Leer';
+  $('fotoAgregar').hidden = n >= max;
+  $('fotoAgregarTxt').textContent = n ? 'Agregar más hojas' : (tipoFoto === 'coro' ? 'Agregar hojas' : 'Agregar la hoja');
+}
+function soltarHojas() { hojas.forEach(h => h.url && URL.revokeObjectURL(h.url)); hojas = []; }
 $('btnFoto').onclick = () => {
   if (!demo && !team?.id) return toast('Esta cuenta todavía no está en ningún equipo.');
+  soltarHojas();
+  $('fotoHojas').replaceChildren();
   $('fotoDestino').textContent = current ? `“${current.title}”` : (kind === 'hymn' ? 'Himnario' : 'Coros');
+  $('fotoPaso1').hidden = false; $('fotoPaso2').hidden = true; $('fotoLeer').hidden = true;
+  $('fotoDlg').returnValue = '';
   $('fotoDlg').showModal();
 };
+$('fotoDlg').addEventListener('close', () => { if ($('fotoDlg').returnValue !== 'leer') soltarHojas(); });
+for (const b of document.querySelectorAll('#fotoDlg .foto-opcion')) b.onclick = () => {
+  tipoFoto = b.dataset.tipo;
+  $('fotoAyuda2').textContent = tipoFoto === 'coro'
+    ? 'Agrega todas las hojas de la partitura, en orden. Puedes elegir varias a la vez o tomarlas de una en una con la cámara; luego las acomodas con las flechas.'
+    : 'Agrega la foto de la página del himnario (si el himno sigue en la otra página, agrega las dos).';
+  $('fotoPaso1').hidden = true; $('fotoPaso2').hidden = false; $('fotoLeer').hidden = false;
+  pintarHojas();
+};
+$('fotoInput').addEventListener('change', e => {
+  const nuevas = [...e.target.files].sort((a, b) => a.lastModified - b.lastModified || a.name.localeCompare(b.name, 'es', { numeric: true }));
+  e.target.value = '';
+  const lugar = MAX_HOJAS[tipoFoto] - hojas.length;
+  if (nuevas.length > lugar) toast(`Caben ${MAX_HOJAS[tipoFoto]} hojas; se tomaron las primeras ${Math.max(lugar, 0)}.`, 'info');
+  hojas.push(...nuevas.slice(0, Math.max(lugar, 0)).map(file => ({ file })));
+  pintarHojas();
+});
 $('fotoDescartar').onclick = () => terminarFoto();
-for (const input of document.querySelectorAll('#fotoDlg input[type=file]')) input.addEventListener('change', async () => {
-  const files = [...input.files]; input.value = '';
-  if (!files.length) return;
-  $('fotoDlg').close();
+$('fotoLeer').onclick = async () => {
+  if (!hojas.length) return;
+  $('fotoDlg').close('leer');
   terminarFoto();
-  const urls = files.slice(0, 4).map(f => URL.createObjectURL(f));
+  const files = hojas.map(h => h.file), urls = hojas.map(h => h.url), tipo = tipoFoto;
+  hojas = [];
   foto = { urls };
   const mio = foto;
-  $('fotoMinis').replaceChildren(...urls.map(u => { const a = el('a'); a.href = u; a.target = '_blank'; const img = el('img'); img.src = u; img.alt = 'Foto del canto'; a.append(img); return a; }));
+  $('fotoMinis').replaceChildren(...urls.map((u, i) => { const a = el('a'); a.href = u; a.target = '_blank'; a.title = 'Hoja ' + (i + 1); const img = el('img'); img.src = u; img.alt = 'Hoja ' + (i + 1); a.append(img); return a; }));
   $('fotoPanel').hidden = false; $('fotoAviso').hidden = true;
-  $('fotoTitulo').textContent = 'Leyendo la foto…';
+  $('fotoTitulo').textContent = files.length > 1 ? `Leyendo ${files.length} hojas…` : 'Leyendo la foto…';
   const estado = t => { if (foto === mio) $('fotoEstado').textContent = t; };
   try {
-    const res = await leerFotos({ files, tipo: input.dataset.tipo, onEstado: estado });
-    if (foto !== mio) return; // ya la descartaron
+    const res = await leerFotos({ files, tipo, onEstado: estado });
+    if (foto !== mio) return; // ya la cerraron
     if (!current) {
       form.kind.value = kind;
       if (res.numero) form.number.value = res.numero;
@@ -118,16 +161,16 @@ for (const input of document.querySelectorAll('#fotoDlg input[type=file]')) inpu
     }
     form.lyrics.value = aTextoEditor(res.secciones);
     $('fotoTitulo').textContent = 'Revisa la letra y corrige lo que haga falta';
-    estado('Compárala con la foto (tócala para verla grande) y luego presiona Guardar canto.');
-    if (input.dataset.tipo === 'coro') { $('fotoAviso').hidden = false; $('fotoAviso').textContent = 'En partituras el lector se equivoca más: revisa sobre todo que las estrofas no se hayan mezclado.'; }
-    if (!res.secciones?.length) toast('No se encontró letra. Prueba con una foto más derecha y con más luz.', 'info');
+    estado('Compárala con las fotos (tócalas para verlas grandes) y luego presiona Guardar canto.');
+    if (tipo === 'coro') { $('fotoAviso').hidden = false; $('fotoAviso').textContent = 'En partituras el lector se equivoca más: revisa sobre todo que las estrofas no se hayan mezclado y los cambios de hoja.'; }
+    if (!res.secciones?.length) toast('No se encontró letra. Prueba con fotos más derechas y con más luz.', 'info');
     form.lyrics.focus();
   } catch (err) {
     if (foto !== mio) return;
-    $('fotoTitulo').textContent = 'No se pudo leer la foto';
+    $('fotoTitulo').textContent = 'No se pudo leer';
     estado(err.message);
   }
-});
+};
 
 // ---------- Bienvenida: equipo sin cantos ----------
 function showWelcome() { $('bienvenida').hidden = songs.length > 0; }

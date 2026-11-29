@@ -32,7 +32,7 @@
     <!-- 1. Escuchar -->
     <section class="col" id="voicePanel">
       <header class="col-cab"><h3><span class="paso">1</span>Escuchar al expositor</h3>
-        <div class="fila"><button class="btn btn-mini" id="btnMicTest" type="button">Probar micrófono</button>
+        <div class="fila"><button class="btn btn-mini" id="vozPlegar" type="button" aria-expanded="true">Ocultar</button><button class="btn btn-mini" id="btnMicTest" type="button">Probar micrófono</button>
         <button class="btn btn-primario mic" id="btnMic" type="button">Escuchar</button></div>
       </header>
       <div class="col-cuerpo">
@@ -48,6 +48,12 @@
         <span class="chico" id="oidoDevice"></span>
         <span class="mic-aviso" id="oidoAviso"></span>
         <span class="parcial" id="oidoParcial"></span>
+      </div>
+      <div class="voz-celular" id="vozCelular" hidden>
+        <b>En el celular, mejor escucha desde una laptop</b>
+        <p>El reconocimiento de voz del celular se corta solo o entiende mal. Abre el <b>Oído</b> en una laptop con Chrome y el micrófono; las sugerencias llegan aquí y tú las pones desde el celular.</p>
+        <div class="fila envuelve"><button class="btn btn-sec" id="vozCelularCopiar" type="button" data-icon="copiar" data-icon-size="15">Copiar enlace del Oído</button>
+        <button class="btn btn-mini" id="vozCelularForzar" type="button">Escuchar aquí de todos modos</button></div>
       </div>
       <ol class="cards" id="suggestions"></ol>
       <div class="vacio" id="noSuggestions">Aquí aparecerán las sugerencias. Tú decides cuál se pone en pantalla con <b>Poner en pantalla</b>.</div>

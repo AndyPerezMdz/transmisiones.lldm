@@ -43,7 +43,10 @@ input[type=range] { width: 100%; margin-top: 8px; }
 .barra-guardar.cambios #saveMsg { color: var(--titulo); font-weight: 600; }
 .barra-guardar.cambios #saveMsg::before { content: "● "; color: var(--oro); }
 .barra-guardar .crece { flex: 1; }
+.aviso-compu { display: none; }
 @media (max-width: 700px) {
+  .aviso-compu { display: block; margin-top: 12px; padding: 12px 14px; border-radius: 12px; font-size: 13.5px; color: var(--titulo);
+    background: var(--oro-suave); border: 1px solid color-mix(in srgb, var(--a) 35%, transparent); }
   .barra-guardar { flex-wrap: wrap; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
   .barra-guardar #saveMsg { flex-basis: 100%; text-align: center; }
   .barra-guardar .crece { display: none; }

@@ -5,7 +5,7 @@ import { vigilar } from './presencia.js';
 import { createCatalog } from './catalog.js';
 import { createPublisher, loadRoom } from './live.js';
 import { createTurno } from './turno.js';
-import { $, toast, mountNav, absolute, withDemo, modal } from './ui.js';
+import { $, toast, mountNav, absolute, withDemo, modal, marcarDesliz, esCelular } from './ui.js';
 import { icon } from './icons.js';
 import { openMeter, METER_TXT } from './voz.js';
 import { PIEZAS_OBS } from './render.js';
@@ -274,6 +274,7 @@ function dismiss(s) { seen.set(s.item.key, Date.now()); dropWhere(x => x.id === 
 function renderSuggestions() {
   const ol = $('suggestions'); ol.replaceChildren();
   $('noSuggestions').hidden = suggestions.length > 0;
+  if ($('vozPlegar')) pintaPlegar();
   suggestions.forEach((s, i) => {
     const li = el('li', 'card' + (i === 0 ? ' first' : ''));
     li.dataset.sid = s.id;
@@ -329,6 +330,7 @@ function startListening() {
   if (!SR) return toast('El reconocimiento de voz solo funciona en Google Chrome o Microsoft Edge.');
   if (!catalog) return toast('Aún se está cargando el catálogo, intenta en un segundo.', 'info');
   listening = true;
+  if (document.body.classList.contains('voz-plegada')) setVozPlegada(false);
   rec = new SR();
   rec.lang = state.settings.voiceLang || 'es-MX';
   rec.continuous = true;
@@ -422,6 +424,32 @@ setInterval(() => {
   }
 }, 2000);
 $('oidoLink').value = absolute('/oido', { sala: room });
+
+// ---------- En el celular ----------
+// La voz del celular no es confiable: se ofrece el Oído en una laptop, con opción de forzarla.
+if (esCelular) {
+  document.body.classList.add('celular');
+  $('vozCelular').hidden = false;
+  $('vozCelularCopiar').onclick = () => $('oidoCopiar').click();
+  $('vozCelularForzar').onclick = () => { document.body.classList.add('voz-forzada'); $('vozCelular').hidden = true; };
+}
+// Escuchar se puede plegar en pantallas chicas (empieza plegado ahí); muestra cuántas sugerencias hay.
+const PLEGAR_KEY = 'cabina-voz-plegada';
+const chica = matchMedia('(max-width: 700px)');
+function setVozPlegada(on, guardar = true) {
+  document.body.classList.toggle('voz-plegada', on);
+  $('vozPlegar').setAttribute('aria-expanded', String(!on));
+  pintaPlegar();
+  if (guardar) try { localStorage.setItem(PLEGAR_KEY, on ? '1' : '0'); } catch {}
+}
+function pintaPlegar() {
+  const plegada = document.body.classList.contains('voz-plegada'), n = suggestions?.length || 0;
+  $('vozPlegar').textContent = plegada ? (n ? `Ver sugerencias (${n})` : 'Mostrar') : 'Ocultar';
+  $('vozPlegar').classList.toggle('con-avisos', plegada && n > 0);
+}
+$('vozPlegar').onclick = () => setVozPlegada(!document.body.classList.contains('voz-plegada'));
+setVozPlegada((() => { try { const v = localStorage.getItem(PLEGAR_KEY); if (v != null) return v === '1'; } catch {} return chica.matches; })(), false);
+marcarDesliz(document.querySelector('.col-tabs'));
 $('oidoCopiar').onclick = async () => {
   try { await navigator.clipboard.writeText($('oidoLink').value); toast('Enlace copiado.', 'ok'); }
   catch { $('oidoLink').select(); toast('Selecciónalo y cópialo con Ctrl + C.', 'info'); }

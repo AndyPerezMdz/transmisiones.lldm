@@ -80,6 +80,26 @@ export function withDemo(path, params = {}) {
 }
 export const absolute = (path, params) => location.origin + withDemo(path, params);
 
+// Listas que se deslizan de lado (menú, pestañas): se desvanece la orilla donde hay más.
+export function marcarDesliz(box) {
+  if (!box) return;
+  box.classList.add('desliza');
+  const pintar = () => {
+    const max = box.scrollWidth - box.clientWidth;
+    box.classList.toggle('mas-izq', box.scrollLeft > 4);
+    box.classList.toggle('mas-der', max > 4 && box.scrollLeft < max - 4);
+  };
+  box.addEventListener('scroll', pintar, { passive: true });
+  addEventListener('resize', pintar);
+  if ('ResizeObserver' in window) new ResizeObserver(pintar).observe(box);
+  requestAnimationFrame(pintar);
+  // Que la pestaña activa quede a la vista.
+  requestAnimationFrame(() => box.querySelector('.activo')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+}
+
+// Teléfono o tableta: ahí el reconocimiento de voz del navegador se corta o no funciona bien.
+export const esCelular = matchMedia('(pointer: coarse)').matches && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+
 export function mountNav(active, { roomName = '' } = {}) {
   const sala = qs.get('sala');
   const links = [
@@ -114,6 +134,7 @@ export function mountNav(active, { roomName = '' } = {}) {
       el('div', { class: 'nav-der' }, sala_, manual, help, themeButton(),
         demo ? el('span', { class: 'nav-boton', title: 'Sin base de datos', text: 'Demo' }) : salir)));
   document.body.prepend(header);
+  marcarDesliz(header.querySelector('.nav-links'));
   // Modo de prueba: que nadie lo confunda con la cabina real.
   if (demo && SUPABASE_URL) {
     const sin = new URL(location.href); sin.searchParams.delete('demo');

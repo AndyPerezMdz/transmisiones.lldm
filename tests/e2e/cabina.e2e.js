@@ -167,3 +167,23 @@ test('los letreros que se enciman se acomodan en escalera', async () => {
   for (let i = 1; i < cajas.length; i++) assert.ok(cajas[i][0] >= cajas[i - 1][1], 'se enciman: ' + JSON.stringify(cajas));
   await ctx.close();
 });
+
+test('en el celular: escenario compacto, Escuchar plegado y aviso de usar el Oído', async () => {
+  const { devices } = createRequire(import.meta.url)('playwright');
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(() => { try { localStorage.setItem('cabina-guia-vista', '1'); } catch {} });
+  const p = await ctx.newPage();
+  const errores = []; p.on('pageerror', e => errores.push(e.message));
+  await p.goto(BASE + sala());
+  await p.waitForSelector('#search');
+  assert.equal(await p.locator('#voicePanel .col-cuerpo').isVisible(), false, 'Escuchar debería empezar plegado');
+  assert.equal(await p.locator('#btnMic').isVisible(), false, 'el botón Escuchar no se ofrece en el celular');
+  await p.click('#vozPlegar');
+  assert.ok(await p.locator('#vozCelular').isVisible(), 'falta el aviso de usar el Oído');
+  await p.click('#vozCelularForzar');
+  assert.ok(await p.locator('#btnMic').isVisible(), '"de todos modos" debería mostrar Escuchar');
+  const [mon, tit] = await Promise.all(['.col-aire .monitor', '.ahora-info'].map(s => p.locator(s).boundingBox()));
+  assert.ok(Math.abs(mon.y - tit.y) < mon.height, 'el monitor debería ir junto al título');
+  assert.deepEqual(errores, []);
+  await ctx.close();
+});

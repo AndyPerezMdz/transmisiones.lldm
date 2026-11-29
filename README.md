@@ -78,6 +78,7 @@ Si el receptor (DJI) va a la laptop de la transmisión y la cabina se maneja en 
 - **Para después** (botón **+** en sugerencias y resultados): aparta lo que el expositor anuncia para más adelante; aparece en *Buscar → Para después* y se pone con un clic.
 - **Registro del culto**: todo lo que escuchó el micrófono (con hora), lo que se detectó y lo que se puso en pantalla se guarda en esa computadora y en la nube (tabla `registros`, uno por sala y día, 120 días) por sala y por día. **Descargar** baja un `.txt` con expositor, tema, himnos, coros, citas, letreros y la transcripción. Los de días anteriores se descargan desde la tarjeta de la sala en Salas. El modo práctica no sube nada.
 - **Eliminar sala** (solo administradores): en la tarjeta de la sala; pide escribir el nombre para confirmar. Borra también su diseño y sus registros.
+- **Celular**: la cabina queda como control remoto (vista chica junto al título, barra de abajo, Escuchar plegado con el número de sugerencias). En teléfonos se ofrece el Oído en una laptop en vez de la voz del celular, con opción de forzarla.
 - **Modo experto**: después de 3 días de uso real se ofrece una vez esconder las explicaciones; si dicen que no, queda en Ajustes.
 - **Modo práctica** (`/control?sala=…&practica=1`, o desde Salas y Ajustes): la cabina funciona igual pero nada sale a OBS ni a las TVs.
 - **Manual**: el botón *Manual* de la barra abre el PDF del bucket `manual` de Supabase (archivo `manual-cabina-en-vivo.pdf`; se sube desde Storage).

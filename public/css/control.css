@@ -112,7 +112,8 @@ body.practica .col-aire::after { border-color: rgb(91 141 239 / .35); }
 .letrero-estado { font: italic 14px var(--display); color: rgb(241 236 225 / .5); }
 .letreros-activos { grid-column: 1 / -1; min-height: 28px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
 .chip-aire { border-color: rgb(224 90 90 / .25); background: rgb(224 90 90 / .08); color: #f1ece1; }
-.chip-aire .usar { cursor: default; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip-aire { max-width: 100%; min-width: 0; }
+.chip-aire .usar { cursor: default; max-width: 280px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chip-aire .usar::before { content: "● "; color: #ff6b6b; }
 .chip-aire .quitar { color: rgb(255 255 255 / .7); }
 
@@ -247,8 +248,16 @@ body.hist-cerrado #history, body.hist-cerrado #noHistory, body.hist-cerrado #cle
 #msgInfo:empty { display: none; }
 
 /* Subtema y puntos del tema */
-.puntos-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.puntos-chips .chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tema-puntos { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--borde); }
+.puntos-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.puntos-chips[hidden] { display: none; }
+.tema-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tema-botones .btn { min-width: 0; }
+.tema-botones .btn.activo { border-color: var(--vivo); color: var(--titulo); box-shadow: inset 0 0 0 1px var(--vivo); }
+.tema-aire { color: var(--suave); }
+.tema-aire.vivo { color: var(--titulo); }
+.tema-aire.vivo::before { content: "● "; color: var(--vivo); }
+.puntos-chips .chip { max-width: 100%; min-width: 0; height: auto; min-height: 34px; padding: 6px 14px; white-space: normal; text-align: left; line-height: 1.3; }
 .tema-mas { margin-top: 10px; }
 .tema-mas summary { cursor: pointer; font-size: 13px; color: var(--suave); font-weight: 600; }
 .tema-mas[open] summary { margin-bottom: 8px; }

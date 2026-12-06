@@ -452,8 +452,9 @@ function setVozPlegada(on, guardar = true) {
 }
 function pintaPlegar() {
   const plegada = document.body.classList.contains('voz-plegada'), n = suggestions?.length || 0;
-  $('vozPlegar').textContent = plegada ? (n ? `Ver sugerencias (${n})` : 'Mostrar') : 'Ocultar';
-  $('vozPlegar').classList.toggle('con-avisos', plegada && n > 0);
+  const puntos = !$('propPuntos').hidden; // la voz propuso subtema o puntos
+  $('vozPlegar').textContent = plegada ? (puntos ? 'Ver puntos del tema' : n ? `Ver sugerencias (${n})` : 'Mostrar') : 'Ocultar';
+  $('vozPlegar').classList.toggle('con-avisos', plegada && (n > 0 || puntos));
 }
 $('vozPlegar').onclick = () => setVozPlegada(!document.body.classList.contains('voz-plegada'));
 setVozPlegada((() => { try { const v = localStorage.getItem(PLEGAR_KEY); if (v != null) return v === '1'; } catch {} return chica.matches; })(), false);
@@ -718,10 +719,10 @@ function mostrarTema() {
   showSubtema();
 }
 // Cambió el subtema o el punto: se actualiza lo que esté al aire (o sale el tema con su punto).
+// Solo actualiza lo que YA está al aire: marcar un punto nunca saca nada nuevo a la pantalla.
 function refrescarLetreroTema() {
   if (ltOn('tema')) mostrarTema();
   else if (ltOn('subtema')) showSubtema();
-  else if (state.tema.punto >= 0) mostrarTema();
 }
 function setPunto(i, { label } = {}) {
   state.tema.punto = i;
@@ -729,24 +730,31 @@ function setPunto(i, { label } = {}) {
   refrescarLetreroTema();
   commit();
 }
-let soloPuntoBtn = null;
 function pintaTemaCampos(forzar = false) {
-  soloPuntoBtn ??= $('btnSoloPunto'); // se guarda antes de redibujar la fila (vive dentro de ella)
   const t = state.tema;
   if (forzar || document.activeElement !== $('subtema')) $('subtema').value = t.subtema || '';
   if (forzar || document.activeElement !== $('puntosTexto')) $('puntosTexto').value = (t.puntos || []).map((p, i) => `${i + 1}. ${p}`).join('\n');
   $('temaMasN').textContent = t.puntos.length ? `(${t.puntos.length} puntos)` : t.subtema ? '(subtema)' : '';
   const chips = $('puntosChips'); chips.replaceChildren();
-  chips.hidden = !t.puntos.length && !t.subtema;
-  soloPuntoBtn.disabled = !textoSubtema();
-  soloPuntoBtn.classList.toggle('activo', ltOn('subtema') && !ltOn('tema'));
+  $('temaPuntos').hidden = !t.puntos.length && !t.subtema;
+  chips.hidden = !t.puntos.length;
+  const temaAire = ltOn('tema'), soloAire = ltOn('subtema') && !temaAire;
+  $('btnTemaPunto').disabled = !state.theme;
+  $('btnTemaPunto').classList.toggle('activo', temaAire);
+  $('btnTemaPunto').lastChild.textContent = temaAire ? 'Quitar tema y punto' : 'Tema y punto';
+  $('btnSoloPunto').disabled = !textoSubtema() && !soloAire;
+  $('btnSoloPunto').classList.toggle('activo', soloAire);
+  $('btnSoloPunto').lastChild.textContent = soloAire ? 'Quitar el punto' : 'Solo el punto';
+  const x = textoSubtema();
+  $('temaAire').textContent = temaAire ? 'Al aire: el tema' + (ltOn('subtema') && x ? ' y, debajo, ' + x.join(' · ') : '') + '.'
+    : soloAire ? 'Al aire: solo ' + (x ? x.join(' · ') : 'el punto') + '.' : 'Nada del tema está al aire.';
+  $('temaAire').classList.toggle('vivo', temaAire || soloAire);
   t.puntos.forEach((p, i) => {
     const b = el('button', 'chip' + (i === t.punto ? ' activo' : ''), `${i + 1}${p ? '. ' + p : ''}`); b.type = 'button';
-    b.title = i === t.punto ? 'Es el punto actual (toca para quitarlo del letrero)' : 'Marcar como el punto actual';
+    b.title = i === t.punto ? 'Es el punto actual (toca para desmarcarlo)' : 'Marcar como el punto actual (no saca nada a la pantalla)';
     b.onclick = () => setPunto(i === t.punto ? -1 : i);
     chips.append(b);
   });
-  chips.append(soloPuntoBtn);
 }
 let temaTimer;
 function leerTemaCampos() {
@@ -759,8 +767,15 @@ function leerTemaCampos() {
   }, 500);
 }
 $('subtema').addEventListener('input', leerTemaCampos);
-// Solo el punto (o el subtema), sin el letrero del tema.
+// Botones explícitos: lo único que saca el tema/punto a la pantalla (además de Poner).
+// Si ya está al aire, el mismo botón lo quita.
+$('btnTemaPunto').onclick = () => {
+  if (ltOn('tema')) { hideLetrero('tema'); hideLetrero('subtema'); return commit(); }
+  if (!state.theme) return toast('Primero escribe el tema.', 'info');
+  mostrarTema(); commit();
+};
 $('btnSoloPunto').onclick = () => {
+  if (ltOn('subtema') && !ltOn('tema')) { hideLetrero('subtema'); return commit(); }
   if (!showSubtema()) return toast('Primero escribe el subtema o marca un punto.', 'info');
   hideLetrero('tema'); commit();
 };
@@ -824,6 +839,7 @@ function oirPuntos(text) {
 function pintaPropuesta() {
   const box = $('propPuntos');
   box.hidden = propuestaVacia(propuesta);
+  pintaPlegar();
   if (box.hidden) return;
   const lista = puntosDePropuesta(propuesta);
   $('propTit').textContent = lista.length ? `Escuché ${lista.length} puntos del tema` : 'Escuché el subtema';

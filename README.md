@@ -68,7 +68,7 @@ Cada tipo de letrero (cita, himno, coro, tema, ubicación y letrero libre) es in
 
 - **Captura:** se escriben a mano en *Subtema y puntos*, un punto por renglón. Si el micrófono escucha "el subtema es…", "hablaremos de cinco puntos: primero…, segundo…" o "el tercer punto es…", la cabina los propone en *Escuchar* y tú presionas *Usar*.
 - **Punto actual:** se marca tocando su botón. El subtema y el punto salen en su propio letrero, *Subtema y punto*, desglosado debajo del tema (con su diseño en Diseño): "El hogar como altar / Punto 2: La oración". Funciona con cualquier tipo de diseño.
-- **Solo el punto:** el botón deja solo ese letrero, sin el del tema. Pieza de OBS: `?solo=subtema`.
+- **Qué sale a la pantalla:** tocar un punto solo lo marca. Si el letrero ya está al aire se actualiza, pero no saca nada nuevo. Lo que sí saca algo son *Poner* (el tema), *Tema y punto* y *Solo el punto*; si ya está al aire, el mismo botón lo quita. Abajo se indica qué está al aire. Pieza de OBS: `?solo=subtema`.
 - **Al poner una cita**, si hay puntos, la cabina pregunta de qué punto es con una franja discreta que se va sola en 30 s. La respuesta cambia el letrero y deja la cita anotada en ese punto en el registro del culto, en la sección *Por puntos del tema*.
 - **Cambio de punto:** si el expositor dice "el tercer punto…", la cabina pregunta si ya pasaron a ese punto.
 - **Tema nuevo:** al poner otro tema, se borran el subtema y los puntos del anterior.

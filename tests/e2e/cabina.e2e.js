@@ -298,6 +298,14 @@ test('puntos del tema: la voz los propone, la cita pregunta de qué punto es y s
   await cab.click('#btnSoloPunto');
   await ov.waitForFunction(() => { const t = [...document.querySelectorAll('.lt.on .lt-title')].map(b => b.textContent);
     return t.includes('La oración') && !t.includes('La familia cristiana'); });
+  // Quitar el punto, y con nada del tema al aire, tocar otro punto NO saca nada a la pantalla
+  await cab.click('#btnSoloPunto');
+  await ov.waitForFunction(() => ![...document.querySelectorAll('.lt.on .lt-title')].some(b => b.textContent === 'La oración'));
+  await cab.click('#puntosChips .chip:has-text("1.")');
+  await ov.waitForTimeout(1200);
+  const alAire = await ov.$$eval('.lt.on .lt-title', bs => bs.map(b => b.textContent));
+  assert.ok(!alAire.includes('La fe') && !alAire.includes('La familia cristiana'), 'marcar un punto sacó algo: ' + alAire);
+  assert.match(await cab.textContent('#temaAire'), /Nada del tema está al aire/);
   // Si después dice "el tercer punto…", pregunta si pasaron a ese punto
   await cab.evaluate(() => window.simularVoz('Pasemos ahora al tercer punto, el amor'));
   await cab.waitForFunction(() => /punto 3/.test(document.querySelector('#preguntaTxt').textContent));

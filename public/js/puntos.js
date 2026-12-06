@@ -46,7 +46,11 @@ export function detectarPuntos(texto) {
   }
   marcas.sort((a, b) => a.i - b.i);
   marcas.forEach((m, j) => {
-    const texto = recorta(orig, m.fin, j + 1 < marcas.length ? marcas[j + 1].i : undefined);
+    // Hasta el siguiente punto o hasta que termine la oración ("…el amor. Leamos Juan 3:16" → "El amor").
+    let hasta = j + 1 < marcas.length ? marcas[j + 1].i : k.length;
+    const punto = k.slice(m.fin, hasta).search(/[.!?;]\s|[.!?]$/);
+    if (punto >= 0) hasta = m.fin + punto;
+    const texto = recorta(orig, m.fin, hasta);
     if (texto.length >= 3 && !out.puntos.some(p => p.n === m.n)) out.puntos.push({ n: m.n, texto });
   });
   return out;

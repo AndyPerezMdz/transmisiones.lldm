@@ -33,3 +33,8 @@ test('renglón del letrero y lista escrita a mano', () => {
   assert.equal(notaTema({ puntos: ['A'], punto: -1 }), '');
   assert.deepEqual(leerListaPuntos('1. La fe\n2) La esperanza\n\n- El amor'), ['La fe', 'La esperanza', 'El amor']);
 });
+
+test('el texto del punto termina con su oración', () => {
+  const r = detectarPuntos('Hablaremos de tres puntos: primero, la fe; segundo, la oración; tercero, el amor. Leamos Juan 3:16 y cantemos el himno 1');
+  assert.deepEqual(r.puntos.map(p => p.texto), ['La fe', 'La oración', 'El amor']);
+});

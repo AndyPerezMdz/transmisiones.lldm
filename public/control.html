@@ -50,7 +50,7 @@
         <span class="parcial" id="oidoParcial"></span>
       </div>
       <div class="voz-celular" id="vozCelular" hidden>
-        <b>En el celular, mejor escucha desde una laptop</b>
+        <b class="voz-celular-tit">En el celular, mejor escucha desde una laptop</b>
         <p>El reconocimiento de voz del celular se corta solo o entiende mal. Abre el <b>Oído</b> en una laptop con Chrome y el micrófono; las sugerencias llegan aquí y tú las pones desde el celular.</p>
         <div class="fila envuelve"><button class="btn btn-sec" id="vozCelularCopiar" type="button" data-icon="copiar" data-icon-size="15">Copiar enlace del Oído</button>
         <button class="btn btn-mini" id="vozCelularForzar" type="button">Escuchar aquí de todos modos</button></div>
@@ -196,9 +196,9 @@
   <div class="vg-marco"><iframe id="monitorGrande" title="Vista grande de la transmisión" tabindex="-1" allow="autoplay; fullscreen"></iframe></div>
   <div class="vg-barra">
     <span class="vg-titulo" id="vgTitulo"></span>
-    <button type="button" class="btn btn-sec" id="vgPrev" data-icon="anterior">Anterior</button>
+    <button type="button" class="btn btn-sec" id="vgPrev" title="Anterior" aria-label="Anterior" data-icon="anterior">Anterior</button>
     <button type="button" class="btn btn-primario" id="vgNext" data-icon="siguiente" data-icon-pos="end">Siguiente</button>
-    <button type="button" class="btn btn-sec" id="vgCerrar" data-icon="cerrar">Cerrar (Esc)</button>
+    <button type="button" class="btn btn-sec" id="vgCerrar" data-icon="cerrar">Cerrar<span class="con-teclado"> (Esc)</span></button>
   </div>
 </div>
 <nav class="barra-movil" aria-label="Controles rápidos">

@@ -214,3 +214,11 @@ dialog[open] { animation: entrar .25s ease; }
   background: color-mix(in srgb, #5b8def 14%, var(--papel)); border-bottom: 1px solid color-mix(in srgb, #5b8def 30%, transparent); color: var(--titulo); }
 .aviso-demo a { color: inherit; font-weight: 700; }
 @media (max-width: 700px) { .tarjeta { padding: 18px; } }
+
+/* Filas que pueden pasar a otro renglón (en cualquier página) */
+.envuelve { flex-wrap: wrap; }
+/* Celular: un botón con texto largo se parte en dos renglones en vez de salirse de su caja */
+@media (max-width: 560px) {
+  .btn:not(.btn-mini) { max-width: 100%; white-space: normal; text-align: center; line-height: 1.25; height: auto; min-height: 42px; padding-top: 8px; padding-bottom: 8px; }
+  .btn-mini { max-width: 100%; white-space: normal; text-align: center; }
+}

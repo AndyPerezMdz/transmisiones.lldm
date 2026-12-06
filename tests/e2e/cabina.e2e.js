@@ -251,3 +251,28 @@ test('mensaje en pantalla completa: formato de WhatsApp, partes y ocultar', asyn
   assert.deepEqual(errores, []);
   await ctx.close();
 });
+
+test('en un celular angosto nada se sale de su caja (pestañas, Ajustes, Ver en grande)', async () => {
+  const { devices } = createRequire(import.meta.url)('playwright');
+  const ctx = await browser.newContext({ ...devices['iPhone SE'] });
+  await ctx.addInitScript(() => { try { localStorage.setItem('cabina-guia-vista', '1'); localStorage.setItem('cabina-voz-plegada', '0'); } catch {} });
+  const p = await ctx.newPage();
+  await p.goto(BASE + sala());
+  await p.waitForFunction(() => window.simularVoz);
+  const salidos = () => p.evaluate(() => {
+    const recorta = el => { for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) if (/(hidden|auto|scroll|clip)/.test(getComputedStyle(a).overflowX)) return a; return null; };
+    return [...document.querySelectorAll('button, a.btn, label.btn, input, select, textarea')].filter(el => {
+      const r = el.getBoundingClientRect();
+      if (!r.width || el.closest('[hidden], .desliza, .partes, .monitor')) return false;
+      const c = recorta(el)?.getBoundingClientRect() || { left: 0, right: innerWidth };
+      return r.right > Math.min(c.right, innerWidth) + 1.5 || r.left < Math.max(c.left, 0) - 1.5;
+    }).map(el => el.id || el.textContent.trim().slice(0, 30));
+  });
+  for (const t of ['buscar', 'expositor', 'aviso', 'mensaje']) {
+    await p.click(`.tab[data-tab="${t}"]`);
+    assert.deepEqual(await salidos(), [], 'pestaña ' + t);
+  }
+  await p.click('#btnSettings'); assert.deepEqual(await salidos(), [], 'Ajustes'); await p.keyboard.press('Escape');
+  await p.click('#btnAmpliar'); assert.deepEqual(await salidos(), [], 'Ver en grande');
+  await ctx.close();
+});

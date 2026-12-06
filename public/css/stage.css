@@ -91,6 +91,7 @@
 .slide.bible .verse { color: var(--tv-accent); font-size: .55em; vertical-align: .55em; margin-right: .25em; font-weight: 700; }
 .slide.chorus .fit { font-style: italic; }
 /* Mensaje en pantalla completa (saludos, avisos largos) */
+.slide.mensaje { padding: 170px 170px 160px; }
 .slide.mensaje .fit { font-weight: 500; line-height: 1.38; text-align: left; text-wrap: pretty; max-width: 1560px; }
 .slide.mensaje.corto .fit { text-align: center; text-wrap: balance; font-family: var(--tv-title-font); font-weight: 600; }
 .slide.mensaje .parrafo { margin: 0; }

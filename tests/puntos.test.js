@@ -38,3 +38,30 @@ test('el texto del punto termina con su oración', () => {
   const r = detectarPuntos('Hablaremos de tres puntos: primero, la fe; segundo, la oración; tercero, el amor. Leamos Juan 3:16 y cantemos el himno 1');
   assert.deepEqual(r.puntos.map(p => p.texto), ['La fe', 'La oración', 'El amor']);
 });
+
+test('el micrófono entrega pedazos: tras el anuncio, "primero…" en otro pedazo también cuenta', () => {
+  let p = juntarPropuesta(null, detectarPuntos('en este tema hablaremos de cinco puntos'));
+  const esperando = { esperando: true };
+  p = juntarPropuesta(p, detectarPuntos('primero la fe', esperando));
+  p = juntarPropuesta(p, detectarPuntos('en segundo lugar la oración', esperando));
+  p = juntarPropuesta(p, detectarPuntos('número tres el amor porque Dios es amor', esperando));
+  assert.deepEqual(puntosDePropuesta(p), ['La fe', 'La oración', 'El amor', '', '']);
+  // Sin anuncio no cuenta
+  assert.deepEqual(detectarPuntos('primero la fe').puntos, []);
+});
+
+test('"el primer punto" en un pedazo y "la fe" en el siguiente', () => {
+  const r = detectarPuntos('el primer punto' + ' ' + 'la fe');
+  assert.deepEqual(r.puntos, [{ n: 1, texto: 'La fe' }]);
+  // Un punto ya escrito no se cambia por la explicación que sigue
+  let p = juntarPropuesta(null, r);
+  p = juntarPropuesta(p, detectarPuntos('el primer punto la fe sin la cual es imposible agradar a Dios'));
+  assert.equal(p.puntos[0].texto, 'La fe');
+});
+
+test('mientras espera puntos, los libros con número no se confunden', () => {
+  const e = { esperando: true };
+  assert.deepEqual(detectarPuntos('leamos segunda de Corintios capítulo 5', e).puntos, []);
+  assert.deepEqual(detectarPuntos('en el primer libro de Reyes', e).puntos, []);
+  assert.deepEqual(detectarPuntos('segundo la oración', e).puntos, [{ n: 2, texto: 'La oración' }]);
+});

@@ -303,3 +303,25 @@ test('puntos del tema: la voz los propone, la cita pregunta de qué punto es y s
   assert.deepEqual(errores, []);
   await ctx.close();
 });
+
+test('puntos dichos en pedazos: los anota aunque no repita la palabra "punto" y llena los que faltan', async () => {
+  const { ctx, abrir, errores } = await nuevo();
+  const cab = await abrir(sala());
+  await cab.waitForFunction(() => window.simularVoz);
+  await cab.fill('#theme', 'La familia'); await cab.press('#theme', 'Enter');
+  const voz = t => cab.evaluate(t => window.simularVoz(t), t);
+  await voz('en este tema hablaremos de tres puntos');
+  await voz('primero la fe');
+  await voz('en segundo lugar la oración');
+  await cab.waitForSelector('#propPuntos:not([hidden])');
+  assert.deepEqual(await cab.locator('#propLista li').allTextContents(), ['La fe', 'La oración', '(todavía no lo dice)']);
+  await cab.click('#propUsar');
+  // El tercero llega después: se escribe solo en el hueco
+  await voz('y número tres el amor porque Dios es amor');
+  await cab.waitForFunction(() => [...document.querySelectorAll('#puntosChips .chip')].some(c => c.textContent === '3. El amor'));
+  // Ya escritos: mencionar uno pregunta si pasaron a ese punto
+  await voz('pasemos al segundo punto');
+  await cab.waitForFunction(() => /punto 2/.test(document.querySelector('#preguntaTxt').textContent));
+  assert.deepEqual(errores, []);
+  await ctx.close();
+});

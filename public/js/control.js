@@ -750,15 +750,35 @@ function preguntarPunto({ label = '', cambio = null } = {}) {
 }
 
 // Lo que propone la voz ("hablaremos de cinco puntos…"): se junta frase por frase y tú decides.
-let propuesta = null;
+let propuesta = null, fraseAnterior = '';
 function oirPuntos(text) {
-  const d = detectarPuntos(text);
-  if (propuestaVacia(d)) return;
-  // Ya hay puntos y solo dijo "el segundo punto…": se pregunta si pasaron a ese punto.
-  if (state.tema.puntos.length && !d.total && !d.subtema && d.puntos.length === 1) {
-    const i = d.puntos[0].n - 1;
-    if (i < state.tema.puntos.length && i !== state.tema.punto) preguntarPunto({ cambio: i });
-    return;
+  const t = state.tema;
+  const huecos = t.puntos.some(p => !p);
+  // ¿Ya anunció cuántos puntos son y faltan algunos? Entonces "primero…", "en segundo lugar…" también cuentan.
+  const esperando = huecos || (!!propuesta?.total && puntosDePropuesta(propuesta).some(p => !p));
+  // El micrófono entrega el texto por pedazos: se lee junto con el anterior ("el primer punto" | "la fe").
+  const d = detectarPuntos(fraseAnterior + ' ' + text, { esperando });
+  const solo = detectarPuntos(text, { esperando }); // lo nuevo de este pedazo
+  fraseAnterior = text;
+  if (propuestaVacia(d) && !solo.menciones.length) return;
+  if (t.puntos.length) {
+    // Los puntos ya están en la cabina: los que faltan se escriben solos (los que ya tienen texto no se tocan).
+    const nuevos = d.puntos.filter(p => p.n - 1 < t.puntos.length && !t.puntos[p.n - 1]);
+    if (nuevos.length) {
+      for (const p of nuevos) t.puntos[p.n - 1] = p.texto;
+      if (ltOn('tema')) showLetrero('tema', 'Tema', state.theme);
+      commit();
+      toast(nuevos.map(p => `Punto ${p.n}: ${p.texto}`).join(' · '), 'ok');
+      return;
+    }
+    // Solo mencionó un punto que ya está escrito: ¿pasaron a ese punto?
+    if (!solo.total && !solo.subtema && solo.menciones.length === 1) {
+      const i = solo.menciones[0] - 1;
+      if (i < t.puntos.length && i !== t.punto) preguntarPunto({ cambio: i });
+      return;
+    }
+    // Anunció otra cantidad o un subtema: va a la propuesta, como al principio.
+    if (!solo.total && !solo.subtema) return;
   }
   propuesta = juntarPropuesta(propuesta, d);
   pintaPropuesta();

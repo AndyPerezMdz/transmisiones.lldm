@@ -11,17 +11,25 @@ const aNumero = w => /^\d+$/.test(w) ? Number(w) : NUM[w] ?? ORD[w] ?? null;
 // Minúsculas y sin acentos, letra por letra: así las posiciones sirven para recortar el texto original.
 const llave = s => [...s].map(c => (c.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase() || c)[0]).join('');
 
+// Lo que sigue a "porque", "dice"… ya es la explicación, no el nombre del punto.
+const EXPLICA = /\s+(?:porque|ya\s+que|pues|dice|como\s+dice|que\s+dice|vamos\s+a|leamos|leer)\b/i;
 function recorta(orig, desde, hasta) {
-  let t = orig.slice(desde, hasta).replace(/^[\s:,.;-]+|[\s,;:-]+$/g, '').replace(/\s+y$/i, '').replace(/[.]+$/, '').trim();
+  let t = orig.slice(desde, hasta);
+  const e = llave(t).search(EXPLICA);
+  if (e > 0 && t.slice(0, e).trim().split(/\s+/).length >= 2) t = t.slice(0, e);
+  t = t.replace(/^[\s:,.;-]+|[\s,;:-]+$/g, '').replace(/\s+y$/i, '').replace(/[.]+$/, '').trim();
   if (t.length > 90) t = t.slice(0, 88).replace(/\s+\S*$/, '') + '…';
   return t ? t[0].toUpperCase() + t.slice(1) : '';
 }
 
 // Devuelve lo que encontró en una frase: { total, puntos: [{ n, texto }], subtema }
-export function detectarPuntos(texto) {
+// esperando: ya anunció cuántos puntos son (en una frase anterior), así que "primero…", "en segundo lugar…"
+// o "número tres…" también cuentan aunque no diga la palabra "punto".
+export function detectarPuntos(texto, { esperando = false } = {}) {
   const orig = [...String(texto || '').normalize('NFC')].join('');
   const k = llave(orig);
-  const out = { total: null, puntos: [], subtema: '' };
+  // menciones: números de punto dichos, aunque no venga el nombre ("pasemos al segundo punto").
+  const out = { total: null, puntos: [], subtema: '', menciones: [] };
 
   const tot = k.match(new RegExp(`\\b(\\d{1,2}|${NUM_RE})\\s+puntos\\b`));
   if (tot) { const n = aNumero(tot[1]); if (n >= 2 && n <= 12) out.total = n; }
@@ -37,14 +45,18 @@ export function detectarPuntos(texto) {
   const marcas = [];
   const conPunto = new RegExp(`\\b(?:(?:el|la)\\s+)?(${ORD_RE})\\s+punto\\b(?:\\s+(?:es|sera|se\\s+llama|trata\\s+(?:de|sobre)|habla\\s+de))?[\\s:,]*`, 'g');
   const numerado = new RegExp(`\\bpunto\\s+(?:numero\\s+)?(\\d{1,2}|${NUM_RE})\\b(?:\\s+(?:es|sera|se\\s+llama|trata\\s+(?:de|sobre)))?[\\s:,]*`, 'g');
-  const suelto = new RegExp(`(?:^|[\\s,;:.])(?:(?:el|la|en)\\s+)?(${ORD_RE})(?:\\s+(?:es|sera|lugar))?[\\s:,]+`, 'g');
-  for (const re of [conPunto, numerado, ...(out.total ? [suelto] : [])]) {
+  // Los libros de la Biblia con número ("segunda de Corintios", "el primer libro de Reyes") no son puntos.
+  const LIBRO = '(?!\\s+(?:(?:libro|carta|epistola)\\s+)?(?:(?:de|a)\\s+)?(?:(?:los|las|la)\\s+)?(?:reyes|samuel|cronicas|corintios|tesalonicenses|timoteo|pedro|juan)\\b)';
+  const suelto = new RegExp(`(?:^|[\\s,;:.])(?:(?:el|la|en)\\s+)?(${ORD_RE})${LIBRO}(?:\\s+(?:es|sera|lugar))?[\\s:,]+`, 'g');
+  const numero = new RegExp(`(?:^|[\\s,;:.])(?:el\\s+)?numero\\s+(\\d{1,2}|${NUM_RE})\\b[\\s:,]*`, 'g');
+  for (const re of [conPunto, numerado, ...(out.total || esperando ? [suelto, numero] : [])]) {
     for (const m of k.matchAll(re)) {
       const n = aNumero(m[1]);
       if (n && n <= 12 && !marcas.some(x => Math.abs(x.i - m.index) < 4)) marcas.push({ n, i: m.index, fin: m.index + m[0].length });
     }
   }
   marcas.sort((a, b) => a.i - b.i);
+  out.menciones = [...new Set(marcas.map(m => m.n))];
   marcas.forEach((m, j) => {
     // Hasta el siguiente punto o hasta que termine la oración ("…el amor. Leamos Juan 3:16" → "El amor").
     let hasta = j + 1 < marcas.length ? marcas[j + 1].i : k.length;
@@ -61,7 +73,8 @@ export function juntarPropuesta(prev, nuevo) {
   const p = { total: prev?.total || null, puntos: [...(prev?.puntos || [])], subtema: prev?.subtema || '' };
   if (nuevo.total) p.total = nuevo.total;
   if (nuevo.subtema) p.subtema = nuevo.subtema;
-  for (const x of nuevo.puntos) { p.puntos = p.puntos.filter(y => y.n !== x.n); p.puntos.push(x); }
+  // Un punto que ya tiene texto no se cambia (la frase siguiente suele ser la explicación).
+  for (const x of nuevo.puntos) if (!p.puntos.some(y => y.n === x.n)) p.puntos.push(x);
   p.puntos.sort((a, b) => a.n - b.n);
   return p;
 }

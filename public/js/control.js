@@ -10,7 +10,7 @@ import { icon } from './icons.js';
 import { openMeter, METER_TXT } from './voz.js';
 import { PIEZAS_OBS } from './render.js';
 import { armarMensaje, MAX_TEXTO } from './mensaje.js';
-import { detectarPuntos, juntarPropuesta, propuestaVacia, puntosDePropuesta, notaTema, leerListaPuntos } from './puntos.js';
+import { detectarPuntos, juntarPropuesta, propuestaVacia, puntosDePropuesta, leerListaPuntos } from './puntos.js';
 import { obsPushUrl, obsViewUrl } from './obs-vista.js';
 import { createOidoLink } from './oido-link.js';
 
@@ -57,13 +57,13 @@ function commit() {
 // se pueden ver varios a la vez y poner uno no quita los demás. Himno y coro comparten lugar
 // (es lo que se está cantando), así que poner uno quita el otro.
 const TYPE_OF = { bible: 'lectura', hymn: 'himno', coro: 'coro', theme: 'tema' };
-const LT_TIPOS = ['lectura', 'himno', 'coro', 'tema', 'ubicacion', 'aviso'];
-const LT_NOMBRE = { lectura: 'Cita', himno: 'Himno', coro: 'Coro', tema: 'Tema', ubicacion: 'Ubicación', aviso: 'Letrero libre' };
+const LT_TIPOS = ['lectura', 'himno', 'coro', 'tema', 'subtema', 'ubicacion', 'aviso'];
+const LT_NOMBRE = { lectura: 'Cita', himno: 'Himno', coro: 'Coro', tema: 'Tema', subtema: 'Subtema', ubicacion: 'Ubicación', aviso: 'Letrero libre' };
 const vacio = () => ({ visible: false, tag: '', title: '', fecha: '', lugar: '', seq: 0, until: 0 });
 const ltTimers = {};
 const lt = t => (state.letreros[t] ??= vacio());
 const ltOn = t => !!state.letreros[t]?.visible;
-function showLetrero(type, tag, title, { secs = Number(state.settings.bannerSeconds), fecha = '', lugar = '', nota = type === 'tema' ? notaTema(state.tema) : '' } = {}) {
+function showLetrero(type, tag, title, { secs = Number(state.settings.bannerSeconds), fecha = '', lugar = '', nota = '' } = {}) {
   clearTimeout(ltTimers[type]);
   if (!state.settings.showBanner || !title) { hideLetrero(type); return; }
   if (type === 'himno') hideLetrero('coro');
@@ -104,6 +104,7 @@ const actions = {
     if (item.kind === 'theme') state.theme = item.banner.title;
     // El mensaje no lleva letrero: ya es la pantalla completa.
     if (TYPE_OF[item.kind]) showLetrero(TYPE_OF[item.kind], item.banner.tag, item.banner.title);
+    if (item.kind === 'theme') showSubtema();
     const clean = { ...ref }; delete clean.label;
     state.history = [{ ref: clean, label: item.label, at: Date.now() }, ...state.history.filter(h => h.label !== item.label)].slice(0, 30);
     dropWhere(s => s.item.key === item.key);
@@ -125,9 +126,9 @@ const actions = {
   banner() {
     const type = state.item ? TYPE_OF[state.item.kind] : state.theme ? 'tema' : null;
     if (!type) return toast('No hay nada en pantalla para mostrar en el letrero.', 'info');
-    if (ltOn(type)) hideLetrero(type);
+    if (ltOn(type)) { hideLetrero(type); if (type === 'tema') hideLetrero('subtema'); }
     else if (state.item) showLetrero(type, state.item.banner.tag, state.item.banner.title);
-    else showLetrero('tema', 'Tema', state.theme);
+    else mostrarTema();
     commit();
   },
   location() {
@@ -692,8 +693,35 @@ for (const b of document.querySelectorAll('.tab')) b.onclick = () => setTab(b.da
 // ---------- subtema y puntos del tema ----------
 // Se escriben a mano junto al tema o los propone la voz. El punto en el que van sale debajo
 // del tema en el letrero, y al poner una cita la cabina pregunta (sin estorbar) de qué punto es.
+// Letrero de subtema y punto, debajo del tema:
+//   subtema y punto → "El hogar como altar" / "Punto 2: La oración"
+//   solo subtema    → "Subtema" / "El hogar como altar"
+//   solo punto      → "Punto 2" / "La oración"
+function textoSubtema() {
+  const t = state.tema, i = t.punto ?? -1;
+  const p = i >= 0 && i < t.puntos.length ? { n: i + 1, texto: t.puntos[i] } : null;
+  if (t.subtema && p) return [t.subtema, `Punto ${p.n}${p.texto ? ': ' + p.texto : ''}`];
+  if (t.subtema) return ['Subtema', t.subtema];
+  if (p) return [`Punto ${p.n}`, p.texto || `Punto ${p.n}`];
+  return null;
+}
+function showSubtema() {
+  const x = textoSubtema();
+  if (!x) { hideLetrero('subtema'); return false; }
+  showLetrero('subtema', x[0], x[1]);
+  return true;
+}
+// El tema con su subtema/punto desglosado debajo.
+function mostrarTema() {
+  if (!state.theme) return;
+  showLetrero('tema', 'Tema', state.theme);
+  showSubtema();
+}
+// Cambió el subtema o el punto: se actualiza lo que esté al aire (o sale el tema con su punto).
 function refrescarLetreroTema() {
-  if (state.theme && (ltOn('tema') || state.tema.punto >= 0)) showLetrero('tema', 'Tema', state.theme);
+  if (ltOn('tema')) mostrarTema();
+  else if (ltOn('subtema')) showSubtema();
+  else if (state.tema.punto >= 0) mostrarTema();
 }
 function setPunto(i, { label } = {}) {
   state.tema.punto = i;
@@ -701,19 +729,24 @@ function setPunto(i, { label } = {}) {
   refrescarLetreroTema();
   commit();
 }
+let soloPuntoBtn = null;
 function pintaTemaCampos(forzar = false) {
+  soloPuntoBtn ??= $('btnSoloPunto'); // se guarda antes de redibujar la fila (vive dentro de ella)
   const t = state.tema;
   if (forzar || document.activeElement !== $('subtema')) $('subtema').value = t.subtema || '';
   if (forzar || document.activeElement !== $('puntosTexto')) $('puntosTexto').value = (t.puntos || []).map((p, i) => `${i + 1}. ${p}`).join('\n');
   $('temaMasN').textContent = t.puntos.length ? `(${t.puntos.length} puntos)` : t.subtema ? '(subtema)' : '';
   const chips = $('puntosChips'); chips.replaceChildren();
-  chips.hidden = !t.puntos.length;
+  chips.hidden = !t.puntos.length && !t.subtema;
+  soloPuntoBtn.disabled = !textoSubtema();
+  soloPuntoBtn.classList.toggle('activo', ltOn('subtema') && !ltOn('tema'));
   t.puntos.forEach((p, i) => {
     const b = el('button', 'chip' + (i === t.punto ? ' activo' : ''), `${i + 1}${p ? '. ' + p : ''}`); b.type = 'button';
     b.title = i === t.punto ? 'Es el punto actual (toca para quitarlo del letrero)' : 'Marcar como el punto actual';
     b.onclick = () => setPunto(i === t.punto ? -1 : i);
     chips.append(b);
   });
+  chips.append(soloPuntoBtn);
 }
 let temaTimer;
 function leerTemaCampos() {
@@ -721,11 +754,16 @@ function leerTemaCampos() {
   temaTimer = setTimeout(() => {
     const puntos = leerListaPuntos($('puntosTexto').value);
     state.tema = { ...state.tema, subtema: $('subtema').value.trim().slice(0, 160), puntos, punto: state.tema.punto < puntos.length ? state.tema.punto : -1 };
-    if (ltOn('tema')) showLetrero('tema', 'Tema', state.theme);
+    if (ltOn('tema') || ltOn('subtema')) refrescarLetreroTema();
     commit();
   }, 500);
 }
 $('subtema').addEventListener('input', leerTemaCampos);
+// Solo el punto (o el subtema), sin el letrero del tema.
+$('btnSoloPunto').onclick = () => {
+  if (!showSubtema()) return toast('Primero escribe el subtema o marca un punto.', 'info');
+  hideLetrero('tema'); commit();
+};
 $('puntosTexto').addEventListener('input', leerTemaCampos);
 
 // Pregunta discreta: no tapa nada, se va sola y propone el punto en el que iban.
@@ -766,7 +804,7 @@ function oirPuntos(text) {
     const nuevos = d.puntos.filter(p => p.n - 1 < t.puntos.length && !t.puntos[p.n - 1]);
     if (nuevos.length) {
       for (const p of nuevos) t.puntos[p.n - 1] = p.texto;
-      if (ltOn('tema')) showLetrero('tema', 'Tema', state.theme);
+      if (ltOn('tema') || ltOn('subtema')) refrescarLetreroTema();
       commit();
       toast(nuevos.map(p => `Punto ${p.n}: ${p.texto}`).join(' · '), 'ok');
       return;
@@ -800,7 +838,7 @@ $('propUsar').onclick = () => {
     puntos: lista.length ? lista.map((p, i) => p || antes[i] || '') : antes };
   if (state.tema.punto >= state.tema.puntos.length) state.tema.punto = -1;
   propuesta = null; pintaPropuesta(); pintaTemaCampos(true);
-  if (ltOn('tema')) showLetrero('tema', 'Tema', state.theme);
+  if (ltOn('tema') || ltOn('subtema')) refrescarLetreroTema();
   commit(); toast('Listo: subtema y puntos del tema actualizados.', 'ok');
 };
 $('propDescartar').onclick = () => { propuesta = null; pintaPropuesta(); };
@@ -810,7 +848,7 @@ const themeInput = $('theme');
 const airTheme = () => {
   const text = themeInput.value.trim(); if (!text) return;
   // Otro tema: los puntos y el subtema del anterior ya no aplican.
-  if (state.theme && state.theme !== text) { state.tema = { subtema: '', puntos: [], punto: -1 }; pintaTemaCampos(true); }
+  if (state.theme && state.theme !== text) { state.tema = { subtema: '', puntos: [], punto: -1 }; hideLetrero('subtema'); pintaTemaCampos(true); }
   actions.air({ kind: 'theme', text }); themeInput.blur();
 };
 $('btnTheme').onclick = airTheme;

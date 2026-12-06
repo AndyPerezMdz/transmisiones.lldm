@@ -292,7 +292,12 @@ test('puntos del tema: la voz los propone, la cita pregunta de qué punto es y s
   await buscarYPoner(cab, 'juan 3 16');
   await cab.waitForSelector('#preguntaPunto:not([hidden])');
   await cab.click('#preguntaOps .chip:has-text("2")');
-  await ov.waitForFunction(() => [...document.querySelectorAll('.lt.on .lt-nota b')].some(b => b.textContent.includes('Punto 2: La oración')));
+  // El subtema/punto sale en su propio letrero, debajo del tema
+  await ov.waitForFunction(() => [...document.querySelectorAll('.lt.on .lt-title')].some(b => b.textContent === 'La oración'));
+  // "Solo el punto": se va el tema y queda el punto
+  await cab.click('#btnSoloPunto');
+  await ov.waitForFunction(() => { const t = [...document.querySelectorAll('.lt.on .lt-title')].map(b => b.textContent);
+    return t.includes('La oración') && !t.includes('La familia cristiana'); });
   // Si después dice "el tercer punto…", pregunta si pasaron a ese punto
   await cab.evaluate(() => window.simularVoz('Pasemos ahora al tercer punto, el amor'));
   await cab.waitForFunction(() => /punto 3/.test(document.querySelector('#preguntaTxt').textContent));

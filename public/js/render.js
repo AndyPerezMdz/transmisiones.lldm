@@ -69,7 +69,9 @@ export const LETREROS = {
   lectura:   { name: 'Cita bíblica', icon: 'biblia', sample: ['Lectura', 'Juan 3:16'] },
   himno:     { name: 'Himno', icon: 'himno', sample: ['Himno', 'Un título de himno algo largo'] },
   coro:      { name: 'Coro', icon: 'coro', sample: ['Coro', 'Alabemos con alegría'] },
-  tema:      { name: 'Tema', icon: 'tema', sample: ['Tema', 'La fe que vence al mundo'], extra: { nota: 'La fe en la familia · Punto 2: La oración' } },
+  tema:      { name: 'Tema', icon: 'tema', sample: ['Tema', 'La fe que vence al mundo'] },
+  // Debajo del tema: el subtema y el punto en el que van (o solo el punto, con su botón).
+  subtema:   { name: 'Subtema y punto', icon: 'tema', sample: ['El hogar como altar', 'Punto 2: La oración'] },
   ubicacion: { name: 'Ubicación', icon: 'ubicacion', sample: ['Transmitiendo desde', 'Colonia, ciudad, estado'] },
   aviso:     { name: 'Letrero libre', icon: 'aviso', sample: ['Aviso', 'Lo que quieran mostrar'],
     extra: { fecha: 'Domingo 15 de noviembre · 6:00 p.m.', lugar: 'Templo principal' } }
@@ -88,6 +90,7 @@ const LUGAR_INICIAL = {
   himno:     { position: 'arriba-izq', margin: { x: 70, y: 250 } },
   coro:      { position: 'arriba-izq', margin: { x: 70, y: 250 } },   // himno y coro no salen juntos
   tema:      { position: 'arriba-der', margin: { x: 70, y: 420 } },
+  subtema:   { position: 'arriba-der', margin: { x: 70, y: 575 } },  // justo debajo del tema
   ubicacion: { position: 'abajo-der',  margin: { x: 70, y: 210 } },
   aviso:     { position: 'arriba-izq', margin: { x: 70, y: 420 } }
 };

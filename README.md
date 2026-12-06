@@ -62,7 +62,16 @@ El plan gratis pausa el proyecto tras una semana sin actividad. El archivo `.git
 
 ### Letreros por separado en OBS
 
-Cada tipo de letrero (cita, himno, coro, tema, ubicación y letrero libre) es independiente: pueden estar varios al aire a la vez y poner uno no quita los demás (solo himno y coro se reemplazan entre sí). Si quieren manejarlos como fuentes distintas en OBS, en vez del enlace general usen uno por pieza: `/overlay?sala=…&solo=lectura` (también `himno`, `coro`, `tema`, `ubicacion`, `aviso`, `expositor`, `logos`, o varios separados por comas). Los enlaces vienen en la sala, en *¿Quieres cada letrero por separado?*.
+Cada tipo de letrero (cita, himno, coro, tema, ubicación y letrero libre) es independiente: pueden estar varios al aire a la vez y poner uno no quita los demás (solo himno y coro se reemplazan entre sí). Si quieren manejarlos como fuentes distintas en OBS, en vez del enlace general usen uno por pieza: `/overlay?sala=…&solo=lectura` (también `himno`, `coro`, `tema`, `ubicacion`, `aviso`, `expositor`, `logos`, `mensaje`, o varios separados por comas). Los enlaces vienen en la sala, en *¿Quieres cada letrero por separado?*.
+
+**Mensaje en pantalla completa** (pestaña *Mensaje* de la cabina): para un saludo o mensaje que llegó por WhatsApp.
+
+- Se pega el texto con un título opcional y sale en el overlay tapando la cámara, con el fondo y los colores de *Diseño → Letra completa*. También sale en `/pantalla`.
+- Se respetan `*negritas*` y `_cursivas_` de WhatsApp. `~tachado~` y los bloques de código se limpian.
+- Si es largo, se parte solo en varias partes (unas 360 letras cada una, sin cortar oraciones) y se avanza con *Siguiente*.
+- *Ocultar texto* deja ver la cámara otra vez, y poner otra cosa quita el mensaje.
+- No lleva letrero. Queda en *Lo último que pusiste* y se puede apartar *Para después*.
+- La lógica está en `public/js/mensaje.js`, que tiene pruebas.
 
 ### Ver la imagen real de OBS en la cabina
 

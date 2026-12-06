@@ -221,3 +221,33 @@ test('cantos: se juntan varias hojas de partitura, se reordenan y se quitan', as
   assert.deepEqual(errores, []);
   await ctx.close();
 });
+
+test('mensaje en pantalla completa: formato de WhatsApp, partes y ocultar', async () => {
+  const { ctx, abrir, errores } = await nuevo();
+  const ov = await abrir('/overlay?sala=demo&demo');
+  const cab = await abrir(sala());
+  await cab.waitForFunction(() => window.simularVoz);
+  await cab.click('.tab[data-tab="mensaje"]');
+  await cab.fill('#msgTitulo', 'Saludo de Tabasco');
+  const largo = 'Queridos hermanos, *los saludamos* con mucho amor desde Villahermosa. ' + 'Damos gracias a Dios por este día tan especial para la Iglesia. '.repeat(12);
+  await cab.fill('#msgTexto', largo);
+  assert.match(await cab.textContent('#msgInfo'), /Se verá en \d+ partes/);
+  await cab.click('#btnMensaje');
+  await ov.waitForFunction(() => document.querySelector('.capa-mensaje.on .slide.mensaje.on'));
+  const capa = ov.locator('.capa-mensaje .slide.on');
+  assert.match(await capa.locator('.head').textContent(), /Saludo de Tabasco/);
+  assert.equal(await capa.locator('strong').first().textContent(), 'los saludamos');
+  assert.match(await capa.locator('.foot').textContent(), /^1 de \d+$/);
+  // Siguiente pasa a la parte 2
+  await cab.click('#btnNext');
+  await ov.waitForFunction(() => /^2 de/.test(document.querySelector('.capa-mensaje .slide.on .foot')?.textContent || ''));
+  // Ocultar texto: se ve la cámara (la capa se va)
+  await cab.click('#btnBlank');
+  await ov.waitForFunction(() => !document.querySelector('.capa-mensaje.on'));
+  // Un canto quita el mensaje
+  await cab.click('#btnBlank');
+  await buscarYPoner(cab, 'h1');
+  await ov.waitForFunction(() => !document.querySelector('.capa-mensaje.on'));
+  assert.deepEqual(errores, []);
+  await ctx.close();
+});

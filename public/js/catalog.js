@@ -1,6 +1,7 @@
 // Catálogo en memoria: cantos (de Supabase) + Biblia (archivo estático).
 // Busca, detecta y arma las diapositivas que se mandan a las pantallas.
 import { createDetector, norm } from './detector.js';
+import { armarMensaje } from './mensaje.js';
 
 const MAX_LINES = 6;
 // Palabras demasiado comunes para buscar un versículo por su texto.
@@ -58,6 +59,7 @@ export function createCatalog({ songs = [], bible }) {
     switch (ref?.kind) {
       case 'hymn': case 'coro': return songItem(ref);
       case 'bible': return bibleItem(ref);
+      case 'mensaje': return armarMensaje(ref);
       case 'theme': {
         const text = String(ref.text || '').trim().slice(0, 200);
         return text ? { kind: 'theme', key: 'Tema|' + norm(text), label: 'Tema: ' + text, banner: { tag: 'Tema', title: text },

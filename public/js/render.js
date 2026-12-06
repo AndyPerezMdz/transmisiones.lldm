@@ -78,7 +78,8 @@ export const LETREROS = {
 export const PIEZAS_OBS = [
   ...Object.entries(LETREROS).map(([id, l]) => ({ id, name: 'Letrero: ' + l.name, icon: l.icon })),
   { id: 'expositor', name: 'Nombre del expositor', icon: 'usuario' },
-  { id: 'logos', name: 'Logos fijos', icon: 'imagen' }
+  { id: 'logos', name: 'Logos fijos', icon: 'imagen' },
+  { id: 'mensaje', name: 'Mensajes en pantalla completa', icon: 'texto' }
 ];
 
 // Cada letrero arranca en un lugar distinto para que no se encimen cuando salen varios a la vez.
@@ -314,6 +315,25 @@ function buildSlide(state) {
     head.textContent = slide.header;
     fit.append(mk('span', 'verse', String(slide.verse)), document.createTextNode(slide.text));
     foot.textContent = item.version || '';
+  } else if (item.kind === 'mensaje') {
+    // Mensaje (p. ej. de WhatsApp): párrafos con negritas y cursivas; se arma con nodos, nunca con HTML.
+    wrap.classList.add('mensaje');
+    if (slide.corto) wrap.classList.add('corto');
+    head.textContent = slide.header || '';
+    for (const parrafo of slide.parrafos || []) {
+      const p = mk('p', 'parrafo');
+      parrafo.forEach((renglon, i) => {
+        if (i) p.append(document.createElement('br'));
+        for (const s of renglon) {
+          let n = document.createTextNode(s.t);
+          if (s.i) { const e = mk('em'); e.append(n); n = e; }
+          if (s.b) { const e = mk('strong'); e.append(n); n = e; }
+          p.append(n);
+        }
+      });
+      fit.append(p);
+    }
+    foot.textContent = slide.parte || '';
   } else if (slide.lines?.length) {
     if (slide.chorus) wrap.classList.add('chorus');
     head.textContent = slide.label || '';
@@ -336,7 +356,7 @@ export function createScreen(stage) {
     lastKey = key;
     const next = buildSlide(state);
     stage.append(next);
-    fitText(next.querySelector('.fit'), { min: 28, max: next.classList.contains('cover') ? 120 : 96 });
+    fitText(next.querySelector('.fit'), { min: 28, max: next.classList.contains('cover') || next.classList.contains('corto') ? 120 : 96 });
     requestAnimationFrame(() => next.classList.add('on'));
     for (const old of [...stage.querySelectorAll(':scope > .slide')].slice(0, -1)) {
       old.classList.remove('on');

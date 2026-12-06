@@ -90,6 +90,17 @@
 .slide.bible .fit { font-weight: 500; line-height: 1.38; text-align: left; }
 .slide.bible .verse { color: var(--tv-accent); font-size: .55em; vertical-align: .55em; margin-right: .25em; font-weight: 700; }
 .slide.chorus .fit { font-style: italic; }
+/* Mensaje en pantalla completa (saludos, avisos largos) */
+.slide.mensaje .fit { font-weight: 500; line-height: 1.38; text-align: left; text-wrap: pretty; max-width: 1560px; }
+.slide.mensaje.corto .fit { text-align: center; text-wrap: balance; font-family: var(--tv-title-font); font-weight: 600; }
+.slide.mensaje .parrafo { margin: 0; }
+.slide.mensaje .parrafo + .parrafo { margin-top: .6em; }
+.slide.mensaje strong { font-weight: 800; }
+.slide.mensaje.corto strong { font-weight: 700; }
+.slide.mensaje .head { text-transform: none; letter-spacing: .02em; font: 600 40px/1.2 var(--tv-title-font); color: var(--tv-accent); margin-bottom: 28px; }
+/* En el overlay de OBS: la capa del mensaje tapa la cámara y aparece con un fundido */
+.capa-mensaje { left: 0; top: 0; opacity: 0; transition: opacity .45s ease; pointer-events: none; }
+.capa-mensaje.on { opacity: 1; }
 [data-style="cristal"] .lt-txt { text-shadow: 0 2px 10px rgb(0 0 0 / .45); }
 
 /* Renglón de fecha y lugar (letrero libre) */

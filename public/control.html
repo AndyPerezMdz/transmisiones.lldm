@@ -123,6 +123,7 @@
         <button type="button" class="tab activo" data-tab="buscar" role="tab"><span class="paso">2</span>Buscar</button>
         <button type="button" class="tab" data-tab="expositor" role="tab" data-icon="usuario" data-icon-size="15">Expositor <i class="tab-on" id="tabSpOn"></i></button>
         <button type="button" class="tab" data-tab="aviso" role="tab" data-icon="aviso" data-icon-size="15">Letrero libre <i class="tab-on" id="tabAvOn"></i></button>
+        <button type="button" class="tab" data-tab="mensaje" role="tab" data-icon="texto" data-icon-size="15">Mensaje <i class="tab-on" id="tabMsgOn"></i></button>
       </header>
       <div class="col-cuerpo tab-panel" data-panel="buscar" id="searchPanel">
         <input class="campo buscar" id="search" type="search" autocomplete="off" spellcheck="false" placeholder="Escribe una cita, un número de himno o un pedazo de letra">
@@ -173,6 +174,19 @@
         <button class="btn btn-oro" id="btnAviso" type="submit">Mostrar</button>
         <div class="recientes" id="avRecent"></div>
       </form>
+      </div>
+      <div class="col-cuerpo tab-panel" data-panel="mensaje" hidden>
+        <p class="ayuda">Para un saludo o mensaje que llegó por WhatsApp: pégalo aquí y sale en <b>pantalla completa</b> (tapa la cámara) con el fondo de Letra completa. Si es largo se parte solo; avanzas con <b>Siguiente</b>.</p>
+        <form class="expositor" id="msgForm" autocomplete="off">
+          <input class="campo" id="msgTitulo" maxlength="120" placeholder="Título (opcional), ej. Saludo de la Iglesia en Villahermosa">
+          <textarea class="campo msg-texto" id="msgTexto" maxlength="6000" rows="7" placeholder="Pega aquí el mensaje. Se respetan *negritas* y _cursivas_ de WhatsApp."></textarea>
+          <span class="chico" id="msgInfo"></span>
+          <div class="fila envuelve msg-acciones">
+            <button class="btn btn-oro" id="btnMensaje" type="submit" data-icon="pantalla" data-icon-size="16">Poner en pantalla</button>
+            <button class="btn btn-sec" id="msgDespues" type="button" data-icon="mas" data-icon-size="15">Para después</button>
+            <button class="btn btn-mini" id="msgLimpiar" type="button">Limpiar</button>
+          </div>
+        </form>
       </div>
     </section>
   </div>

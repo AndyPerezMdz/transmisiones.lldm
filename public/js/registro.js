@@ -4,7 +4,7 @@ export const hoy = () => new Date().toLocaleDateString('sv'); // AAAA-MM-DD
 export const nuevoRegistro = () => ({ fecha: hoy(), inicio: Date.now(), oido: [], detectados: [], puestos: [] });
 
 const hora = t => new Date(t).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' });
-const NOMBRE = { bible: 'Citas', hymn: 'Himnos', coro: 'Coros', theme: 'Tema', expositor: 'Expositor', aviso: 'Letreros libres' };
+const NOMBRE = { bible: 'Citas', hymn: 'Himnos', coro: 'Coros', theme: 'Tema', expositor: 'Expositor', aviso: 'Letreros libres', mensaje: 'Mensajes' };
 
 export function textoRegistro(r, { sala = '', practica = false } = {}) {
   r = { oido: [], detectados: [], puestos: [], ...r };
@@ -14,7 +14,7 @@ export function textoRegistro(r, { sala = '', practica = false } = {}) {
   L.push('REGISTRO DEL CULTO — Cabina en Vivo' + (practica ? ' (modo práctica)' : ''));
   L.push(fecha.charAt(0).toUpperCase() + fecha.slice(1) + (sala ? ' · ' + sala : ''));
   L.push('');
-  for (const kind of ['expositor', 'theme', 'hymn', 'coro', 'bible', 'aviso']) {
+  for (const kind of ['expositor', 'theme', 'hymn', 'coro', 'bible', 'aviso', 'mensaje']) {
     const puestos = unicos(r.puestos, kind), dichos = unicos(r.detectados, kind).filter(d => !puestos.some(p => p.label === d.label));
     if (!puestos.length && !dichos.length) continue;
     L.push('== ' + NOMBRE[kind].toUpperCase() + ' ==');

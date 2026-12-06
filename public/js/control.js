@@ -9,11 +9,12 @@ import { $, toast, mountNav, absolute, withDemo, modal, marcarDesliz, esCelular 
 import { icon } from './icons.js';
 import { openMeter, METER_TXT } from './voz.js';
 import { PIEZAS_OBS } from './render.js';
+import { armarMensaje, MAX_TEXTO } from './mensaje.js';
 import { obsPushUrl, obsViewUrl } from './obs-vista.js';
 import { createOidoLink } from './oido-link.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const ICON_NAME = { bible: 'biblia', hymn: 'himno', coro: 'coro', theme: 'tema' };
+const ICON_NAME = { bible: 'biblia', hymn: 'himno', coro: 'coro', theme: 'tema', mensaje: 'texto' };
 const kindIcon = (kind, size = 18) => icon(ICON_NAME[kind] || 'texto', { size });
 const KIND = { bible: 'Cita', hymn: 'Himno', coro: 'Coro', theme: 'Tema' };
 const DEFAULT_SETTINGS = { bannerSeconds: 25, speakerSeconds: 0, location: '', showBanner: true, voiceLang: 'es-MX' };
@@ -100,7 +101,8 @@ const actions = {
     const soloLetrero = item.kind === 'theme' && state.item && state.item.kind !== 'theme';
     if (!soloLetrero) { state.item = item; state.index = 0; state.blank = false; }
     if (item.kind === 'theme') state.theme = item.banner.title;
-    showLetrero(TYPE_OF[item.kind], item.banner.tag, item.banner.title);
+    // El mensaje no lleva letrero: ya es la pantalla completa.
+    if (TYPE_OF[item.kind]) showLetrero(TYPE_OF[item.kind], item.banner.tag, item.banner.title);
     const clean = { ...ref }; delete clean.label;
     state.history = [{ ref: clean, label: item.label, at: Date.now() }, ...state.history.filter(h => h.label !== item.label)].slice(0, 30);
     dropWhere(s => s.item.key === item.key);
@@ -134,7 +136,7 @@ const actions = {
 };
 
 // ---------- pintar ----------
-const KIND_LONG = { bible: 'Lectura', hymn: 'Himno', coro: 'Coro', theme: 'Tema del culto' };
+const KIND_LONG = { bible: 'Lectura', hymn: 'Himno', coro: 'Coro', theme: 'Tema del culto', mensaje: 'Mensaje en pantalla completa' };
 function render() {
   const item = state.item;
   const est = $('estado');
@@ -144,7 +146,7 @@ function render() {
     $('onairLabel').textContent = item.label;
     const slide = item.slides[state.index];
     const part = item.slides.length > 1 ? `Parte ${state.index + 1} de ${item.slides.length}` : KIND_LONG[item.kind];
-    const name = item.kind === 'bible' ? slide?.header : slide?.lines?.length ? slide.label : item.slides.length > 1 ? 'Portada' : '';
+    const name = item.kind === 'bible' ? slide?.header : item.kind === 'mensaje' ? '' : slide?.lines?.length ? slide.label : item.slides.length > 1 ? 'Portada' : '';
     $('onairSub').textContent = [part, name].filter(Boolean).join(' · ') + (state.blank ? ' · las TVs muestran solo el fondo' : '');
   } else {
     $('onairLabel').textContent = state.theme ? 'Solo el tema' : 'Nada al aire';
@@ -181,6 +183,7 @@ function render() {
   try { pintaGrande(); } catch {}
   $('tabSpOn').hidden = !state.speaker.visible;
   $('tabAvOn').hidden = !ltOn('aviso');
+  $('tabMsgOn').hidden = state.item?.kind !== 'mensaje' || state.blank;
   const sp = state.speaker;
   $('btnSpeaker').textContent = sp.visible ? 'Ocultar nombre' : 'Mostrar nombre';
   $('btnSpeaker').className = 'btn ' + (sp.visible ? 'btn-sec activo' : 'btn-oro');
@@ -215,7 +218,7 @@ function render() {
   if (item && item.slides.length > 1) {
     item.slides.forEach((s, i) => {
       const li = el('li', i === state.index ? 'cur' : '');
-      li.append(el('b', '', item.kind === 'bible' ? s.header : s.lines?.length ? (s.label || 'Parte ' + (i + 1)) : 'Portada'),
+      li.append(el('b', '', item.kind === 'bible' ? s.header : item.kind === 'mensaje' ? 'Parte ' + (i + 1) : s.lines?.length ? (s.label || 'Parte ' + (i + 1)) : 'Portada'),
         el('span', '', s.text || (s.lines?.length ? s.lines.join(' / ') : s.title)));
       li.onclick = () => actions.go(i);
       li.title = 'Poner esta parte';
@@ -653,6 +656,25 @@ function setTab(t) {
   for (const p of document.querySelectorAll('.tab-panel')) p.hidden = p.dataset.panel !== t;
 }
 for (const b of document.querySelectorAll('.tab')) b.onclick = () => setTab(b.dataset.tab);
+
+// ---------- mensaje en pantalla completa ----------
+{
+  const titulo = $('msgTitulo'), texto = $('msgTexto');
+  const ref = () => ({ kind: 'mensaje', titulo: titulo.value.trim(), texto: texto.value.trim().slice(0, MAX_TEXTO) });
+  const info = () => {
+    const m = texto.value.trim() ? armarMensaje(ref()) : null;
+    $('msgInfo').textContent = m ? (m.slides.length > 1 ? `Se verá en ${m.slides.length} partes; avanzas con Siguiente.` : 'Cabe en una sola pantalla.') : '';
+    $('btnMensaje').disabled = $('msgDespues').disabled = !m;
+  };
+  texto.addEventListener('input', info); titulo.addEventListener('input', info); info();
+  $('msgForm').onsubmit = e => { e.preventDefault(); if (texto.value.trim()) actions.air(ref()); };
+  $('msgDespues').onclick = () => {
+    const m = armarMensaje(ref()); if (!m) return;
+    if (!(state.cola || []).some(c => c.label === m.label)) state.cola = [...(state.cola || []), { ref: ref(), label: m.label, kind: 'mensaje' }].slice(-20);
+    commit(); toast('Apartado para después: ' + m.label, 'ok');
+  };
+  $('msgLimpiar').onclick = () => { titulo.value = ''; texto.value = ''; info(); texto.focus(); };
+}
 
 // ---------- tema ----------
 const themeInput = $('theme');

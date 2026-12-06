@@ -240,6 +240,11 @@ body.hist-cerrado #history, body.hist-cerrado #noHistory, body.hist-cerrado #cle
 .av-extra .av-lugar { grid-column: 1 / -1; }
 .av-extra .campo { margin: 0; }
 
+/* Mensaje en pantalla completa */
+.msg-texto { min-height: 150px; resize: vertical; line-height: 1.5; font: inherit; margin: 0; }
+#msgForm .campo { margin: 0; }
+#msgInfo:empty { display: none; }
+
 /* ========== Diálogos y piezas sueltas ========== */
 .enlaces { display: grid; gap: 4px; }
 .piezas-obs { margin: 2px 0 6px; }

@@ -56,7 +56,7 @@ function pinta(key, b, o = {}) {
   clearTimeout(timers[key]);
   const left = o.until ? o.until - Date.now() : Infinity;
   if (!o.visible || left <= 0) { b.hide(); return; }
-  if (o.seq !== seq[key]) { seq[key] = o.seq; b.show(o.tag, o.title, { fecha: o.fecha || '', lugar: o.lugar || '' }); }
+  if (o.seq !== seq[key]) { seq[key] = o.seq; b.show(o.tag, o.title, { fecha: o.fecha || '', lugar: o.lugar || '', nota: o.nota || '' }); }
   if (left !== Infinity) timers[key] = setTimeout(() => { b.hide(); reacomodar(); }, left);
 }
 let apilarTimer;

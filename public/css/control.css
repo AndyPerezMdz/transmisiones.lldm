@@ -245,6 +245,26 @@ body.hist-cerrado #history, body.hist-cerrado #noHistory, body.hist-cerrado #cle
 #msgForm .campo { margin: 0; }
 #msgInfo:empty { display: none; }
 
+/* Subtema y puntos del tema */
+.puntos-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.puntos-chips .chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tema-mas { margin-top: 10px; }
+.tema-mas summary { cursor: pointer; font-size: 13px; color: var(--suave); font-weight: 600; }
+.tema-mas[open] summary { margin-bottom: 8px; }
+.tema-mas .etiqueta { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+.tema-mas .campo { margin: 0; }
+.tema-mas textarea { resize: vertical; min-height: 90px; font: inherit; line-height: 1.45; }
+/* La pregunta "¿es de algún punto?": discreta, dentro del escenario */
+.pregunta-punto { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 12px; border-radius: 10px;
+  border: 1px dashed color-mix(in srgb, var(--a) 40%, transparent); animation: entrar .25s ease; }
+.pregunta-punto .chip { min-width: 34px; justify-content: center; }
+/* Propuesta de la voz */
+.propuesta-puntos { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 12px; background: var(--oro-suave);
+  border: 1px solid color-mix(in srgb, var(--a) 35%, transparent); }
+.propuesta-tit { font: 400 17px var(--display); color: var(--titulo); }
+.propuesta-puntos ol { margin: 0; padding-left: 22px; font-size: 14px; color: var(--titulo); }
+.propuesta-puntos li.falta { color: var(--suave); font-style: italic; }
+
 /* ========== Diálogos y piezas sueltas ========== */
 .enlaces { display: grid; gap: 4px; }
 .piezas-obs { margin: 2px 0 6px; }

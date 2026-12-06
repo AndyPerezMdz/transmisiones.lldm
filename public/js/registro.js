@@ -22,8 +22,19 @@ export function textoRegistro(r, { sala = '', practica = false } = {}) {
     for (const x of dichos) L.push(`  ${hora(x.at)}  ${x.label}  (se mencionó, no se puso)`);
     L.push('');
   }
+  // Citas agrupadas por el punto del tema al que pertenecen (si se dijo de cuál eran).
+  const conPunto = r.puestos.filter(x => x.punto);
+  if (conPunto.length) {
+    L.push('== POR PUNTOS DEL TEMA ==');
+    const puntos = [...new Set(conPunto.map(x => x.punto))].sort((a, b) => parseInt(a) - parseInt(b));
+    for (const p of puntos) {
+      L.push('  Punto ' + p);
+      for (const x of conPunto.filter(y => y.punto === p)) L.push(`    ${hora(x.at)}  ${x.label}`);
+    }
+    L.push('');
+  }
   L.push('== EN ORDEN: LO QUE SE PUSO EN PANTALLA ==');
-  for (const x of r.puestos) L.push(`  ${hora(x.at)}  [${NOMBRE[x.kind] || x.kind}] ${x.label}`);
+  for (const x of r.puestos) L.push(`  ${hora(x.at)}  [${NOMBRE[x.kind] || x.kind}] ${x.label}${x.punto ? '  (punto ' + x.punto + ')' : ''}`);
   if (!r.puestos.length) L.push('  (nada)');
   L.push('');
   L.push('== LO QUE ESCUCHÓ EL MICRÓFONO ==');

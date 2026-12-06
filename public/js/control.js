@@ -10,6 +10,7 @@ import { icon } from './icons.js';
 import { openMeter, METER_TXT } from './voz.js';
 import { PIEZAS_OBS } from './render.js';
 import { armarMensaje, MAX_TEXTO } from './mensaje.js';
+import { detectarPuntos, juntarPropuesta, propuestaVacia, puntosDePropuesta, notaTema, leerListaPuntos } from './puntos.js';
 import { obsPushUrl, obsViewUrl } from './obs-vista.js';
 import { createOidoLink } from './oido-link.js';
 
@@ -25,7 +26,7 @@ let catalog = null, ctx = {};
 let suggestions = [];
 const seen = new Map();
 let results = [], sel = 0;
-let state = { rev: 0, item: null, index: 0, blank: false, theme: '', letreros: {}, cola: [],
+let state = { rev: 0, item: null, index: 0, blank: false, theme: '', tema: { subtema: '', puntos: [], punto: -1 }, letreros: {}, cola: [],
   speaker: { visible: false, tag: '', title: '', seq: 0, until: 0 }, speakers: [], avisos: [],
   settings: { ...DEFAULT_SETTINGS }, history: [] };
 
@@ -62,12 +63,12 @@ const vacio = () => ({ visible: false, tag: '', title: '', fecha: '', lugar: '',
 const ltTimers = {};
 const lt = t => (state.letreros[t] ??= vacio());
 const ltOn = t => !!state.letreros[t]?.visible;
-function showLetrero(type, tag, title, { secs = Number(state.settings.bannerSeconds), fecha = '', lugar = '' } = {}) {
+function showLetrero(type, tag, title, { secs = Number(state.settings.bannerSeconds), fecha = '', lugar = '', nota = type === 'tema' ? notaTema(state.tema) : '' } = {}) {
   clearTimeout(ltTimers[type]);
   if (!state.settings.showBanner || !title) { hideLetrero(type); return; }
   if (type === 'himno') hideLetrero('coro');
   if (type === 'coro') hideLetrero('himno');
-  state.letreros[type] = { visible: true, tag, title, fecha, lugar, seq: lt(type).seq + 1, until: secs > 0 ? Date.now() + secs * 1000 : 0 };
+  state.letreros[type] = { visible: true, tag, title, fecha, lugar, nota, seq: lt(type).seq + 1, until: secs > 0 ? Date.now() + secs * 1000 : 0 };
   if (secs > 0) ltTimers[type] = setTimeout(() => { hideLetrero(type); commit(); }, secs * 1000);
 }
 function hideLetrero(type) { clearTimeout(ltTimers[type]); if (state.letreros[type]) state.letreros[type] = { ...state.letreros[type], visible: false }; }
@@ -108,6 +109,7 @@ const actions = {
     dropWhere(s => s.item.key === item.key);
     state.cola = (state.cola || []).filter(c => c.label !== item.label);
     registrar('puestos', { kind: item.kind, label: item.label });
+    if (item.kind === 'bible' && state.tema?.puntos?.length) preguntarPunto({ label: item.label });
     contarUso();
     commit();
   },
@@ -178,6 +180,7 @@ function render() {
     chip.append(del); act.append(chip);
   }
   if (document.activeElement !== $('theme')) $('theme').value = state.theme || '';
+  pintaTemaCampos();
 
   renderCola();
   try { pintaGrande(); } catch {}
@@ -391,6 +394,7 @@ function heard(text) {
   line.append(document.createTextNode(text + ' '));
   // Durante la prueba de micrófono no se llenan las sugerencias de la cabina.
   if (micTest) { micTestHeard(text, items); return; }
+  oirPuntos(text);
   for (const it of items) if (addSuggestion(it)) { const mk = el('mark'); mk.append(kindIcon(it.kind, 13), ' ' + it.label); line.append(mk, document.createTextNode(' ')); }
   finalsEl.prepend(line);
   while (finalsEl.children.length > 40) finalsEl.lastChild.remove();
@@ -617,6 +621,15 @@ async function conectarRegistroNube(teamId) {
   nube = { sb, teamId };
   $('registroNube').textContent = 'Se guarda también en la nube. Lo descargas después desde Salas.';
 }
+// La cita que se acaba de poner queda anotada con su punto del tema.
+function marcarPunto(label, i) {
+  const e = [...registro.puestos].reverse().find(x => x.label === label);
+  if (!e) return;
+  if (i < 0) delete e.punto; else e.punto = `${i + 1}. ${state.tema.puntos[i] || ''}`.trim();
+  clearTimeout(regTimer);
+  regTimer = setTimeout(() => { try { localStorage.setItem(REG_KEY, JSON.stringify(registro)); } catch {} pintaRegistro(); }, 800);
+  programarSubida();
+}
 function pintaRegistro() {
   const n = registro.oido.length, p = registro.puestos.length;
   $('registroInfo').textContent = n || p ? `${n} frases escuchadas · ${p} cosas puestas en pantalla` : 'Todavía no hay nada.';
@@ -676,9 +689,110 @@ for (const b of document.querySelectorAll('.tab')) b.onclick = () => setTab(b.da
   $('msgLimpiar').onclick = () => { titulo.value = ''; texto.value = ''; info(); texto.focus(); };
 }
 
+// ---------- subtema y puntos del tema ----------
+// Se escriben a mano junto al tema o los propone la voz. El punto en el que van sale debajo
+// del tema en el letrero, y al poner una cita la cabina pregunta (sin estorbar) de qué punto es.
+function refrescarLetreroTema() {
+  if (state.theme && (ltOn('tema') || state.tema.punto >= 0)) showLetrero('tema', 'Tema', state.theme);
+}
+function setPunto(i, { label } = {}) {
+  state.tema.punto = i;
+  if (label) marcarPunto(label, i);
+  refrescarLetreroTema();
+  commit();
+}
+function pintaTemaCampos(forzar = false) {
+  const t = state.tema;
+  if (forzar || document.activeElement !== $('subtema')) $('subtema').value = t.subtema || '';
+  if (forzar || document.activeElement !== $('puntosTexto')) $('puntosTexto').value = (t.puntos || []).map((p, i) => `${i + 1}. ${p}`).join('\n');
+  $('temaMasN').textContent = t.puntos.length ? `(${t.puntos.length} puntos)` : t.subtema ? '(subtema)' : '';
+  const chips = $('puntosChips'); chips.replaceChildren();
+  chips.hidden = !t.puntos.length;
+  t.puntos.forEach((p, i) => {
+    const b = el('button', 'chip' + (i === t.punto ? ' activo' : ''), `${i + 1}${p ? '. ' + p : ''}`); b.type = 'button';
+    b.title = i === t.punto ? 'Es el punto actual (toca para quitarlo del letrero)' : 'Marcar como el punto actual';
+    b.onclick = () => setPunto(i === t.punto ? -1 : i);
+    chips.append(b);
+  });
+}
+let temaTimer;
+function leerTemaCampos() {
+  clearTimeout(temaTimer);
+  temaTimer = setTimeout(() => {
+    const puntos = leerListaPuntos($('puntosTexto').value);
+    state.tema = { ...state.tema, subtema: $('subtema').value.trim().slice(0, 160), puntos, punto: state.tema.punto < puntos.length ? state.tema.punto : -1 };
+    if (ltOn('tema')) showLetrero('tema', 'Tema', state.theme);
+    commit();
+  }, 500);
+}
+$('subtema').addEventListener('input', leerTemaCampos);
+$('puntosTexto').addEventListener('input', leerTemaCampos);
+
+// Pregunta discreta: no tapa nada, se va sola y propone el punto en el que iban.
+let preguntaTimer;
+function preguntarPunto({ label = '', cambio = null } = {}) {
+  const t = state.tema; if (!t.puntos.length) return;
+  clearTimeout(preguntaTimer);
+  $('preguntaTxt').textContent = cambio != null ? `¿Pasaron al punto ${cambio + 1}?` : `¿${label} es de algún punto?`;
+  const ops = $('preguntaOps'); ops.replaceChildren();
+  const opciones = cambio != null ? [cambio] : t.puntos.map((_, i) => i);
+  for (const i of opciones) {
+    const b = el('button', 'chip' + (i === (cambio ?? t.punto) ? ' activo' : ''), cambio != null ? `Sí, punto ${i + 1}` : String(i + 1));
+    b.type = 'button'; b.title = t.puntos[i] ? `Punto ${i + 1}: ${t.puntos[i]}` : `Punto ${i + 1}`;
+    b.onclick = () => { $('preguntaPunto').hidden = true; setPunto(i, { label }); };
+    ops.append(b);
+  }
+  const no = el('button', 'btn btn-mini', cambio != null ? 'No' : 'Ninguno'); no.type = 'button';
+  no.onclick = () => { $('preguntaPunto').hidden = true; };
+  ops.append(no);
+  $('preguntaPunto').hidden = false;
+  preguntaTimer = setTimeout(() => { $('preguntaPunto').hidden = true; }, 30000);
+}
+
+// Lo que propone la voz ("hablaremos de cinco puntos…"): se junta frase por frase y tú decides.
+let propuesta = null;
+function oirPuntos(text) {
+  const d = detectarPuntos(text);
+  if (propuestaVacia(d)) return;
+  // Ya hay puntos y solo dijo "el segundo punto…": se pregunta si pasaron a ese punto.
+  if (state.tema.puntos.length && !d.total && !d.subtema && d.puntos.length === 1) {
+    const i = d.puntos[0].n - 1;
+    if (i < state.tema.puntos.length && i !== state.tema.punto) preguntarPunto({ cambio: i });
+    return;
+  }
+  propuesta = juntarPropuesta(propuesta, d);
+  pintaPropuesta();
+}
+function pintaPropuesta() {
+  const box = $('propPuntos');
+  box.hidden = propuestaVacia(propuesta);
+  if (box.hidden) return;
+  const lista = puntosDePropuesta(propuesta);
+  $('propTit').textContent = lista.length ? `Escuché ${lista.length} puntos del tema` : 'Escuché el subtema';
+  $('propSub').textContent = propuesta.subtema ? 'Subtema: ' + propuesta.subtema : '';
+  $('propLista').replaceChildren(...lista.map(p => el('li', p ? '' : 'falta', p || '(todavía no lo dice)')));
+}
+$('propUsar').onclick = () => {
+  const lista = puntosDePropuesta(propuesta);
+  const antes = state.tema.puntos;
+  state.tema = { ...state.tema,
+    subtema: propuesta.subtema || state.tema.subtema,
+    puntos: lista.length ? lista.map((p, i) => p || antes[i] || '') : antes };
+  if (state.tema.punto >= state.tema.puntos.length) state.tema.punto = -1;
+  propuesta = null; pintaPropuesta(); pintaTemaCampos(true);
+  if (ltOn('tema')) showLetrero('tema', 'Tema', state.theme);
+  commit(); toast('Listo: subtema y puntos del tema actualizados.', 'ok');
+};
+$('propDescartar').onclick = () => { propuesta = null; pintaPropuesta(); };
+
 // ---------- tema ----------
 const themeInput = $('theme');
-const airTheme = () => { const text = themeInput.value.trim(); if (text) { actions.air({ kind: 'theme', text }); themeInput.blur(); } };
+const airTheme = () => {
+  const text = themeInput.value.trim(); if (!text) return;
+  // Otro tema: los puntos y el subtema del anterior ya no aplican.
+  if (state.theme && state.theme !== text) { state.tema = { subtema: '', puntos: [], punto: -1 }; pintaTemaCampos(true); }
+  actions.air({ kind: 'theme', text }); themeInput.blur();
+};
 $('btnTheme').onclick = airTheme;
 themeInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); airTheme(); } if (e.key === 'Escape') themeInput.blur(); });
 
@@ -904,6 +1018,7 @@ if (practica) { $('practicaBar').hidden = false; document.body.classList.add('pr
     if (!demo && !saved) { toast('Esa sala no existe. Elige una desde el inicio.'); setTimeout(() => location.href = '/', 2500); return; }
     if (saved?.state?.rev && !practica) {
       state = { ...state, ...saved.state, settings: { ...DEFAULT_SETTINGS, ...saved.state.settings } };
+      state.tema = { subtema: '', puntos: [], punto: -1, ...(saved.state.tema || {}) };
       // Salas guardadas antes de separar los letreros: el único que había pasa a su tipo.
       if (!state.letreros || typeof state.letreros !== 'object') {
         const o = saved.state.overlay || {}, t = LT_TIPOS.includes(o.type) ? o.type : 'lectura';

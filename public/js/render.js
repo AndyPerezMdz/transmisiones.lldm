@@ -69,7 +69,7 @@ export const LETREROS = {
   lectura:   { name: 'Cita bíblica', icon: 'biblia', sample: ['Lectura', 'Juan 3:16'] },
   himno:     { name: 'Himno', icon: 'himno', sample: ['Himno', 'Un título de himno algo largo'] },
   coro:      { name: 'Coro', icon: 'coro', sample: ['Coro', 'Alabemos con alegría'] },
-  tema:      { name: 'Tema', icon: 'tema', sample: ['Tema', 'La fe que vence al mundo'] },
+  tema:      { name: 'Tema', icon: 'tema', sample: ['Tema', 'La fe que vence al mundo'], extra: { nota: 'La fe en la familia · Punto 2: La oración' } },
   ubicacion: { name: 'Ubicación', icon: 'ubicacion', sample: ['Transmitiendo desde', 'Colonia, ciudad, estado'] },
   aviso:     { name: 'Letrero libre', icon: 'aviso', sample: ['Aviso', 'Lo que quieran mostrar'],
     extra: { fecha: 'Domingo 15 de noviembre · 6:00 p.m.', lugar: 'Templo principal' } }
@@ -183,8 +183,10 @@ export function createBanner(stage, { kind = 'banner', path = kind === 'speaker'
       const card = document.createElement('div'); card.className = 'lt-card'; card.dataset.drag = path + '.free';
       const tag = document.createElement('div'); tag.className = 'lt-txt lt-tag'; tag.dataset.key = 'tag'; tag.dataset.drag = path + '.free';
       const title = document.createElement('div'); title.className = 'lt-txt lt-title'; title.dataset.key = 'title'; title.dataset.drag = path + '.free';
-      // Renglón opcional con fecha y lugar (lo usa el letrero libre).
+      // Renglón opcional: subtema o punto (letrero del tema), fecha y lugar (letrero libre).
       const sub = document.createElement('div'); sub.className = 'lt-sub'; sub.dataset.drag = path + '.free';
+      const nota = document.createElement('span'); nota.className = 'lt-nota'; nota.dataset.drag = path + '.free';
+      nota.append(document.createElement('b')); sub.append(nota);
       for (const [cls, ico] of [['lt-fecha', 'calendario'], ['lt-lugar', 'ubicacion']]) {
         const sp = document.createElement('span'); sp.className = cls; sp.dataset.drag = path + '.free';
         sp.append(icon(ico, { size: 30 }), document.createElement('b'));
@@ -216,14 +218,14 @@ export function createBanner(stage, { kind = 'banner', path = kind === 'speaker'
   }
   root.refreshSide = refreshSide;
 
-  function fill({ tag, title, fecha = '', lugar = '' }) {
+  function fill({ tag, title, fecha = '', lugar = '', nota = '' }) {
     const t = root.querySelector('.lt-tag'), ti = root.querySelector('.lt-title');
     if (t) t.textContent = tag || '';
     if (ti) ti.textContent = title || '';
     const sub = root.querySelector('.lt-sub');
     if (sub) {
-      for (const [cls, v] of [['.lt-fecha', fecha], ['.lt-lugar', lugar]]) { const sp = sub.querySelector(cls); sp.querySelector('b').textContent = v; sp.hidden = !v; }
-      sub.hidden = !fecha && !lugar;
+      for (const [cls, v] of [['.lt-nota', nota], ['.lt-fecha', fecha], ['.lt-lugar', lugar]]) { const sp = sub.querySelector(cls); if (!sp) continue; sp.querySelector('b').textContent = v; sp.hidden = !v; }
+      sub.hidden = !fecha && !lugar && !nota;
     }
     if (design.mode === 'image') for (const box of root.querySelectorAll('.lt-txt')) shrinkToWidth(box, design[box.dataset.key].size);
     if (t && design.mode !== 'image') t.hidden = !tag;
@@ -232,10 +234,10 @@ export function createBanner(stage, { kind = 'banner', path = kind === 'speaker'
 
   return {
     setDesign(d) { const full = {}; set(full, path, d || {}); design = get(mergeDesign(full), path); build(); },
-    show(tag, title, { instant = false, fecha = '', lugar = '' } = {}) {
+    show(tag, title, { instant = false, fecha = '', lugar = '', nota = '' } = {}) {
       clearTimeout(swapTimer);
-      const next = { tag, title, fecha, lugar };
-      const same = current && current.tag === tag && current.title === title && current.fecha === fecha && current.lugar === lugar && root.classList.contains('on');
+      const next = { tag, title, fecha, lugar, nota };
+      const same = current && current.tag === tag && current.title === title && current.fecha === fecha && current.lugar === lugar && current.nota === nota && root.classList.contains('on');
       current = next;
       if (same) return;
       if (!root.classList.contains('on')) root.dataset.desde = String(Date.now());

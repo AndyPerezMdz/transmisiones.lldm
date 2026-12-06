@@ -276,3 +276,30 @@ test('en un celular angosto nada se sale de su caja (pestañas, Ajustes, Ver en 
   await p.click('#btnAmpliar'); assert.deepEqual(await salidos(), [], 'Ver en grande');
   await ctx.close();
 });
+
+test('puntos del tema: la voz los propone, la cita pregunta de qué punto es y sale en el letrero y el registro', async () => {
+  const { ctx, abrir, errores } = await nuevo();
+  const ov = await abrir('/overlay?sala=demo&demo');
+  const cab = await abrir(sala());
+  await cab.waitForFunction(() => window.simularVoz);
+  await cab.fill('#theme', 'La familia cristiana'); await cab.press('#theme', 'Enter');
+  await cab.evaluate(() => window.simularVoz('En este tema hablaremos de tres puntos: primero, la fe; segundo, la oración; tercero, el amor.'));
+  await cab.waitForSelector('#propPuntos:not([hidden])');
+  assert.equal(await cab.locator('#propLista li').count(), 3);
+  await cab.click('#propUsar');
+  assert.equal(await cab.locator('#puntosChips .chip').count(), 3);
+  // Al poner una cita, pregunta (sin estorbar) de qué punto es
+  await buscarYPoner(cab, 'juan 3 16');
+  await cab.waitForSelector('#preguntaPunto:not([hidden])');
+  await cab.click('#preguntaOps .chip:has-text("2")');
+  await ov.waitForFunction(() => [...document.querySelectorAll('.lt.on .lt-nota b')].some(b => b.textContent.includes('Punto 2: La oración')));
+  // Si después dice "el tercer punto…", pregunta si pasaron a ese punto
+  await cab.evaluate(() => window.simularVoz('Pasemos ahora al tercer punto, el amor'));
+  await cab.waitForFunction(() => /punto 3/.test(document.querySelector('#preguntaTxt').textContent));
+  // En el registro, la cita queda bajo su punto
+  const [descarga] = await Promise.all([cab.waitForEvent('download'), cab.click('#regDescargar')]);
+  const texto = await readFile(await descarga.path(), 'utf8');
+  assert.match(texto, /POR PUNTOS DEL TEMA[\s\S]*Punto 2\. La oración[\s\S]*Juan 3:16/);
+  assert.deepEqual(errores, []);
+  await ctx.close();
+});

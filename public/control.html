@@ -49,6 +49,12 @@
         <span class="mic-aviso" id="oidoAviso"></span>
         <span class="parcial" id="oidoParcial"></span>
       </div>
+      <div class="propuesta-puntos" id="propPuntos" hidden>
+        <b class="propuesta-tit" id="propTit">Escuché los puntos del tema</b>
+        <span class="chico" id="propSub"></span>
+        <ol id="propLista"></ol>
+        <div class="fila envuelve"><button type="button" class="btn btn-oro" id="propUsar">Usar</button><button type="button" class="btn btn-mini" id="propDescartar">Descartar</button></div>
+      </div>
       <div class="voz-celular" id="vozCelular" hidden>
         <b class="voz-celular-tit">En el celular, mejor escucha desde una laptop</b>
         <p>El reconocimiento de voz del celular se corta solo o entiende mal. Abre el <b>Oído</b> en una laptop con Chrome y el micrófono; las sugerencias llegan aquí y tú las pones desde el celular.</p>
@@ -103,6 +109,10 @@
         <button class="btn btn-sec btn-grande" id="btnBlank" type="button" >Ocultar texto</button>
         <button class="btn btn-peligro btn-grande" id="btnClear" type="button" >Quitar todo</button>
       </div>
+        <div class="pregunta-punto" id="preguntaPunto" hidden>
+          <span class="chico" id="preguntaTxt"></span>
+          <div class="fila envuelve" id="preguntaOps"></div>
+        </div>
         <ol class="partes" id="slides" aria-label="Partes"></ol>
         <div class="bloque">
           <div class="bloque-cab"><h3>Letreros en la transmisión</h3></div>
@@ -146,6 +156,13 @@
           <input class="campo crece" id="theme" type="text" maxlength="200" placeholder="Escríbelo aquí; si lo dicen por el micrófono, se llena solo">
           <button class="btn btn-oro" id="btnTheme" type="button" style="margin-top:6px">Poner</button>
         </div>
+        <div class="puntos-chips" id="puntosChips" hidden></div>
+        <details class="tema-mas" id="temaMas">
+          <summary>Subtema y puntos <span id="temaMasN"></span></summary>
+          <label class="etiqueta">Subtema <input class="campo" id="subtema" maxlength="160" placeholder="Opcional; sale debajo del tema"></label>
+          <label class="etiqueta">Puntos por tratar <textarea class="campo" id="puntosTexto" rows="4" placeholder="Uno por renglón. Si el expositor los dice, la cabina te los propone."></textarea></label>
+          <p class="chico">Toca un punto para marcar en cuál van: sale debajo del tema en el letrero. Cuando pongas una cita, la cabina te pregunta de qué punto es.</p>
+        </details>
       </div>
 
       <div class="hist-cabeza"><button type="button" class="hist-toggle" id="histToggle" aria-expanded="true"><h3>Lo último que pusiste <span id="histN"></span></h3></button><button type="button" class="btn btn-mini" id="clearHistory" hidden>Borrar todo</button></div>

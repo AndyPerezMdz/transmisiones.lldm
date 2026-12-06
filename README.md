@@ -64,6 +64,15 @@ El plan gratis pausa el proyecto tras una semana sin actividad. El archivo `.git
 
 Cada tipo de letrero (cita, himno, coro, tema, ubicación y letrero libre) es independiente: pueden estar varios al aire a la vez y poner uno no quita los demás (solo himno y coro se reemplazan entre sí). Si quieren manejarlos como fuentes distintas en OBS, en vez del enlace general usen uno por pieza: `/overlay?sala=…&solo=lectura` (también `himno`, `coro`, `tema`, `ubicacion`, `aviso`, `expositor`, `logos`, `mensaje`, o varios separados por comas). Los enlaces vienen en la sala, en *¿Quieres cada letrero por separado?*.
 
+**Subtema y puntos del tema** (en *Buscar*, junto al tema):
+
+- **Captura:** se escriben a mano en *Subtema y puntos*, un punto por renglón. Si el micrófono escucha "el subtema es…", "hablaremos de cinco puntos: primero…, segundo…" o "el tercer punto es…", la cabina los propone en *Escuchar* y tú presionas *Usar*.
+- **Punto actual:** se marca tocando su botón. Debajo del tema, en el letrero, sale "Subtema · Punto 2: …".
+- **Al poner una cita**, si hay puntos, la cabina pregunta de qué punto es con una franja discreta que se va sola en 30 s. La respuesta cambia el letrero y deja la cita anotada en ese punto en el registro del culto, en la sección *Por puntos del tema*.
+- **Cambio de punto:** si el expositor dice "el tercer punto…", la cabina pregunta si ya pasaron a ese punto.
+- **Tema nuevo:** al poner otro tema, se borran el subtema y los puntos del anterior.
+- La detección está en `public/js/puntos.js`, que tiene pruebas.
+
 **Mensaje en pantalla completa** (pestaña *Mensaje* de la cabina): para un saludo o mensaje que llegó por WhatsApp.
 
 - Se pega el texto con un título opcional y sale en el overlay tapando la cámara, con el fondo y los colores de *Diseño → Letra completa*. También sale en `/pantalla`.

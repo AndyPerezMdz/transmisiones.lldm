@@ -1,5 +1,5 @@
 // Editor e importador de cantos.
-import { demo, supa, requireSession, loadSongs, currentTeam } from './db.js';
+import { demo, supa, requireSession, loadSongs, currentTeam, puede } from './db.js';
 import { norm } from './detector.js';
 import { parseSongText, songToText, parseSongBook, normalizeSong } from './song-text.js';
 
@@ -282,7 +282,12 @@ for (const b of document.querySelectorAll('[data-base]')) b.onclick = importBase
       document.querySelector('.cantos').hidden = true;
       return;
     }
-    document.querySelector('.pagina-cabeza .ayuda').textContent = `Himnario y coros de “${team.name}”. Todo el equipo los ve y los puede editar; lo que agregues aparece al instante en el buscador de la cabina.`;
+    const conPapel = puede(team, 'cantos');
+    document.body.classList.toggle('cantos-solo-ver', !conPapel);
+    for (const c of document.querySelectorAll('#editor :is(input, textarea)')) c.readOnly = !conPapel;
+    document.querySelector('.pagina-cabeza .ayuda').textContent = conPapel
+      ? `Himnario y coros de “${team.name}”. Todo el equipo los ve; quien tiene el papel Cantos los agrega y corrige, y aparecen al instante en el buscador de la cabina.`
+      : `Himnario y coros de “${team.name}”. Puedes verlos y leer su letra; para agregar o corregir, pídele a un administrador el papel Cantos (en Equipo).`;
     songs = await loadSongs(team.id);
   } catch (err) { toast(err.message); }
   sortSongs(); edit(null); showWelcome();

@@ -451,3 +451,47 @@ test('Mi perfil: el nombre y la foto se ven en la barra de arriba', async () => 
   assert.deepEqual(errores, []);
   await ctx.close();
 });
+
+test('papeles: Solo ver ve la cabina en vivo pero no pone nada; Diseño y Cantos se bloquean sin su papel', async () => {
+  const { ctx, abrir, errores } = await nuevo();
+  // Quien sí tiene Cabina pone un himno…
+  const cab = await abrir(sala());
+  await cab.waitForFunction(() => window.simularVoz);
+  // …y quien está en Solo ver lo ve llegar, sin poder cambiarlo
+  const ver = await abrir(sala('&papeles='));
+  await ver.waitForSelector('#soloVerBar:not([hidden])');
+  await buscarYPoner(cab, 'h1');
+  await ver.waitForFunction(() => /Himno 1/.test(document.querySelector('#onairLabel').textContent));
+  assert.equal(await ver.evaluate(() => getComputedStyle(document.querySelector('.controles')).pointerEvents), 'none');
+  await ver.keyboard.press('Escape');
+  await ver.evaluate(() => document.querySelector('#btnClear').click()); // aunque lo intente por debajo, no quita nada
+  await ver.waitForTimeout(400);
+  assert.match(await ver.textContent('#onairLabel'), /Himno 1/);
+  // Diseño sin su papel: solo mirar
+  const dis = await abrir('/diseno?sala=demo&demo&papeles=cabina');
+  await dis.waitForSelector('#turnoBar:not([hidden])');
+  assert.match(await dis.textContent('#turnoTxt'), /papel Diseño/);
+  // Cantos sin su papel: se leen, no se editan
+  const can = await abrir('/cantos?demo&papeles=cabina');
+  await can.waitForFunction(() => document.body.classList.contains('cantos-solo-ver'));
+  assert.equal(await can.locator('#btnNew').isVisible(), false);
+  // Con el papel sí
+  const can2 = await abrir('/cantos?demo&papeles=cantos');
+  await can2.waitForSelector('#btnNew');
+  assert.ok(await can2.locator('#btnNew').isVisible());
+  assert.deepEqual(errores, []);
+  await ctx.close();
+});
+
+test('Equipo: se eligen los papeles de cada quien y se ve la bitácora', async () => {
+  const { ctx, abrir, errores } = await nuevo();
+  const p = await abrir('/equipo?demo');
+  await p.waitForSelector('.editor-papeles');
+  await p.locator('.editor-papeles .papel').first().click(); // quita Cabina → Solo ver
+  await p.waitForSelector('.papeles.solo-ver');
+  await p.selectOption('#inviteForm select[name=role]', 'admin');
+  assert.equal(await p.locator('#invPapeles').isVisible(), false);
+  await p.waitForSelector('#bitacoraBox:not([hidden]) #bitLista li');
+  assert.deepEqual(errores, []);
+  await ctx.close();
+});

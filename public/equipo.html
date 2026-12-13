@@ -45,6 +45,26 @@
   .lista-respaldos li .btn { height: 32px; padding: 0 12px; }
   .envuelve { flex-wrap: wrap; }
   .pasos-inv { margin: 0; padding-left: 20px; color: var(--suave); font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
+  .editor-papeles { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; justify-content: flex-end; }
+  .papeles { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+  .papeles[hidden] { display: none; }
+  .papel { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px 4px 8px; border-radius: 999px; border: 1px solid var(--borde); font-size: 12.5px; font-weight: 600; color: var(--titulo); cursor: pointer; }
+  .papel:has(input:checked) { border-color: var(--oro); background: var(--oro-suave); }
+  .papel input { margin: 0; accent-color: var(--oro); }
+  .papeles.solo-ver::after { content: "Solo ver"; align-self: center; font-size: 12px; color: var(--suave); margin-left: 4px; }
+  .inv-papeles { display: flex; flex-direction: column; gap: 6px; }
+  .inv-papeles.oculto, .inv-papeles[hidden] { display: none; }
+  .opcion-papel { display: flex; gap: 10px; align-items: center; font-size: 14px; color: var(--suave); cursor: pointer; }
+  .opcion-papel b { color: var(--titulo); margin-right: 4px; }
+  .papeles-aviso { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--oro); background: var(--oro-suave); color: var(--titulo); }
+  .bit-lista { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 2px; max-height: 420px; overflow: auto; }
+  .bit-lista li { display: grid; grid-template-columns: 112px 96px minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 7px 4px; border-bottom: 1px solid var(--borde); font-size: 13.5px; }
+  .bit-lista li.vacio { display: block; border: 0; }
+  .bit-cuando { color: var(--suave); font-size: 12.5px; white-space: nowrap; }
+  .bit-que { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--oro-vivo); }
+  .bit-detalle { color: var(--tinta); overflow-wrap: anywhere; }
+  .bit-detalle b { color: var(--titulo); }
+  @media (max-width: 600px) { .bit-lista li { grid-template-columns: 1fr; gap: 2px; } }
   @media (max-width: 900px) { .equipo { grid-template-columns: 1fr; } .persona { grid-template-columns: 40px minmax(0,1fr); } .persona .acc { grid-column: 1 / -1; justify-content: flex-end; } }
 </style>
 </head>
@@ -61,6 +81,7 @@
     <section class="tarjeta">
       <div class="tarjeta-cabeza"><h2>Personas</h2><span class="chico" id="count"></span></div>
       <ol class="personas" id="members"></ol>
+      <p class="chico papeles-aviso" id="papelesAviso" hidden>Para dar papeles por persona (Cabina, Diseño, Cantos, Solo ver) falta correr <b>supabase/todo.sql</b> en Supabase. Mientras, todos los miembros pueden todo.</p>
       <div id="pendingBox" hidden>
         <h3 style="margin:20px 0 8px">Invitaciones pendientes</h3>
         <ol class="personas" id="invites"></ol>
@@ -73,12 +94,19 @@
         <label class="etiqueta">Su correo
           <input class="campo" name="email" type="email" required placeholder="correo@ejemplo.com" autocomplete="off">
         </label>
-        <label class="etiqueta">Qué puede hacer
+        <label class="etiqueta">Tipo
           <select class="campo" name="role">
-            <option value="miembro">Operar y editar (cabina, cantos, diseño)</option>
-            <option value="admin">Administrador (además agrega personas y salas)</option>
+            <option value="miembro">Miembro (con los papeles que marques)</option>
+            <option value="admin">Administrador (todo, también personas, papeles y salas)</option>
           </select>
         </label>
+        <div class="inv-papeles" id="invPapeles">
+          <span class="etiqueta">Papeles</span>
+          <label class="opcion-papel"><input type="checkbox" value="cabina" checked><span><b>Cabina</b> pone y quita cosas del aire</span></label>
+          <label class="opcion-papel"><input type="checkbox" value="diseno" checked><span><b>Diseño</b> cambia letreros, logos y letra completa</span></label>
+          <label class="opcion-papel"><input type="checkbox" value="cantos" checked><span><b>Cantos</b> agrega y corrige cantos</span></label>
+          <span class="chico">Sin ninguno marcado queda en <b>Solo ver</b>: ve la cabina y el diseño, pero no cambia nada.</span>
+        </div>
         <button class="btn btn-oro">Invitar</button>
         <ol class="pasos-inv">
           <li>Dile que entre a <b id="siteUrl"></b> y se registre con <b>ese mismo correo</b>.</li>
@@ -96,6 +124,16 @@
         <label class="etiqueta">Color de acento <input class="campo" type="color" id="customA"></label>
       </div>
       <div class="fila"><button type="button" class="btn btn-primario" id="themeSave" disabled>Guardar paleta</button><span class="chico" id="themeMsg"></span></div>
+    </section>
+    <section class="tarjeta bitacora" id="bitacoraBox" hidden>
+      <div class="tarjeta-cabeza"><h2>Bitácora</h2>
+        <select class="campo" id="bitFiltro" aria-label="Qué mostrar" style="width:auto;margin:0">
+          <option value="">Todo</option><option value="diseno">Diseño</option><option value="sala">Salas</option><option value="equipo">Equipo</option>
+          <option value="invitacion">Invitaciones</option><option value="cantos">Cantos</option><option value="apariencia">Colores y nombre</option>
+        </select></div>
+      <p class="ayuda" style="margin:0 0 10px">Quién cambió qué. Solo la ven los administradores y se guarda un año.</p>
+      <ol class="bit-lista" id="bitLista"></ol>
+      <button type="button" class="btn btn-mini" id="bitMas" hidden>Ver más</button>
     </section>
     <section class="tarjeta respaldo" id="backupBox">
       <h2>Respaldo</h2>

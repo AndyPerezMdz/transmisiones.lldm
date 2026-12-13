@@ -71,14 +71,31 @@ export async function acceptInvites() {
   return data || 0;
 }
 export async function myTeams() {
-  if (demo) { let theme = {}; try { theme = JSON.parse(localStorage.getItem('cabina-demo-paleta') || '{}'); } catch {} return [{ id: 'demo', name: 'Equipo de prueba', role: 'admin', theme }]; }
+  if (demo) {
+    let theme = {}; try { theme = JSON.parse(localStorage.getItem('cabina-demo-paleta') || '{}'); } catch {}
+    // Para probar los papeles en el modo de prueba: ?demo&papeles=cabina,cantos (vacío = Solo ver).
+    const p = new URLSearchParams(location.search).get('papeles');
+    return [{ id: 'demo', name: 'Equipo de prueba', role: p == null ? 'admin' : 'miembro', permisos: p == null ? null : p.split(',').filter(Boolean), theme }];
+  }
   const sb = await supa();
   const { data: { user } } = await sb.auth.getUser();
-  const { data, error } = await sb.from('team_members').select('role, team:teams(id, name, theme)').eq('user_id', user.id);
+  let { data, error } = await sb.from('team_members').select('role, permisos, team:teams(id, name, theme)').eq('user_id', user.id);
+  // Sin el SQL de papeles todavía: todos los miembros pueden todo (como antes).
+  if (error && /permisos/.test(error.message || '')) ({ data, error } = await sb.from('team_members').select('role, team:teams(id, name, theme)').eq('user_id', user.id));
   if (error) throw new Error(error.message);
-  return data.filter(m => m.team).map(m => ({ id: m.team.id, name: m.team.name, theme: m.team.theme || {}, role: m.role }))
+  return data.filter(m => m.team).map(m => ({ id: m.team.id, name: m.team.name, theme: m.team.theme || {}, role: m.role, permisos: m.permisos ?? null }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
+// ---------- Papeles ----------
+// Administrador: todo. Miembro: sus papeles (cabina, diseno, cantos); sin papeles es "Solo ver".
+export const PAPELES = { cabina: 'Cabina', diseno: 'Diseño', cantos: 'Cantos' };
+export const PAPELES_AYUDA = { cabina: 'pone cosas al aire', diseno: 'cambia letreros y logos', cantos: 'agrega y corrige cantos' };
+export const puede = (team, papel) => !!team && (team.role === 'admin' || team.permisos == null || team.permisos.includes(papel));
+export const papelesTexto = (role, permisos) => role === 'admin' ? 'Administrador'
+  : permisos == null ? 'Miembro' : permisos.length ? permisos.map(p => PAPELES[p] || p).join(', ') : 'Solo ver';
+// Mis papeles en el equipo de una sala.
+export async function miEquipo(teamId) { return (await myTeams()).find(t => t.id === teamId) || null; }
+
 export function pickTeam(teams) {
   let saved = null;
   try { saved = localStorage.getItem(TEAM_KEY); } catch {}

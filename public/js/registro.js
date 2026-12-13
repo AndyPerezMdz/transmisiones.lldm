@@ -18,7 +18,7 @@ export function textoRegistro(r, { sala = '', practica = false } = {}) {
     const puestos = unicos(r.puestos, kind), dichos = unicos(r.detectados, kind).filter(d => !puestos.some(p => p.label === d.label));
     if (!puestos.length && !dichos.length) continue;
     L.push('== ' + NOMBRE[kind].toUpperCase() + ' ==');
-    for (const x of puestos) L.push(`  ${hora(x.at)}  ${x.label}`);
+    for (const x of puestos) L.push(`  ${hora(x.at)}  ${x.label}${x.quien ? '  — ' + x.quien : ''}`);
     for (const x of dichos) L.push(`  ${hora(x.at)}  ${x.label}  (se mencionó, no se puso)`);
     L.push('');
   }
@@ -34,7 +34,9 @@ export function textoRegistro(r, { sala = '', practica = false } = {}) {
     L.push('');
   }
   L.push('== EN ORDEN: LO QUE SE PUSO EN PANTALLA ==');
-  for (const x of r.puestos) L.push(`  ${hora(x.at)}  [${NOMBRE[x.kind] || x.kind}] ${x.label}${x.punto ? '  (punto ' + x.punto + ')' : ''}`);
+  for (const x of r.puestos) L.push(`  ${hora(x.at)}  [${NOMBRE[x.kind] || x.kind}] ${x.label}${x.punto ? '  (punto ' + x.punto + ')' : ''}${x.quien ? '  — lo puso ' + x.quien : ''}`);
+  const quienes = [...new Set(r.puestos.map(x => x.quien).filter(Boolean))];
+  if (quienes.length) L.push('  En la cabina: ' + quienes.join(', '));
   if (!r.puestos.length) L.push('  (nada)');
   L.push('');
   L.push('== LO QUE ESCUCHÓ EL MICRÓFONO ==');

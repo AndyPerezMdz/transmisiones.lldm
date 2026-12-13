@@ -59,6 +59,9 @@
   @media (max-width: 560px) { .foto-opciones { grid-template-columns: 1fr; } .foto-minis a { width: 64px; height: 84px; } .foto-hojas { grid-template-columns: repeat(3, 1fr); } }
   @media (max-width: 960px) { .opciones-inicio { grid-template-columns: 1fr; } }
   @media (max-width: 860px) { .cantos { grid-template-columns: minmax(0, 1fr); } .cantos > * { min-width: 0; } .campos { grid-template-columns: 1fr 1fr; } .campos label:last-child { grid-column: span 2; } }
+  /* Sin el papel Cantos: se ven y se leen, pero no se cambian */
+  body.cantos-solo-ver :is(.importar, #btnFoto, #btnNew, #btnDelete, #editor .fila .btn-primario, .formato, [data-base]) { display: none !important; }
+  body.cantos-solo-ver #editor :is(input, select, textarea) { pointer-events: none; background: transparent; }
 </style>
 </head>
 <body>

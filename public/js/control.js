@@ -1,11 +1,12 @@
 // Cabina: escucha al expositor, sugiere lo que dijo y controla TVs y OBS.
-import { demo, requireSession, loadSongs, loadBible, roomId, qs, supa } from './db.js';
+import { demo, requireSession, loadSongs, loadBible, roomId, qs, supa, miEquipo, puede } from './db.js';
 import { hoy, nuevoRegistro, textoRegistro, descargarTexto, juntar, subirRegistro } from './registro.js';
 import { vigilar } from './presencia.js';
 import { createCatalog } from './catalog.js';
-import { createPublisher, loadRoom } from './live.js';
+import { createPublisher, loadRoom, subscribe } from './live.js';
 import { createTurno } from './turno.js';
 import { $, toast, mountNav, absolute, withDemo, modal, marcarDesliz, esCelular } from './ui.js';
+import { miPerfil } from './perfil-datos.js';
 import { icon } from './icons.js';
 import { openMeter, METER_TXT } from './voz.js';
 import { PIEZAS_OBS } from './render.js';
@@ -47,7 +48,15 @@ const publisher = createPublisher(room, {
   }
 });
 
+// Solo ver (sin el papel Cabina): la cabina muestra lo que está al aire, pero no cambia nada.
+let soloVer = false, remoto = null, avisoSoloVer = 0;
+let yoNombre = ''; // quien tiene la sesión abierta (para el registro del culto)
 function commit() {
+  if (soloVer) {
+    if (remoto) aplicarRemoto(remoto, false);
+    if (Date.now() - avisoSoloVer > 4000) { avisoSoloVer = Date.now(); toast('Estás en Solo ver: tu papel no te deja poner cosas al aire.', 'info'); }
+    return render();
+  }
   state.rev = Math.max(state.rev + 1, Date.now());
   publisher.publish(state);
   render();
@@ -638,7 +647,8 @@ function registrar(tipo, dato) {
   if (registro.fecha !== hoy()) registro = nuevoRegistro();
   const lista = registro[tipo];
   if (tipo !== 'oido' && lista.length && lista[lista.length - 1].label === dato.label && Date.now() - lista[lista.length - 1].at < 60000) return;
-  lista.push(tipo === 'oido' ? { at: Date.now(), text: dato } : { at: Date.now(), ...dato });
+  // Lo que se pone en pantalla lleva quién lo puso (útil cuando hay dos cabinas abiertas o cambio de turno).
+  lista.push(tipo === 'oido' ? { at: Date.now(), text: dato } : { at: Date.now(), ...(tipo === 'puestos' && yoNombre ? { quien: yoNombre } : {}), ...dato });
   clearTimeout(regTimer);
   regTimer = setTimeout(() => { try { localStorage.setItem(REG_KEY, JSON.stringify(registro)); } catch {} pintaRegistro(); }, 800);
   programarSubida();
@@ -655,7 +665,7 @@ function programarSubida(ya = false) {
 }
 addEventListener('pagehide', () => { if (nubeTimer) programarSubida(true); });
 async function conectarRegistroNube(teamId) {
-  if (demo || practica || !teamId) return;
+  if (demo || practica || !teamId || soloVer) return;
   const sb = await supa();
   const { data } = await sb.from('registros').select('datos').eq('room_id', room).eq('fecha', hoy()).maybeSingle();
   if (data?.datos) { registro = juntar(registro, data.datos); pintaRegistro(); }
@@ -711,6 +721,23 @@ function setTab(t) {
 }
 for (const b of document.querySelectorAll('.tab')) b.onclick = () => setTab(b.dataset.tab);
 $('temaCual').onclick = () => { setTab('tema'); $(state.theme ? (state.tema.puntos.length ? 'puntosLista' : 'subtema') : 'theme').scrollIntoView({ block: 'nearest' }); if (!state.theme) $('theme').focus(); };
+
+// ---------- Solo ver ----------
+function aplicarRemoto(s, pintar = true) {
+  if (!s?.rev) return;
+  state = { ...state, ...structuredClone(s), settings: { ...DEFAULT_SETTINGS, ...s.settings } };
+  state.tema = { subtema: '', puntos: [], punto: -1, ...(s.tema || {}) };
+  state.letreros ??= {}; state.speakers ??= []; state.cargos ??= []; state.avisos ??= []; state.cola ??= []; state.history ??= [];
+  if (pintar) render();
+}
+function activarSoloVer(inicial) {
+  soloVer = true;
+  document.body.classList.add('solo-ver');
+  $('soloVerBar').hidden = false;
+  remoto = inicial?.rev ? inicial : null;
+  // Lo que pone quien sí está en la cabina llega aquí en vivo.
+  subscribe(room, s => { remoto = s; aplicarRemoto(s); });
+}
 
 // ---------- menús ⋯ (lo que se usa de vez en cuando) ----------
 function cerrarMenus(excepto) {
@@ -1247,6 +1274,8 @@ if (practica) { $('practicaBar').hidden = false; document.body.classList.add('pr
   pintaSemaforo();
   // Aviso si alguien más tiene abierta la cabina de esta sala (no bloquea: solo avisa).
   const meta = session.user.user_metadata || {};
+  yoNombre = demo ? '' : (meta.name || session.user.email || '');
+  miPerfil().then(p => { if (p?.nombre) yoNombre = p.nombre; }).catch(() => {});
   createTurno((practica ? 'cabina-practica-' : 'cabina-') + room, { id: session.user.id, name: demo ? 'Otra pestaña' : (meta.name || session.user.email || 'Alguien') }, st => {
     const names = [...new Set(st.others.map(o => o.name))];
     $('otrosBar').hidden = !names.length;
@@ -1256,7 +1285,7 @@ if (practica) { $('practicaBar').hidden = false; document.body.classList.add('pr
   setVista(vistaGuardada());
   if (demo) toast('Modo de prueba: no se guarda nada y solo funciona en esta computadora.', 'info');
   try {
-    const saved = demo ? null : await loadRoom(room);
+    const saved = demo ? { team_id: 'demo' } : await loadRoom(room);
     if (!demo && !saved) { toast('Esa sala no existe. Elige una desde el inicio.'); setTimeout(() => location.href = '/', 2500); return; }
     if (saved?.state?.rev && !practica) {
       state = { ...state, ...saved.state, settings: { ...DEFAULT_SETTINGS, ...saved.state.settings } };
@@ -1273,6 +1302,10 @@ if (practica) { $('practicaBar').hidden = false; document.body.classList.add('pr
       state.speakers ??= [];
       state.cargos ??= [];
       state.avisos ??= [];
+    }
+    if (!practica && (saved?.team_id || demo)) {
+      const eq = await miEquipo(saved.team_id).catch(() => null);
+      if (eq && !puede(eq, 'cabina')) activarSoloVer(saved.state);
     }
     document.title = (saved?.name ? saved.name + ' · ' : '') + 'Cabina en Vivo';
     if ($('navSala')) $('navSala').textContent = saved?.name || 'Sala de prueba';

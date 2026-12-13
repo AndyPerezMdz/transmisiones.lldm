@@ -1,5 +1,5 @@
 // Personas del equipo: invitar, cambiar permisos, quitar o salirse.
-import { demo, supa, requireSession, currentTeam, loadSongs } from './db.js';
+import { demo, supa, requireSession, currentTeam, loadSongs, PAPELES, PAPELES_AYUDA, papelesTexto } from './db.js';
 import { loadRoom, saveDesign } from './live.js';
 import { normalizeSong } from './song-text.js';
 import { $, el, toast, mountNav, modal, PALETTES, applyTheme, themeColors } from './ui.js';
@@ -8,13 +8,33 @@ import { urlFoto } from './perfil-datos.js';
 let sb = null, team = null, me = null;
 const isAdmin = () => team?.role === 'admin';
 const ROLE = { admin: 'Administrador', miembro: 'Miembro' };
+let conPapeles = true; // false si todavía no se corre el SQL de papeles
 
-function person({ name, email, role, you, actions, user_id }) {
+// Editor de papeles: Administrador, o Miembro con sus papeles (sin ninguno = Solo ver).
+function editorPapeles({ role, permisos }, alCambiar) {
+  const sel = el('select', { class: 'campo', title: 'Tipo', 'aria-label': 'Tipo' },
+    el('option', { value: 'miembro', text: 'Miembro', selected: role !== 'admin' }), el('option', { value: 'admin', text: 'Administrador', selected: role === 'admin' }));
+  const actuales = new Set(permisos ?? Object.keys(PAPELES));
+  const checks = Object.entries(PAPELES).map(([k, n]) => {
+    const c = el('input', { type: 'checkbox', value: k }); c.checked = actuales.has(k);
+    return el('label', { class: 'papel', title: PAPELES_AYUDA[k] }, c, n);
+  });
+  const caja = el('span', { class: 'papeles' }, ...checks);
+  const leer = () => ({ role: sel.value, permisos: checks.map(l => l.firstChild).filter(c => c.checked).map(c => c.value) });
+  const pinta = () => { caja.hidden = sel.value === 'admin' || !conPapeles; caja.classList.toggle('solo-ver', !leer().permisos.length); };
+  sel.onchange = () => { pinta(); alCambiar?.(leer()); };
+  for (const l of checks) l.firstChild.onchange = () => { pinta(); alCambiar?.(leer()); };
+  pinta();
+  return { nodo: el('span', { class: 'editor-papeles' }, sel, caja), leer };
+}
+
+
+function person({ name, email, role, you, actions, user_id, permisos }) {
   const label = name || email || 'Sin nombre';
   return el('li', { class: 'persona', 'data-uid': user_id },
     el('span', { class: 'inicial', text: label.trim().charAt(0).toUpperCase() || '?' }),
     el('div', {}, el('b', { text: label + (you ? ' (tú)' : '') }), el('span', { class: 'chico', text: name ? email || '' : '' })),
-    el('div', { class: 'acc' }, actions || el('span', { class: 'rol ' + role, text: ROLE[role] || role })));
+    el('div', { class: 'acc' }, actions || el('span', { class: 'rol ' + role, text: papelesTexto(role, permisos) })));
 }
 
 // Fotos de perfil (si ya se corrió el SQL de perfiles): reemplazan la inicial.
@@ -31,7 +51,7 @@ async function fotosDelEquipo(ids) {
 async function load() {
   if (demo) {
     $('teamName').textContent = 'Equipo de prueba';
-    $('members').replaceChildren(person({ name: 'Tú', email: 'demo', role: 'admin', you: true }), person({ name: 'Hno. de ejemplo', email: 'ejemplo@correo.com', role: 'miembro' }));
+    $('members').replaceChildren(person({ name: 'Tú', email: 'demo', role: 'admin', you: true }), person({ name: 'Hno. de ejemplo', email: 'ejemplo@correo.com', role: 'miembro', actions: el('span', { class: 'acc' }, editorPapeles({ role: 'miembro', permisos: ['cabina'] }, v => toast('Modo de prueba: ' + papelesTexto(v.role, v.permisos) + ' (no se guarda).', 'info')).nodo) }));
     $('count').textContent = '2 personas';
     $('inviteBox').hidden = false;
     setupTheme(await currentTeam());
@@ -43,19 +63,29 @@ async function load() {
   $('teamName').textContent = team.name;
   $('inviteBox').hidden = !isAdmin();
   renderActions();
-  const { data: members, error } = await sb.from('team_members').select('user_id, role, email, name').eq('team_id', team.id).order('added_at');
+  let { data: members, error } = await sb.from('team_members').select('user_id, role, permisos, email, name').eq('team_id', team.id).order('added_at');
+  conPapeles = !(error && /permisos/.test(error.message || ''));
+  if (!conPapeles) ({ data: members, error } = await sb.from('team_members').select('user_id, role, email, name').eq('team_id', team.id).order('added_at'));
   if (error) return toast(error.message);
+  $('papelesAviso').hidden = conPapeles || !isAdmin();
+  $('invPapeles').hidden = !conPapeles;
   const admins = members.filter(m => m.role === 'admin').length;
   $('count').textContent = members.length === 1 ? '1 persona' : members.length + ' personas';
   $('members').replaceChildren(...members.map(m => {
     const you = m.user_id === me.id;
     let actions = null;
     if (isAdmin() && !you) {
-      const sel = el('select', { class: 'campo', title: 'Permisos' }, Object.entries(ROLE).map(([v, n]) => el('option', { value: v, text: n, selected: v === m.role })));
-      sel.onchange = async () => {
-        const { error } = await sb.from('team_members').update({ role: sel.value }).eq('team_id', team.id).eq('user_id', m.user_id);
-        if (error) { toast(error.message); sel.value = m.role; } else toast('Permisos actualizados', 'ok');
-      };
+      let guardarTimer;
+      const ed = editorPapeles(m, v => {
+        clearTimeout(guardarTimer);
+        guardarTimer = setTimeout(async () => {
+          const cambios = conPapeles ? v : { role: v.role };
+          const { error } = await sb.from('team_members').update(cambios).eq('team_id', team.id).eq('user_id', m.user_id);
+          if (error) { toast(error.message); load(); }
+          else toast(`${m.name || m.email}: ${papelesTexto(v.role, conPapeles ? v.permisos : null)}`, 'ok');
+        }, 600);
+      });
+      const sel = ed.nodo;
       const del = el('button', { type: 'button', class: 'btn btn-mini', text: 'Quitar' });
       del.onclick = async () => {
         if (!(await modal({ title: 'Quitar del equipo', text: `${m.name || m.email} ya no podrá ver las salas ni los cantos.`, ok: 'Sí, quitar', danger: true }))) return;
@@ -72,13 +102,13 @@ async function load() {
         if (error) return toast(error.message);
         location.href = '/';
       };
-      actions = el('span', { class: 'acc' }, el('span', { class: 'rol ' + m.role, text: ROLE[m.role] }), leave);
+      actions = el('span', { class: 'acc' }, el('span', { class: 'rol ' + m.role, text: papelesTexto(m.role, m.permisos) }), leave);
     }
     return person({ ...m, you, actions });
   }));
   fotosDelEquipo(members.map(m => m.user_id)).catch(() => {});
   if (isAdmin()) {
-    const { data: invites } = await sb.from('team_invites').select('email, role, created_at').eq('team_id', team.id).order('created_at');
+    const { data: invites } = await sb.from('team_invites').select(conPapeles ? 'email, role, permisos, created_at' : 'email, role, created_at').eq('team_id', team.id).order('created_at');
     $('pendingBox').hidden = !invites?.length;
     $('invites').replaceChildren(...(invites || []).map(i => {
       const cancel = el('button', { type: 'button', class: 'btn btn-mini', text: 'Cancelar' });
@@ -87,7 +117,7 @@ async function load() {
         if (error) return toast(error.message);
         load();
       };
-      return person({ name: i.email, email: 'Esperando a que se registre · ' + ROLE[i.role], role: i.role, actions: cancel });
+      return person({ name: i.email, email: 'Esperando a que se registre · ' + papelesTexto(i.role, i.permisos), role: i.role, actions: cancel });
     }));
   }
 }
@@ -240,15 +270,54 @@ $('backupFile').addEventListener('change', async e => {
   } catch (err) { toast(`Se restauraron ${done} cantos; falló el resto: ${err.message}`); }
 });
 
+$('inviteForm').role.addEventListener('change', e => $('invPapeles').classList.toggle('oculto', e.target.value === 'admin'));
+
+// ---------- Bitácora: quién cambió qué (solo administradores) ----------
+const QUE = { diseno: 'Diseño', sala: 'Salas', equipo: 'Equipo', invitacion: 'Invitaciones', cantos: 'Cantos', apariencia: 'Colores y nombre' };
+let bitPagina = 0;
+const fechaHora = t => new Date(t).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+async function cargarBitacora(reiniciar = true) {
+  if (demo) { // ejemplo de cómo se ve
+    $('bitacoraBox').hidden = false;
+    $('bitLista').replaceChildren(...[
+      [Date.now() - 6e5, 'Tú', 'diseno', 'Guardó cambios en el diseño de “Sala demo”'],
+      [Date.now() - 36e5, 'Tú', 'equipo', 'Cambió los papeles de Hno. de ejemplo: Solo ver → Cabina'],
+      [Date.now() - 864e5, 'Hno. de ejemplo', 'cantos', 'Corrigió el himno 25 “Cristo es mi pastor”']
+    ].map(([t, quien, que, d]) => el('li', {}, el('span', { class: 'bit-cuando', text: fechaHora(t) }), el('span', { class: 'bit-que', text: QUE[que] }),
+      el('span', { class: 'bit-detalle' }, el('b', { text: quien }), ' ' + d.charAt(0).toLowerCase() + d.slice(1)))));
+    return;
+  }
+  if (!isAdmin()) { $('bitacoraBox').hidden = true; return; }
+  if (reiniciar) { bitPagina = 0; $('bitLista').replaceChildren(); }
+  let q = sb.from('bitacora').select('creado, quien, que, detalle').eq('team_id', team.id).order('creado', { ascending: false })
+    .range(bitPagina * 40, bitPagina * 40 + 39);
+  if ($('bitFiltro').value) q = q.eq('que', $('bitFiltro').value);
+  const { data, error } = await q;
+  if (error) { $('bitacoraBox').hidden = true; return; } // falta el SQL de la bitácora
+  $('bitacoraBox').hidden = false;
+  for (const r of data) $('bitLista').append(el('li', {},
+    el('span', { class: 'bit-cuando', text: fechaHora(r.creado) }),
+    el('span', { class: 'bit-que ' + r.que, text: QUE[r.que] || r.que }),
+    el('span', { class: 'bit-detalle' }, el('b', { text: r.quien || 'Alguien' }), ' ' + r.detalle.charAt(0).toLowerCase() + r.detalle.slice(1))));
+  if (!$('bitLista').children.length) $('bitLista').append(el('li', { class: 'vacio chico', text: 'Todavía no hay movimientos.' }));
+  $('bitMas').hidden = data.length < 40;
+  bitPagina++;
+}
+$('bitFiltro').onchange = () => cargarBitacora();
+$('bitMas').onclick = () => cargarBitacora(false);
+
 $('inviteForm').addEventListener('submit', async e => {
   e.preventDefault();
   const f = e.target, email = f.email.value.trim().toLowerCase();
   if (demo) { f.reset(); return toast('Modo de prueba: no se envía ninguna invitación.', 'info'); }
   const { data: exists } = await sb.from('team_members').select('user_id').eq('team_id', team.id).eq('email', email);
   if (exists?.length) return toast('Esa persona ya está en el equipo.', 'info');
-  const { error } = await sb.from('team_invites').insert({ team_id: team.id, email, role: f.role.value });
+  const permisos = [...f.querySelectorAll('#invPapeles input:checked')].map(c => c.value);
+  const fila = { team_id: team.id, email, role: f.role.value };
+  if (conPapeles && f.role.value !== 'admin') fila.permisos = permisos;
+  const { error } = await sb.from('team_invites').insert(fila);
   if (error) return toast(error.code === '23505' ? 'Ya habías invitado a ese correo; sigue pendiente.' : error.message, error.code === '23505' ? 'info' : 'error');
-  f.reset();
+  f.reset(); $('invPapeles').classList.remove('oculto');
   toast(`Listo. Dile a ${email} que se registre con ese correo.`, 'ok');
   load();
 });
@@ -260,5 +329,6 @@ $('inviteForm').addEventListener('submit', async e => {
   sb = await supa();
   $('siteUrl').textContent = location.host;
   try { await load(); } catch (err) { toast(err.message); }
+  cargarBitacora().catch(() => {});
   cargarAutoRespaldos().catch(() => {});
 })();

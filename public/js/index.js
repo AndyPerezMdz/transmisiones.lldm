@@ -63,7 +63,7 @@ function roomCard(room, sb, registros) {
   return el('section', { class: 'tarjeta sala' },
     el('header', { class: 'sala-cab' },
       el('div', {}, el('h3', { text: 'Sala' }), el('h2', { text: room.name })),
-      demo ? null : el('div', { class: 'sala-menu' }, rename, team?.role === 'admin' ? borrarSala(room, sb) : null)),
+      demo ? null : el('div', { class: 'sala-menu' }, team?.role === 'admin' ? rename : null, team?.role === 'admin' ? borrarSala(room, sb) : null)),
     // Lo que se usa cada culto
     el('div', { class: 'sala-acciones' },
       el('a', { class: 'btn btn-primario btn-grande', href: withDemo('/control', { sala: room.id }), 'data-icon': 'mic' , text: 'Abrir la cabina' }),

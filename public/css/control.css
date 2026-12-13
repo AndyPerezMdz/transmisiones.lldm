@@ -517,3 +517,10 @@ body.con-barra-cabina .barra-movil .btn { font-size: 16px; }
 body.con-barra-cabina dialog .etiqueta { font: 600 13px/1.5 var(--sans); letter-spacing: 0; text-transform: none; color: var(--titulo); }
 body.con-barra-cabina dialog .ayuda { font-style: normal; }
 body.con-barra-cabina .vg-titulo { font-family: var(--serif-aire); }
+
+/* Solo ver (sin el papel Cabina): se ve todo, pero nada saca ni quita cosas del aire */
+body.solo-ver :is(.controles, .tema-fila, .letrero > .btn, .partes, #suggestions .acc, #btnMic, #propPuntos .fila, #preguntaPunto,
+  .tab-panel form, #results, .plegable ol, #colaVaciar, #clearHistory, #temaPanel, .barra-movil, #btnSettings) { pointer-events: none; opacity: .45; }
+body.solo-ver .chip-aire .quitar { display: none; }
+.solo-ver-bar { border-color: color-mix(in srgb, #5b8def 35%, transparent); background: color-mix(in srgb, #5b8def 10%, var(--superficie)); }
+.solo-ver-bar .ico { color: #8fb0f5; }

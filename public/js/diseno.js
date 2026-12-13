@@ -1,6 +1,6 @@
 // Editor de diseño: letrero (cantos, citas, tema), nombre del expositor, logos fijos y letra completa
 // (que también es el fondo de los mensajes en pantalla completa).
-import { demo, supa, requireSession, roomId, qs } from './db.js';
+import { demo, supa, requireSession, roomId, qs, miEquipo, puede } from './db.js';
 import { armarMensaje } from './mensaje.js';
 import { obsViewUrl } from './obs-vista.js';
 import { loadRoom, saveDesign, subscribe } from './live.js';
@@ -686,9 +686,11 @@ function startTurno(me) {
   mountNav('diseno');
   sb = await supa();
   userId = session.user.id;
+  let sinPapel = false;
   try {
     const saved = await loadRoom(room);
     if (!saved) { toast('Esa sala no existe. Elige una desde Salas.'); return; }
+    { const eq = await miEquipo(saved.team_id).catch(() => null); sinPapel = !!eq && !puede(eq, 'diseno'); }
     if ($('navSala')) $('navSala').textContent = saved.name || '';
     design = mergeDesign(saved.design);
     savedJson = JSON.stringify(design);
@@ -698,6 +700,14 @@ function startTurno(me) {
   bindLetrero(); bindScreenControls(); renderLayerRows();
   fitTx(); fitScreen();
   changed();
+  // Sin el papel Diseño: se ve el diseño (y los cambios que guarden otros), pero no se mueve nada.
+  if (sinPapel) {
+    setReadOnly(true, {});
+    $('turnoTxt').textContent = 'Solo puedes ver el diseño: tu papel no te deja cambiarlo. Si lo necesitas, pídele a un administrador el papel Diseño (en Equipo).';
+    $('turnoTomar').hidden = true;
+    subscribe(room, () => {}, d => { design = mergeDesign(d); savedJson = JSON.stringify(design); bindLetrero(); bindScreenControls(); renderLayerRows(); changed(); });
+    return;
+  }
   const meta = session.user.user_metadata || {};
   startTurno({ id: session.user.id, name: demo ? 'Otra pestaña' : (meta.name || session.user.email || 'Alguien') });
 })();

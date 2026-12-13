@@ -10,7 +10,7 @@ import { icon } from './icons.js';
 import { openMeter, METER_TXT } from './voz.js';
 import { PIEZAS_OBS } from './render.js';
 import { armarMensaje, MAX_TEXTO } from './mensaje.js';
-import { detectarPuntos, juntarPropuesta, propuestaVacia, puntosDePropuesta, leerListaPuntos } from './puntos.js';
+import { detectarPuntos, juntarPropuesta, propuestaVacia, puntosDePropuesta } from './puntos.js';
 import { obsPushUrl, obsViewUrl } from './obs-vista.js';
 import { createOidoLink } from './oido-link.js';
 
@@ -180,8 +180,7 @@ function render() {
     del.onclick = () => { hideLetrero(t); commit(); };
     chip.append(del); act.append(chip);
   }
-  if (document.activeElement !== $('theme')) $('theme').value = state.theme || '';
-  pintaTemaCampos();
+  pintaTema();
 
   renderCola();
   try { pintaGrande(); } catch {}
@@ -259,7 +258,8 @@ function addSuggestion(item) {
   suggestions.unshift({ id: now + Math.random(), item, at: now });
   suggestions = suggestions.slice(0, 8);
   renderSuggestions();
-  if (item.kind === 'theme' && !$('theme').value.trim() && document.activeElement !== $('theme')) $('theme').value = item.text;
+  // Si dicen el tema y todavía no hay, se escribe solo (no sale a la pantalla hasta que lo pidas).
+  if (item.kind === 'theme' && !state.theme && document.activeElement !== $('theme')) { state.theme = item.text.slice(0, 200); commit(); }
   return true;
 }
 function dropWhere(fn) {
@@ -721,8 +721,8 @@ function mostrarTema() {
 // Cambió el subtema o el punto: se actualiza lo que esté al aire (o sale el tema con su punto).
 // Solo actualiza lo que YA está al aire: marcar un punto nunca saca nada nuevo a la pantalla.
 function refrescarLetreroTema() {
-  if (ltOn('tema')) mostrarTema();
-  else if (ltOn('subtema')) showSubtema();
+  if (ltOn('tema')) { if (state.theme) showLetrero('tema', 'Tema', state.theme); else hideLetrero('tema'); }
+  if (ltOn('subtema')) showSubtema();
 }
 function setPunto(i, { label } = {}) {
   state.tema.punto = i;
@@ -730,56 +730,94 @@ function setPunto(i, { label } = {}) {
   refrescarLetreroTema();
   commit();
 }
-function pintaTemaCampos(forzar = false) {
+// Qué del tema está al aire, según los letreros: nada | tema | tema-punto | punto.
+function modoTema() {
+  if (ltOn('tema')) return ltOn('subtema') ? 'tema-punto' : 'tema';
+  return ltOn('subtema') ? 'punto' : 'nada';
+}
+// La fila "En pantalla" es lo ÚNICO del tema que saca algo a la transmisión (una opción a la vez).
+function setModoTema(modo) {
+  if (modo === 'nada') { hideLetrero('tema'); hideLetrero('subtema'); return commit(); }
+  if (modo !== 'punto' && !state.theme) return toast('Primero escribe el tema.', 'info');
+  if (modo !== 'tema' && !textoSubtema()) return toast('Primero escribe el subtema o marca el punto en el que van.', 'info');
+  if (modo === 'punto') hideLetrero('tema'); else showLetrero('tema', 'Tema', state.theme);
+  if (modo === 'tema') hideLetrero('subtema'); else showSubtema();
+  commit();
+}
+for (const b of $('temaModo').children) b.onclick = () => setModoTema(b.dataset.modo);
+
+function pintaTema(forzar = false) {
   const t = state.tema;
+  if (forzar || document.activeElement !== $('theme')) $('theme').value = state.theme || '';
   if (forzar || document.activeElement !== $('subtema')) $('subtema').value = t.subtema || '';
-  if (forzar || document.activeElement !== $('puntosTexto')) $('puntosTexto').value = (t.puntos || []).map((p, i) => `${i + 1}. ${p}`).join('\n');
-  $('temaMasN').textContent = t.puntos.length ? `(${t.puntos.length} puntos)` : t.subtema ? '(subtema)' : '';
-  const chips = $('puntosChips'); chips.replaceChildren();
-  $('temaPuntos').hidden = !t.puntos.length && !t.subtema;
-  chips.hidden = !t.puntos.length;
-  const temaAire = ltOn('tema'), soloAire = ltOn('subtema') && !temaAire;
-  $('btnTemaPunto').disabled = !state.theme;
-  $('btnTemaPunto').classList.toggle('activo', temaAire);
-  $('btnTemaPunto').lastChild.textContent = temaAire ? 'Quitar tema y punto' : 'Tema y punto';
-  $('btnSoloPunto').disabled = !textoSubtema() && !soloAire;
-  $('btnSoloPunto').classList.toggle('activo', soloAire);
-  $('btnSoloPunto').lastChild.textContent = soloAire ? 'Quitar el punto' : 'Solo el punto';
-  const x = textoSubtema();
-  $('temaAire').textContent = temaAire ? 'Al aire: el tema' + (ltOn('subtema') && x ? ' y, debajo, ' + x.join(' · ') : '') + '.'
-    : soloAire ? 'Al aire: solo ' + (x ? x.join(' · ') : 'el punto') + '.' : 'Nada del tema está al aire.';
-  $('temaAire').classList.toggle('vivo', temaAire || soloAire);
-  t.puntos.forEach((p, i) => {
-    const b = el('button', 'chip' + (i === t.punto ? ' activo' : ''), `${i + 1}${p ? '. ' + p : ''}`); b.type = 'button';
-    b.title = i === t.punto ? 'Es el punto actual (toca para desmarcarlo)' : 'Marcar como el punto actual (no saca nada a la pantalla)';
-    b.onclick = () => setPunto(i === t.punto ? -1 : i);
-    chips.append(b);
-  });
+  // La lista no se redibuja mientras escribes en un punto (no pierdes el cursor); solo se mueve la marca.
+  const lista = $('puntosLista');
+  if (forzar || !lista.contains(document.activeElement) || lista.children.length !== t.puntos.length) lista.replaceChildren(...t.puntos.map(filaPunto));
+  [...lista.children].forEach((li, i) => { li.classList.toggle('actual', i === t.punto); li.querySelector('.punto-sel').setAttribute('aria-pressed', String(i === t.punto)); });
+  // En pantalla
+  const modo = modoTema(), x = textoSubtema();
+  for (const b of $('temaModo').children) {
+    const m = b.dataset.modo;
+    b.classList.toggle('activo', m === modo); b.setAttribute('aria-checked', String(m === modo));
+    b.disabled = m !== 'nada' && m !== modo && ((m !== 'punto' && !state.theme) || (m !== 'tema' && !x));
+  }
+  const txt = { nada: 'Nada del tema está en la transmisión.', tema: 'Al aire: el tema.',
+    'tema-punto': 'Al aire: el tema y, debajo, ' + (x ? x.join(' · ') : 'el punto') + '.', punto: 'Al aire: solo ' + (x ? x.join(' · ') : 'el punto') + '.' };
+  $('temaAire').textContent = txt[modo];
+  $('temaAire').classList.toggle('vivo', modo !== 'nada');
 }
+function filaPunto(texto, i) {
+  const li = el('li');
+  const sel = el('button', 'punto-sel', String(i + 1)); sel.type = 'button';
+  sel.title = 'Marcar como el punto en el que van (no saca nada a la pantalla)';
+  sel.onclick = () => setPunto(state.tema.punto === i ? -1 : i);
+  const inp = el('input', 'campo'); inp.value = texto; inp.maxLength = 120; inp.placeholder = 'Punto ' + (i + 1); inp.setAttribute('aria-label', 'Punto ' + (i + 1));
+  inp.oninput = () => { state.tema.puntos[i] = inp.value.trim(); pintaTema(); guardarTema(); };
+  inp.onkeydown = e => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const sig = $('puntosLista').children[i + 1]?.querySelector('input');
+    if (sig) sig.focus(); else agregarPunto();
+  };
+  const va = el('span', 'punto-va', 'van aquí');
+  const del = el('button', 'quitar'); del.type = 'button'; del.title = 'Borrar este punto'; del.append(icon('cerrar', { size: 14 }));
+  del.onclick = () => {
+    const t = state.tema;
+    t.puntos.splice(i, 1);
+    if (t.punto === i) t.punto = -1; else if (t.punto > i) t.punto--;
+    guardarTema(true);
+  };
+  li.append(sel, inp, va, del);
+  return li;
+}
+function agregarPunto() {
+  if (state.tema.puntos.length >= 12) return toast('Caben hasta 12 puntos.', 'info');
+  state.tema.puntos.push('');
+  pintaTema(true);
+  $('puntosLista').lastElementChild?.querySelector('input').focus();
+  guardarTema();
+}
+// Guarda lo escrito (sin sacar nada nuevo: solo actualiza lo que ya esté al aire).
 let temaTimer;
-function leerTemaCampos() {
+function guardarTema(redibujar = false) {
+  if (redibujar) pintaTema(true);
   clearTimeout(temaTimer);
-  temaTimer = setTimeout(() => {
-    const puntos = leerListaPuntos($('puntosTexto').value);
-    state.tema = { ...state.tema, subtema: $('subtema').value.trim().slice(0, 160), puntos, punto: state.tema.punto < puntos.length ? state.tema.punto : -1 };
-    if (ltOn('tema') || ltOn('subtema')) refrescarLetreroTema();
-    commit();
-  }, 500);
+  temaTimer = setTimeout(() => { refrescarLetreroTema(); commit(); }, redibujar ? 0 : 450);
 }
-$('subtema').addEventListener('input', leerTemaCampos);
-// Botones explícitos: lo único que saca el tema/punto a la pantalla (además de Poner).
-// Si ya está al aire, el mismo botón lo quita.
-$('btnTemaPunto').onclick = () => {
-  if (ltOn('tema')) { hideLetrero('tema'); hideLetrero('subtema'); return commit(); }
-  if (!state.theme) return toast('Primero escribe el tema.', 'info');
-  mostrarTema(); commit();
+$('theme').addEventListener('input', () => { state.theme = $('theme').value.trim().slice(0, 200); pintaTema(); guardarTema(); });
+$('theme').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); $('theme').blur(); } });
+$('subtema').addEventListener('input', () => { state.tema.subtema = $('subtema').value.trim().slice(0, 160); pintaTema(); guardarTema(); });
+$('subtema').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); $('subtema').blur(); } });
+$('puntoAgregar').onclick = agregarPunto;
+// Corregir el tema ya no borra los puntos: para empezar otro tema está este botón.
+$('temaLimpiar').onclick = async () => {
+  if ((state.theme || state.tema.subtema || state.tema.puntos.length) &&
+    !(await modal({ title: 'Tema nuevo', text: 'Se borran el tema, el subtema y los puntos, y se quitan sus letreros de la transmisión.', ok: 'Borrar y empezar', danger: true }))) return;
+  state.theme = ''; state.tema = { subtema: '', puntos: [], punto: -1 };
+  hideLetrero('tema'); hideLetrero('subtema');
+  pintaTema(true); commit();
+  $('theme').focus();
 };
-$('btnSoloPunto').onclick = () => {
-  if (ltOn('subtema') && !ltOn('tema')) { hideLetrero('subtema'); return commit(); }
-  if (!showSubtema()) return toast('Primero escribe el subtema o marca un punto.', 'info');
-  hideLetrero('tema'); commit();
-};
-$('puntosTexto').addEventListener('input', leerTemaCampos);
 
 // Pregunta discreta: no tapa nada, se va sola y propone el punto en el que iban.
 let preguntaTimer;
@@ -853,22 +891,11 @@ $('propUsar').onclick = () => {
     subtema: propuesta.subtema || state.tema.subtema,
     puntos: lista.length ? lista.map((p, i) => p || antes[i] || '') : antes };
   if (state.tema.punto >= state.tema.puntos.length) state.tema.punto = -1;
-  propuesta = null; pintaPropuesta(); pintaTemaCampos(true);
+  propuesta = null; pintaPropuesta(); pintaTema(true);
   if (ltOn('tema') || ltOn('subtema')) refrescarLetreroTema();
   commit(); toast('Listo: subtema y puntos del tema actualizados.', 'ok');
 };
 $('propDescartar').onclick = () => { propuesta = null; pintaPropuesta(); };
-
-// ---------- tema ----------
-const themeInput = $('theme');
-const airTheme = () => {
-  const text = themeInput.value.trim(); if (!text) return;
-  // Otro tema: los puntos y el subtema del anterior ya no aplican.
-  if (state.theme && state.theme !== text) { state.tema = { subtema: '', puntos: [], punto: -1 }; hideLetrero('subtema'); pintaTemaCampos(true); }
-  actions.air({ kind: 'theme', text }); themeInput.blur();
-};
-$('btnTheme').onclick = airTheme;
-themeInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); airTheme(); } if (e.key === 'Escape') themeInput.blur(); });
 
 // ---------- botones y teclado ----------
 $('btnPrev').onclick = actions.prev;

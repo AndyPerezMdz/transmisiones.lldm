@@ -76,7 +76,7 @@ test('varios letreros al aire a la vez (tema y letrero libre)', async () => {
   const cab = await abrir(sala());
   await cab.waitForFunction(() => window.simularVoz);
   await buscarYPoner(cab, 'h1');
-  await cab.fill('#theme', 'La fe que vence'); await cab.press('#theme', 'Enter');
+  await cab.fill('#theme', 'La fe que vence'); await cab.click('#temaModo [data-modo="tema"]');
   await cab.click('.tab[data-tab="aviso"]'); await cab.fill('#avText', 'Santa Cena'); await cab.click('#btnAviso');
   await ov.waitForFunction(() => document.querySelectorAll('.lt.on .lt-card').length >= 3);
   const todo = (await letrerosEnObs(ov)).join(' | ');
@@ -162,7 +162,7 @@ test('los letreros que se enciman se acomodan en escalera', async () => {
   const cab = await abrir(sala());
   await cab.waitForFunction(() => window.simularVoz);
   await buscarYPoner(cab, 'jn 3 16');
-  await cab.fill('#theme', 'La fe que vence'); await cab.press('#theme', 'Enter');
+  await cab.fill('#theme', 'La fe que vence'); await cab.click('#temaModo [data-modo="tema"]');
   await cab.click('.tab[data-tab="aviso"]'); await cab.fill('#avText', 'Santa Cena'); await cab.click('#btnAviso');
   await ov.waitForFunction(() => document.querySelectorAll('.lt.on .lt-card').length >= 3);
   await ov.waitForTimeout(1600);
@@ -282,30 +282,37 @@ test('puntos del tema: la voz los propone, la cita pregunta de qué punto es y s
   const ov = await abrir('/overlay?sala=demo&demo');
   const cab = await abrir(sala());
   await cab.waitForFunction(() => window.simularVoz);
-  await cab.fill('#theme', 'La familia cristiana'); await cab.press('#theme', 'Enter');
+  await cab.fill('#theme', 'La familia cristiana');
   await cab.evaluate(() => window.simularVoz('En este tema hablaremos de tres puntos: primero, la fe; segundo, la oración; tercero, el amor.'));
   await cab.waitForSelector('#propPuntos:not([hidden])');
   assert.equal(await cab.locator('#propLista li').count(), 3);
   await cab.click('#propUsar');
-  assert.equal(await cab.locator('#puntosChips .chip').count(), 3);
-  // Al poner una cita, pregunta (sin estorbar) de qué punto es
+  assert.deepEqual(await cab.locator('#puntosLista input').evaluateAll(is => is.map(i => i.value)), ['La fe', 'La oración', 'El amor']);
+  // Al poner una cita, pregunta (sin estorbar) de qué punto es; responder solo marca el punto
   await buscarYPoner(cab, 'juan 3 16');
   await cab.waitForSelector('#preguntaPunto:not([hidden])');
   await cab.click('#preguntaOps .chip:has-text("2")');
-  // El subtema/punto sale en su propio letrero, debajo del tema
-  await ov.waitForFunction(() => [...document.querySelectorAll('.lt.on .lt-title')].some(b => b.textContent === 'La oración'));
+  assert.ok(await cab.locator('#puntosLista li:nth-child(2)').evaluate(li => li.classList.contains('actual')));
+  // "En pantalla: Tema y punto" → el tema y, debajo, su punto
+  await cab.click('#temaModo [data-modo="tema-punto"]');
+  await ov.waitForFunction(() => { const t = [...document.querySelectorAll('.lt.on .lt-title')].map(b => b.textContent);
+    return t.includes('La oración') && t.includes('La familia cristiana'); });
   // "Solo el punto": se va el tema y queda el punto
-  await cab.click('#btnSoloPunto');
+  await cab.click('#temaModo [data-modo="punto"]');
   await ov.waitForFunction(() => { const t = [...document.querySelectorAll('.lt.on .lt-title')].map(b => b.textContent);
     return t.includes('La oración') && !t.includes('La familia cristiana'); });
-  // Quitar el punto, y con nada del tema al aire, tocar otro punto NO saca nada a la pantalla
-  await cab.click('#btnSoloPunto');
+  // "Nada", y con nada del tema al aire, marcar otro punto NO saca nada a la pantalla
+  await cab.click('#temaModo [data-modo="nada"]');
   await ov.waitForFunction(() => ![...document.querySelectorAll('.lt.on .lt-title')].some(b => b.textContent === 'La oración'));
-  await cab.click('#puntosChips .chip:has-text("1.")');
+  await cab.click('#puntosLista li:nth-child(1) .punto-sel');
   await ov.waitForTimeout(1200);
   const alAire = await ov.$$eval('.lt.on .lt-title', bs => bs.map(b => b.textContent));
   assert.ok(!alAire.includes('La fe') && !alAire.includes('La familia cristiana'), 'marcar un punto sacó algo: ' + alAire);
-  assert.match(await cab.textContent('#temaAire'), /Nada del tema está al aire/);
+  assert.match(await cab.textContent('#temaAire'), /Nada del tema está en la transmisión/);
+  // Corregir el tema NO borra los puntos
+  await cab.fill('#theme', 'La familia cristiana hoy');
+  await cab.waitForTimeout(600);
+  assert.equal(await cab.locator('#puntosLista li').count(), 3);
   // Si después dice "el tercer punto…", pregunta si pasaron a ese punto
   await cab.evaluate(() => window.simularVoz('Pasemos ahora al tercer punto, el amor'));
   await cab.waitForFunction(() => /punto 3/.test(document.querySelector('#preguntaTxt').textContent));
@@ -321,7 +328,7 @@ test('puntos dichos en pedazos: los anota aunque no repita la palabra "punto" y 
   const { ctx, abrir, errores } = await nuevo();
   const cab = await abrir(sala());
   await cab.waitForFunction(() => window.simularVoz);
-  await cab.fill('#theme', 'La familia'); await cab.press('#theme', 'Enter');
+  await cab.fill('#theme', 'La familia');
   const voz = t => cab.evaluate(t => window.simularVoz(t), t);
   await voz('en este tema hablaremos de tres puntos');
   await voz('primero la fe');
@@ -331,7 +338,7 @@ test('puntos dichos en pedazos: los anota aunque no repita la palabra "punto" y 
   await cab.click('#propUsar');
   // El tercero llega después: se escribe solo en el hueco
   await voz('y número tres el amor porque Dios es amor');
-  await cab.waitForFunction(() => [...document.querySelectorAll('#puntosChips .chip')].some(c => c.textContent === '3. El amor'));
+  await cab.waitForFunction(() => document.querySelector('#puntosLista li:nth-child(3) input')?.value === 'El amor');
   // Ya escritos: mencionar uno pregunta si pasaron a ese punto
   await voz('pasemos al segundo punto');
   await cab.waitForFunction(() => /punto 2/.test(document.querySelector('#preguntaTxt').textContent));

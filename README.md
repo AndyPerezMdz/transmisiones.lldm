@@ -64,14 +64,14 @@ El plan gratis pausa el proyecto tras una semana sin actividad. El archivo `.git
 
 Cada tipo de letrero (cita, himno, coro, tema, ubicación y letrero libre) es independiente: pueden estar varios al aire a la vez y poner uno no quita los demás (solo himno y coro se reemplazan entre sí). Si quieren manejarlos como fuentes distintas en OBS, en vez del enlace general usen uno por pieza: `/overlay?sala=…&solo=lectura` (también `himno`, `coro`, `tema`, `ubicacion`, `aviso`, `expositor`, `logos`, `mensaje`, o varios separados por comas). Los enlaces vienen en la sala, en *¿Quieres cada letrero por separado?*.
 
-**Subtema y puntos del tema** (en *Buscar*, junto al tema):
+**Acomodo de la cabina** (como OBS): a la izquierda, *Sugerencias* (lo que escucha la voz) y *Tema del culto*; al centro, la vista de la transmisión con sus controles, partes y letreros al aire; a la derecha, *Poner* (buscar, expositor, letrero libre, mensaje) y *Lo último que pusiste*. En tableta y celular va todo en una columna.
 
-- **Captura:** se escriben a mano en *Subtema y puntos*, un punto por renglón. Si el micrófono escucha "el subtema es…", "hablaremos de cinco puntos: primero…, segundo…" o "el tercer punto es…", la cabina los propone en *Escuchar* y tú presionas *Usar*.
-- **Punto actual:** se marca tocando su botón. El subtema y el punto salen en su propio letrero, *Subtema y punto*, desglosado debajo del tema (con su diseño en Diseño): "El hogar como altar / Punto 2: La oración". Funciona con cualquier tipo de diseño.
-- **Qué sale a la pantalla:** tocar un punto solo lo marca. Si el letrero ya está al aire se actualiza, pero no saca nada nuevo. Lo que sí saca algo son *Poner* (el tema), *Tema y punto* y *Solo el punto*; si ya está al aire, el mismo botón lo quita. Abajo se indica qué está al aire. Pieza de OBS: `?solo=subtema`.
-- **Al poner una cita**, si hay puntos, la cabina pregunta de qué punto es con una franja discreta que se va sola en 30 s. La respuesta cambia el letrero y deja la cita anotada en ese punto en el registro del culto, en la sección *Por puntos del tema*.
-- **Cambio de punto:** si el expositor dice "el tercer punto…", la cabina pregunta si ya pasaron a ese punto.
-- **Tema nuevo:** al poner otro tema, se borran el subtema y los puntos del anterior.
+**Tema del culto** (columna izquierda):
+
+- **Tema y subtema:** son campos. Corregirlos no borra nada; para empezar otro tema está el botón *Tema nuevo*.
+- **Puntos:** son una lista que se edita ahí mismo (agregar, escribir, borrar). El círculo con el número marca el punto en el que van ("van aquí"), pero no saca nada a la pantalla. Si el micrófono escucha "el subtema es…" o "hablaremos de N puntos: primero…", la cabina los propone en *Sugerencias* y tú presionas *Usar*. Los huecos se llenan solos.
+- **En pantalla:** una sola fila con *Nada · Tema · Tema y punto · Solo el punto*. Es lo único que saca el tema, el subtema o el punto a la transmisión. El subtema y el punto salen en su propio letrero (*Subtema y punto*, con su diseño en Diseño) debajo del tema. Abajo se indica qué está al aire. Pieza de OBS: `?solo=subtema`.
+- **Al poner una cita**, si hay puntos, la cabina pregunta discretamente de qué punto es. La respuesta solo marca el punto, y el registro del culto agrupa las citas por punto.
 - La detección está en `public/js/puntos.js`, que tiene pruebas.
 
 **Mensaje en pantalla completa** (pestaña *Mensaje* de la cabina): para un saludo o mensaje que llegó por WhatsApp.

@@ -95,9 +95,11 @@ function showSpeaker(name, role) {
 function hideSpeaker() { clearTimeout(speakerTimer); state.speaker = { ...state.speaker, visible: false }; commit(); }
 
 const actions = {
-  air(ref) {
+  air(ref, confirmado = false) {
     const item = catalog?.resolve(ref);
     if (!item) return toast('No se encontró eso en el catálogo.');
+    // El tema nunca sale de un solo clic: se pregunta antes.
+    if (item.kind === 'theme' && !confirmado) { confirmarTema(item.banner.title).then(si => { if (si) actions.air(ref, true); }); return; }
     // El tema no le quita la pantalla a lo que ya está (un canto o una cita): solo sale en su letrero.
     const soloLetrero = item.kind === 'theme' && state.item && state.item.kind !== 'theme';
     if (!soloLetrero) { state.item = item; state.index = 0; state.blank = false; }
@@ -124,7 +126,8 @@ const actions = {
   blank() { state.blank = !state.blank; commit(); },
   // Muestra u oculta el letrero de lo que está en pantalla (o del tema si no hay nada).
   banner() {
-    const type = state.item ? TYPE_OF[state.item.kind] : state.theme ? 'tema' : null;
+    // Sin nada en pantalla, el tema solo se quita desde aquí; ponerlo se hace en la fila Tema (que pregunta).
+    const type = state.item ? TYPE_OF[state.item.kind] : ltOn('tema') ? 'tema' : null;
     if (!type) return toast('No hay nada en pantalla para mostrar en el letrero.', 'info');
     if (ltOn(type)) { hideLetrero(type); if (type === 'tema') hideLetrero('subtema'); }
     else if (state.item) showLetrero(type, state.item.banner.tag, state.item.banner.title);
@@ -143,8 +146,9 @@ const KIND_LONG = { bible: 'Lectura', hymn: 'Himno', coro: 'Coro', theme: 'Tema 
 function render() {
   const item = state.item;
   const est = $('estado');
-  est.className = 'estado' + (item && !state.blank ? ' vivo' : item ? ' pausa' : '');
-  $('estadoTxt').textContent = item && !state.blank ? 'En pantalla' : item ? 'Texto oculto' : 'Nada en pantalla';
+  const soloLetreros = !item && LT_TIPOS.some(ltOn);
+  est.className = 'estado' + ((item && !state.blank) || soloLetreros ? ' vivo' : item ? ' pausa' : '');
+  $('estadoTxt').textContent = item && !state.blank ? 'En pantalla' : item ? 'Texto oculto' : soloLetreros ? 'Letreros al aire' : 'Nada en pantalla';
   if (item) {
     $('onairLabel').textContent = item.label;
     const slide = item.slides[state.index];
@@ -152,8 +156,8 @@ function render() {
     const name = item.kind === 'bible' ? slide?.header : item.kind === 'mensaje' ? '' : slide?.lines?.length ? slide.label : item.slides.length > 1 ? 'Portada' : '';
     $('onairSub').textContent = [part, name].filter(Boolean).join(' · ') + (state.blank ? ' · las TVs muestran solo el fondo' : '');
   } else {
-    $('onairLabel').textContent = state.theme ? 'Solo el tema' : 'Nada al aire';
-    $('onairSub').textContent = state.theme ? state.theme : 'Cuando pongas algo, aparecerá aquí.';
+    $('onairLabel').textContent = ltOn('tema') ? 'Solo el tema' : 'Nada al aire';
+    $('onairSub').textContent = ltOn('tema') ? state.theme : 'Cuando pongas algo, aparecerá aquí.';
   }
   $('btnPrev').disabled = !item || state.index === 0;
   $('mPrev').disabled = !item || state.index === 0;
@@ -163,7 +167,7 @@ function render() {
   $('btnBlank').disabled = !item;
   $('btnBlank').textContent = state.blank ? 'Mostrar texto' : 'Ocultar texto';
   $('btnBlank').classList.toggle('activo', state.blank);
-  const curType = item ? TYPE_OF[item.kind] : state.theme ? 'tema' : null;
+  const curType = item ? TYPE_OF[item.kind] : ltOn('tema') ? 'tema' : null;
   $('btnBanner').textContent = curType && ltOn(curType) ? 'Ocultar su letrero' : 'Mostrar su letrero';
   $('btnBanner').classList.toggle('activo', !!curType && ltOn(curType));
   $('btnBanner').disabled = !curType;
@@ -231,7 +235,7 @@ function render() {
   }
 
   const h = $('history'); h.replaceChildren();
-  $('histN').textContent = state.history.length ? `(${state.history.length})` : '';
+  $('histN').textContent = state.history.length || '';
   $('noHistory').hidden = state.history.length > 0;
   $('clearHistory').hidden = !state.history.length;
   for (const entry of state.history.slice(0, 12)) {
@@ -294,7 +298,7 @@ function renderSuggestions() {
       label.textContent = s.item.label;
       if (s.item.snippet) label.append(el('span', 'snip', '“' + s.item.snippet + '”'));
     }
-    const go = el('button', 'btn btn-primario', 'Poner en pantalla'); go.type = 'button'; go.onclick = () => accept(s);
+    const go = el('button', 'btn btn-primario', 'Poner'); go.title = 'Poner en pantalla'; go.type = 'button'; go.onclick = () => accept(s);
     const no = el('button', 'btn btn-mini'); no.append(icon('cerrar', { size: 16 })); no.setAttribute('aria-label', 'Descartar'); no.type = 'button'; no.title = 'Descartar'; no.onclick = () => dismiss(s);
     const acc = el('div', 'acc'); acc.append(go, botonDespues(s.item, () => dropWhere(x => x.id === s.id)), no);
     const k = el('span', 'kind'); k.append(kindIcon(s.item.kind, 24));
@@ -558,7 +562,16 @@ function setHist(plegado) {
   try { localStorage.setItem(HIST_KEY, plegado ? '1' : '0'); } catch {}
 }
 $('histToggle').onclick = () => setHist(!document.body.classList.contains('hist-cerrado'));
-try { setHist(localStorage.getItem(HIST_KEY) === '1'); } catch {}
+try { setHist(localStorage.getItem(HIST_KEY) !== '0'); } catch { setHist(true); }
+// "Para después" también se pliega (abierto o cerrado se recuerda en esta computadora).
+const COLA_KEY = 'cabina-cola-plegada';
+function setCola(plegado) {
+  document.body.classList.toggle('cola-cerrada', plegado);
+  $('colaToggle').setAttribute('aria-expanded', String(!plegado));
+  try { localStorage.setItem(COLA_KEY, plegado ? '1' : '0'); } catch {}
+}
+$('colaToggle').onclick = () => setCola(!document.body.classList.contains('cola-cerrada'));
+try { setCola(localStorage.getItem(COLA_KEY) === '1'); } catch {}
 
 // ---------- Para después (cola) ----------
 // Cuando el expositor anuncia algo que va a leer o cantar más adelante, se aparta aquí.
@@ -576,6 +589,7 @@ function botonDespues(ref, despues = () => {}) {
 function renderCola() {
   const ol = $('cola'); ol.replaceChildren();
   $('colaBox').hidden = !(state.cola || []).length;
+  $('colaN').textContent = (state.cola || []).length || '';
   for (const c of state.cola || []) {
     const li = el('li'); const k = el('span', 'k'); k.append(kindIcon(c.kind));
     const del = el('button', 'quitar'); del.type = 'button'; del.title = 'Quitar'; del.append(icon('cerrar', { size: 14 }));
@@ -652,15 +666,15 @@ pintaRegistro();
 let fuentesObs = 0;
 vigilar(practica ? 'practica:' + room : room, lista => { fuentesObs = lista.filter(x => x.tipo === 'obs').length; pintaSemaforo(); });
 function pintaSemaforo() {
-  const set = (k, ok, txt, title) => { const n = document.querySelector(`#semaforo [data-s="${k}"]`); n.dataset.ok = ok; n.textContent = txt; n.title = title; };
+  const set = (k, ok, txt, title) => { const n = document.querySelector(`#semaforo [data-s="${k}"]`); if (!n) return; n.dataset.ok = ok; n.textContent = txt; n.title = title; };
   const sync = $('navSala')?.dataset.sync;
   const red = navigator.onLine && sync !== 'error';
-  set('red', red ? 'si' : 'no', 'Internet', red ? 'Hay conexión' : 'Sin conexión: OBS no recibe cambios y la voz no funciona');
+  set('red', red ? 'si' : 'no', 'Red', red ? 'Hay conexión' : 'Sin conexión: OBS no recibe cambios y la voz no funciona');
   if (practica) set('obs', 'na', 'OBS', 'Modo práctica: no se manda nada a OBS');
   else set('obs', fuentesObs ? 'si' : 'no', fuentesObs > 1 ? `OBS ×${fuentesObs}` : 'OBS',
     fuentesObs ? `OBS está recibiendo (${fuentesObs} ${fuentesObs > 1 ? 'fuentes' : 'fuente'} de Navegador)` : 'No hay ninguna fuente de OBS conectada a esta sala');
   const mic = listening || (oidoVisto && $('oidoRemoto').dataset.estado !== 'pausa');
-  set('mic', mic ? 'si' : 'apagado', 'Micrófono', mic ? (listening ? 'Escuchando en esta computadora' : 'Escuchando desde otra computadora (Oído)') : 'Nadie está escuchando');
+  set('mic', mic ? 'si' : 'apagado', 'Mic', mic ? (listening ? 'Escuchando en esta computadora' : 'Escuchando desde otra computadora (Oído)') : 'Nadie está escuchando');
 }
 setInterval(pintaSemaforo, 2000);
 addEventListener('online', pintaSemaforo); addEventListener('offline', pintaSemaforo);
@@ -671,6 +685,25 @@ function setTab(t) {
   for (const p of document.querySelectorAll('.tab-panel')) p.hidden = p.dataset.panel !== t;
 }
 for (const b of document.querySelectorAll('.tab')) b.onclick = () => setTab(b.dataset.tab);
+$('temaCual').onclick = () => { setTab('tema'); $(state.theme ? (state.tema.puntos.length ? 'puntosLista' : 'subtema') : 'theme').scrollIntoView({ block: 'nearest' }); if (!state.theme) $('theme').focus(); };
+
+// ---------- menús ⋯ (lo que se usa de vez en cuando) ----------
+function cerrarMenus(excepto) {
+  for (const m of document.querySelectorAll('.menu')) {
+    if (m === excepto) continue;
+    m.querySelector('.menu-pop').hidden = true; m.querySelector('.menu-boton').setAttribute('aria-expanded', 'false');
+  }
+}
+for (const m of document.querySelectorAll('.menu')) {
+  const b = m.querySelector('.menu-boton'), pop = m.querySelector('.menu-pop');
+  b.onclick = e => { e.stopPropagation(); cerrarMenus(m); pop.hidden = !pop.hidden; b.setAttribute('aria-expanded', String(!pop.hidden)); };
+  pop.addEventListener('click', e => { if (e.target.closest('button, a')) cerrarMenus(); });
+}
+document.addEventListener('click', e => { if (!e.target.closest('.menu')) cerrarMenus(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarMenus(); });
+$('abrirOido').onclick = () => $('oidoDlg').showModal();
+$('abrirRegistro').onclick = () => $('registroDlg').showModal();
+for (const b of document.querySelectorAll('dialog [data-cerrar]')) b.onclick = () => b.closest('dialog').close();
 
 // ---------- mensaje en pantalla completa ----------
 {
@@ -736,10 +769,18 @@ function modoTema() {
   return ltOn('subtema') ? 'punto' : 'nada';
 }
 // La fila "En pantalla" es lo ÚNICO del tema que saca algo a la transmisión (una opción a la vez).
-function setModoTema(modo) {
+// Pregunta antes de sacar el tema a la transmisión (se pica por accidente muy fácil).
+function confirmarTema(texto, que = 'el tema') {
+  return modal({ title: '¿Poner ' + que + ' en la transmisión?', text: texto ? '“' + texto + '”' : '', ok: 'Sí, ponerlo' });
+}
+async function setModoTema(modo) {
   if (modo === 'nada') { hideLetrero('tema'); hideLetrero('subtema'); return commit(); }
+  if (modo === modoTema()) return;
   if (modo !== 'punto' && !state.theme) return toast('Primero escribe el tema.', 'info');
   if (modo !== 'tema' && !textoSubtema()) return toast('Primero escribe el subtema o marca el punto en el que van.', 'info');
+  const x = textoSubtema();
+  const que = { tema: ['el tema', state.theme], 'tema-punto': ['el tema y el subtema', [state.theme, ...(x || [])].join(' · ')], punto: ['solo el subtema', (x || []).join(' · ')] }[modo];
+  if (!(await confirmarTema(que[1], que[0]))) return;
   if (modo === 'punto') hideLetrero('tema'); else showLetrero('tema', 'Tema', state.theme);
   if (modo === 'tema') hideLetrero('subtema'); else showSubtema();
   commit();
@@ -762,21 +803,24 @@ function pintaTema(forzar = false) {
     b.disabled = m !== 'nada' && m !== modo && ((m !== 'punto' && !state.theme) || (m !== 'tema' && !x));
   }
   const txt = { nada: 'Nada del tema está en la transmisión.', tema: 'Al aire: el tema.',
-    'tema-punto': 'Al aire: el tema y, debajo, ' + (x ? x.join(' · ') : 'el punto') + '.', punto: 'Al aire: solo ' + (x ? x.join(' · ') : 'el punto') + '.' };
+    'tema-punto': 'Al aire: el tema y, debajo, ' + (x ? x.join(' · ') : 'el subtema') + '.', punto: 'Al aire: solo ' + (x ? x.join(' · ') : 'el subtema') + '.' };
   $('temaAire').textContent = txt[modo];
   $('temaAire').classList.toggle('vivo', modo !== 'nada');
+  $('tabTemaOn').hidden = modo === 'nada';
+  // Abajo del video: en qué punto van (o un atajo para escribir el tema).
+  $('temaCual').textContent = t.punto >= 0 && t.puntos.length ? `Punto ${t.punto + 1} de ${t.puntos.length}` : state.theme ? 'Editar tema' : 'Escribir tema';
 }
 function filaPunto(texto, i) {
   const li = el('li');
   const sel = el('button', 'punto-sel', String(i + 1)); sel.type = 'button';
   sel.title = 'Marcar como el punto en el que van (no saca nada a la pantalla)';
   sel.onclick = () => setPunto(state.tema.punto === i ? -1 : i);
-  const inp = el('input', 'campo'); inp.value = texto; inp.maxLength = 120; inp.placeholder = 'Punto ' + (i + 1); inp.setAttribute('aria-label', 'Punto ' + (i + 1));
-  inp.oninput = () => { state.tema.puntos[i] = inp.value.trim(); pintaTema(); guardarTema(); };
+  const inp = el('textarea', 'campo crece-solo'); inp.rows = 1; inp.value = texto; inp.maxLength = 120; inp.placeholder = 'Punto ' + (i + 1); inp.setAttribute('aria-label', 'Punto ' + (i + 1));
+  inp.oninput = () => { state.tema.puntos[i] = inp.value.replace(/\s*\n\s*/g, ' ').trim(); pintaTema(); guardarTema(); };
   inp.onkeydown = e => {
     if (e.key !== 'Enter') return;
     e.preventDefault();
-    const sig = $('puntosLista').children[i + 1]?.querySelector('input');
+    const sig = $('puntosLista').children[i + 1]?.querySelector('.campo');
     if (sig) sig.focus(); else agregarPunto();
   };
   const va = el('span', 'punto-va', 'van aquí');
@@ -794,7 +838,7 @@ function agregarPunto() {
   if (state.tema.puntos.length >= 12) return toast('Caben hasta 12 puntos.', 'info');
   state.tema.puntos.push('');
   pintaTema(true);
-  $('puntosLista').lastElementChild?.querySelector('input').focus();
+  $('puntosLista').lastElementChild?.querySelector('.campo').focus();
   guardarTema();
 }
 // Guarda lo escrito (sin sacar nada nuevo: solo actualiza lo que ya esté al aire).
@@ -804,9 +848,11 @@ function guardarTema(redibujar = false) {
   clearTimeout(temaTimer);
   temaTimer = setTimeout(() => { refrescarLetreroTema(); commit(); }, redibujar ? 0 : 450);
 }
-$('theme').addEventListener('input', () => { state.theme = $('theme').value.trim().slice(0, 200); pintaTema(); guardarTema(); });
+// Tema y subtema se ven completos (crecen a varios renglones), pero son de un solo renglón: Enter no hace salto.
+for (const id of ['theme', 'subtema']) $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
+$('theme').addEventListener('input', () => { state.theme = $('theme').value.replace(/\s*\n\s*/g, ' ').trim().slice(0, 200); pintaTema(); guardarTema(); });
 $('theme').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); $('theme').blur(); } });
-$('subtema').addEventListener('input', () => { state.tema.subtema = $('subtema').value.trim().slice(0, 160); pintaTema(); guardarTema(); });
+$('subtema').addEventListener('input', () => { state.tema.subtema = $('subtema').value.replace(/\s*\n\s*/g, ' ').trim().slice(0, 160); pintaTema(); guardarTema(); });
 $('subtema').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); $('subtema').blur(); } });
 $('puntoAgregar').onclick = agregarPunto;
 // Corregir el tema ya no borra los puntos: para empezar otro tema está este botón.
@@ -1103,7 +1149,15 @@ if (practica) { $('practicaBar').hidden = false; document.body.classList.add('pr
 // ---------- arranque ----------
 (async () => {
   const session = await requireSession();
-  mountNav('cabina');
+  const nav = mountNav('cabina');
+  // Barra de arriba de la cabina: el semáforo y un menú ⋯ con lo que se usa poco.
+  const der = nav.querySelector('.nav-der'), extra = $('navExtra');
+  $('cabMenuNav').after(...[...der.querySelectorAll('button.nav-boton')]);
+  der.prepend($('semaforo'));
+  der.append($('cabMenu'));
+  extra.remove();
+  document.body.classList.add('con-barra-cabina');
+  pintaSemaforo();
   // Aviso si alguien más tiene abierta la cabina de esta sala (no bloquea: solo avisa).
   const meta = session.user.user_metadata || {};
   createTurno((practica ? 'cabina-practica-' : 'cabina-') + room, { id: session.user.id, name: demo ? 'Otra pestaña' : (meta.name || session.user.email || 'Alguien') }, st => {

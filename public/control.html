@@ -14,6 +14,20 @@
 <link rel="stylesheet" href="/css/control.css">
 </head>
 <body>
+<!-- Se mueve a la barra de arriba al cargar: semáforo de conexiones y el menú ⋯ de la cabina -->
+<div class="nav-extra" id="navExtra" hidden>
+  <div class="semaforo" id="semaforo" title="Estado de las conexiones">
+    <span data-s="obs">OBS</span><span data-s="mic">Mic</span><span data-s="red">Red</span>
+  </div>
+  <div class="menu" id="cabMenu">
+    <button type="button" class="menu-boton" aria-haspopup="true" aria-expanded="false" aria-label="Más opciones" title="Más opciones" data-icon="mas-opciones" data-icon-size="18"></button>
+    <div class="menu-pop" role="menu" hidden>
+      <button type="button" role="menuitem" id="btnSettings" data-icon="ajustes" data-icon-size="16">Ajustes de la sala</button>
+      <button type="button" role="menuitem" id="obsConfig" data-icon="tv" data-icon-size="16">Cómo conectar OBS</button>
+      <div class="menu-sep" id="cabMenuNav"></div>
+    </div>
+  </div>
+</div>
 <main class="cab">
   <div class="cab-avisos">
   <div class="practica-bar" id="practicaBar" hidden>
@@ -29,155 +43,144 @@
   </div>
   </div>
   <div class="cab-grid">
-    <!-- 1. Escuchar -->
+    <!-- Izquierda: solo las sugerencias de lo que se escucha -->
     <section class="col" id="voicePanel">
       <header class="col-cab"><h3>Sugerencias</h3>
-        <div class="fila"><button class="btn btn-mini" id="vozPlegar" type="button" aria-expanded="true">Ocultar</button><button class="btn btn-mini" id="btnMicTest" type="button" title="Probar el micrófono">Probar<span class="largo"> micrófono</span></button>
-        <button class="btn btn-primario mic" id="btnMic" type="button">Escuchar</button></div>
-      </header>
-      <div class="col-cuerpo">
-      <p class="ayuda" id="micStatus">Presiona <b>Escuchar</b> y la cabina te irá sugiriendo las citas, himnos, coros y el tema que mencione.</p>
-      <div class="mic-vivo" id="micNivelBox" hidden>
-        <div class="nivel"><div class="nivel-barra" id="micNivel"></div></div>
-        <span class="chico" id="micDevice"></span>
-        <span class="mic-aviso" id="micAviso"></span>
-      </div>
-      <div class="oido-remoto" id="oidoRemoto" hidden>
-        <div class="fila"><span data-icon="mic" data-icon-size="16"></span><b id="oidoTitulo">Escuchando desde otra computadora</b></div>
-        <div class="nivel"><div class="nivel-barra" id="oidoNivel"></div></div>
-        <span class="chico" id="oidoDevice"></span>
-        <span class="mic-aviso" id="oidoAviso"></span>
-        <span class="parcial" id="oidoParcial"></span>
-      </div>
-      <div class="propuesta-puntos" id="propPuntos" hidden>
-        <b class="propuesta-tit" id="propTit">Escuché los puntos del tema</b>
-        <span class="chico" id="propSub"></span>
-        <ol id="propLista"></ol>
-        <div class="fila envuelve"><button type="button" class="btn btn-oro" id="propUsar">Usar</button><button type="button" class="btn btn-mini" id="propDescartar">Descartar</button></div>
-      </div>
-      <div class="voz-celular" id="vozCelular" hidden>
-        <b class="voz-celular-tit">En el celular, mejor escucha desde una laptop</b>
-        <p>El reconocimiento de voz del celular se corta solo o entiende mal. Abre el <b>Oído</b> en una laptop con Chrome y el micrófono; las sugerencias llegan aquí y tú las pones desde el celular.</p>
-        <div class="fila envuelve"><button class="btn btn-sec" id="vozCelularCopiar" type="button" data-icon="copiar" data-icon-size="15">Copiar enlace del Oído</button>
-        <button class="btn btn-mini" id="vozCelularForzar" type="button">Escuchar aquí de todos modos</button></div>
-      </div>
-      <ol class="cards" id="suggestions"></ol>
-      <div class="vacio" id="noSuggestions">Aquí aparecerán las sugerencias. Tú decides cuál se pone en pantalla con <b>Poner en pantalla</b>.</div>
-      <details class="oido otra-laptop">
-        <summary>¿El micrófono está conectado en otra laptop?</summary>
-        <p class="ayuda">Abre este enlace en Chrome, en la laptop que tiene el micrófono, y presiona <b>Empezar a escuchar</b>. Lo que oiga llega aquí como sugerencias. Solo viaja el texto, no el audio.</p>
-        <div class="copiar"><input class="campo" id="oidoLink" readonly><button class="btn btn-sec" id="oidoCopiar" type="button" data-icon="copiar">Copiar</button></div>
-      </details>
-      <div class="registro">
-        <div><b>Registro del culto</b><span class="chico" id="registroInfo">Todavía no hay nada.</span><span class="chico" id="registroNube"></span></div>
         <div class="fila">
-          <button type="button" class="btn btn-sec" id="regDescargar" data-icon="bajar" data-icon-size="15">Descargar</button>
-          <button type="button" class="btn btn-mini" id="regBorrar">Empezar de nuevo</button>
-        </div>
-      </div>
-      <details class="oido">
-        <summary>Ver lo que se ha escuchado</summary>
-        <div class="transcript" id="transcript" aria-live="polite"></div>
-      </details>
-      </div>
-    </section>
-
-    <!-- Tema del culto: tema, subtema y puntos; lo que sale a la pantalla se elige en una sola fila -->
-    <section class="col col-tema" id="temaPanel">
-      <header class="col-cab"><h3>Tema del culto</h3>
-        <button type="button" class="btn btn-mini" id="temaLimpiar" title="Borra tema, subtema y puntos para empezar uno nuevo">Tema nuevo</button>
-      </header>
-      <div class="col-cuerpo tema-cuerpo">
-        <label class="tema-campo"><span>Tema</span><input class="campo" id="theme" type="text" maxlength="200" autocomplete="off" placeholder="Si lo dicen por el micrófono, se llena solo"></label>
-        <label class="tema-campo"><span>Subtema</span><input class="campo" id="subtema" maxlength="160" autocomplete="off" placeholder="Opcional"></label>
-        <div class="tema-campo"><span>Puntos</span>
-          <ol class="puntos-lista" id="puntosLista"></ol>
-          <button type="button" class="btn btn-mini puntos-agregar" id="puntoAgregar" data-icon="mas" data-icon-size="14">Agregar punto</button>
-        </div>
-        <div class="en-pantalla">
-          <span class="en-pantalla-tit">En pantalla</span>
-          <div class="modo-tema" id="temaModo" role="radiogroup" aria-label="Qué del tema sale en la transmisión">
-            <button type="button" role="radio" data-modo="nada">Nada</button>
-            <button type="button" role="radio" data-modo="tema">Tema</button>
-            <button type="button" role="radio" data-modo="tema-punto">Tema y punto</button>
-            <button type="button" role="radio" data-modo="punto">Solo el punto</button>
+          <button class="btn btn-mini" id="vozPlegar" type="button" aria-expanded="true">Ocultar</button>
+          <button class="btn btn-primario mic" id="btnMic" type="button">Escuchar</button>
+          <div class="menu" id="vozMenu">
+            <button type="button" class="menu-boton" aria-haspopup="true" aria-expanded="false" aria-label="Registro, Oído y micrófono" title="Registro, Oído y micrófono" data-icon="mas-opciones" data-icon-size="18"></button>
+            <div class="menu-pop" role="menu" hidden>
+              <button type="button" role="menuitem" id="btnMicTest" data-icon="mic" data-icon-size="16">Probar el micrófono</button>
+              <button type="button" role="menuitem" id="abrirOido" data-icon="copiar" data-icon-size="16">Oído en otra laptop</button>
+              <button type="button" role="menuitem" id="abrirRegistro" data-icon="texto" data-icon-size="16">Registro del culto</button>
+            </div>
           </div>
-          <span class="chico tema-aire" id="temaAire"></span>
+        </div>
+      </header>
+      <div class="voz-estado">
+        <p class="ayuda" id="micStatus">Presiona <b>Escuchar</b> y la cabina te irá sugiriendo las citas, himnos, coros y el tema que mencione.</p>
+        <div class="mic-vivo" id="micNivelBox" hidden>
+          <div class="fila"><span class="chico" id="micDevice"></span><div class="nivel"><div class="nivel-barra" id="micNivel"></div></div></div>
+          <span class="mic-aviso" id="micAviso"></span>
+        </div>
+        <div class="oido-remoto" id="oidoRemoto" hidden>
+          <div class="fila"><b id="oidoTitulo">Escuchando desde otra computadora</b><div class="nivel"><div class="nivel-barra" id="oidoNivel"></div></div></div>
+          <span class="chico" id="oidoDevice"></span>
+          <span class="mic-aviso" id="oidoAviso"></span>
+          <span class="parcial" id="oidoParcial"></span>
+        </div>
+      </div>
+      <div class="col-cuerpo">
+        <div class="voz-celular" id="vozCelular" hidden>
+          <b class="voz-celular-tit">En el celular, mejor escucha desde una laptop</b>
+          <p>El reconocimiento de voz del celular se corta solo o entiende mal. Abre el <b>Oído</b> en una laptop con Chrome y el micrófono; las sugerencias llegan aquí y tú las pones desde el celular.</p>
+          <div class="fila envuelve"><button class="btn btn-sec" id="vozCelularCopiar" type="button" data-icon="copiar" data-icon-size="15">Copiar enlace del Oído</button>
+          <button class="btn btn-mini" id="vozCelularForzar" type="button">Escuchar aquí de todos modos</button></div>
+        </div>
+        <ol class="cards" id="suggestions"></ol>
+        <div class="vacio" id="noSuggestions">Aquí aparecerán las sugerencias. Tú decides cuál se pone en pantalla con <b>Poner</b>.</div>
+        <div class="propuesta-puntos" id="propPuntos" hidden>
+          <b class="propuesta-tit" id="propTit">Escuché los puntos del tema</b>
+          <span class="chico" id="propSub"></span>
+          <ol id="propLista"></ol>
+          <div class="fila envuelve"><button type="button" class="btn btn-oro" id="propUsar">Usar</button><button type="button" class="btn btn-mini" id="propDescartar">Descartar</button></div>
         </div>
       </div>
     </section>
 
-    <!-- Al aire -->
+    <!-- Centro: la transmisión y lo que está al aire -->
     <section class="col col-aire" id="ahora">
-      <header class="col-cab"><h3>Al aire</h3>
-        <div class="semaforo" id="semaforo" title="Estado de las conexiones">
-          <span data-s="obs">OBS</span><span data-s="mic">Micrófono</span><span data-s="red">Internet</span>
-        </div><div class="estado" id="estado"><span class="punto"></span><span id="estadoTxt">Nada en pantalla</span></div></header>
-      <div class="col-cuerpo">
-        <div class="monitor-col">
-      <div class="monitor"><iframe id="monitor" title="Vista de la transmisión" tabindex="-1" allow="autoplay; fullscreen"></iframe><span class="monitor-tag" id="monitorTag">Simulación de la transmisión</span><button type="button" class="ampliar" id="btnAmpliar" title="Ver en grande (o doble clic en la imagen)" data-icon="pantalla" data-icon-size="16">Ver en grande</button></div>
-      <div class="monitor-pie">
-        <div class="segmento" id="vistaModo" role="group" aria-label="Qué se ve en la vista previa">
-          <button type="button" class="chip activo" data-vista="sim">Simulada</button>
-          <button type="button" class="chip" data-vista="obs" data-icon="tv" data-icon-size="14">OBS en vivo</button>
+      <div class="monitor-caja">
+        <div class="monitor"><iframe id="monitor" title="Vista de la transmisión" tabindex="-1" allow="autoplay; fullscreen"></iframe>
+          <div class="estado" id="estado"><span class="punto"></span><span id="estadoTxt">Nada en pantalla</span></div>
+          <span class="monitor-tag" id="monitorTag" hidden>Simulación de la transmisión</span>
+          <div class="monitor-pie">
+            <div class="segmento" id="vistaModo" role="group" aria-label="Qué se ve en la vista previa">
+              <button type="button" class="chip activo" data-vista="sim">Simulada</button>
+              <button type="button" class="chip" data-vista="obs">OBS en vivo</button>
+            </div>
+          </div>
+          <button type="button" class="ampliar" id="btnAmpliar" title="Ver en grande (o doble clic en la imagen)" aria-label="Ver en grande" data-icon="ampliar" data-icon-size="16"></button>
         </div>
-        <button type="button" class="btn btn-mini" id="obsConfig" data-icon="ajustes" data-icon-size="14">Cómo conectar OBS</button>
       </div>
-    </div>
+      <div class="aire-fila titulo-fila">
         <div class="ahora-info">
           <div class="ahora-titulo" id="onairLabel">Nada al aire</div>
           <div class="ahora-sub" id="onairSub">Cuando pongas algo, aparecerá aquí.</div>
         </div>
         <div class="controles">
-        <button class="btn btn-sec btn-grande" id="btnPrev" type="button" title="Flecha ←" data-icon="anterior">Anterior</button>
-        <button class="btn btn-primario btn-grande" id="btnNext" type="button" title="Flecha →" data-icon="siguiente" data-icon-pos="end">Siguiente</button>
-        <button class="btn btn-sec btn-grande" id="btnBlank" type="button" >Ocultar texto</button>
-        <button class="btn btn-peligro btn-grande" id="btnClear" type="button" >Quitar todo</button>
-      </div>
-        <div class="pregunta-punto" id="preguntaPunto" hidden>
-          <span class="chico" id="preguntaTxt"></span>
-          <div class="fila envuelve" id="preguntaOps"></div>
+          <button class="btn btn-sec" id="btnPrev" type="button" title="Anterior (flecha ←)" aria-label="Anterior" data-icon="anterior"></button>
+          <button class="btn btn-primario" id="btnNext" type="button" title="Flecha →" data-icon="siguiente" data-icon-pos="end">Siguiente</button>
+          <button class="btn btn-sec" id="btnBlank" type="button">Ocultar texto</button>
+          <button class="btn btn-peligro" id="btnClear" type="button">Quitar todo</button>
         </div>
-        <ol class="partes" id="slides" aria-label="Partes"></ol>
-        <div class="bloque">
-          <div class="bloque-cab"><h3>Letreros en la transmisión</h3></div>
-          <div class="letrero">
+      </div>
+      <div class="pregunta-punto" id="preguntaPunto" hidden>
+        <span class="chico" id="preguntaTxt"></span>
+        <div class="fila envuelve" id="preguntaOps"></div>
+      </div>
+      <ol class="partes" id="slides" aria-label="Partes"></ol>
+      <div class="aire-fila tema-fila">
+        <span class="fila-tit">Tema</span>
+        <div class="modo-tema" id="temaModo" role="radiogroup" aria-label="Qué del tema sale en la transmisión">
+          <button type="button" role="radio" data-modo="nada">Nada</button>
+          <button type="button" role="radio" data-modo="tema">Tema</button>
+          <button type="button" role="radio" data-modo="tema-punto">Tema y subtema</button>
+          <button type="button" role="radio" data-modo="punto">Solo el subtema</button>
+        </div>
+        <button type="button" class="tema-cual" id="temaCual" title="Editar el tema, el subtema y los puntos"></button>
+      </div>
+      <div class="aire-fila letrero">
+        <span class="fila-tit">Al aire</span>
         <div class="letreros-activos" id="letrerosActivos"></div>
-        <span class="crece"></span>
         <button class="btn btn-sec" id="btnBanner" type="button" title="Muestra u oculta el letrero de lo que está en pantalla">Mostrar su letrero</button>
-        <button class="btn btn-sec" id="btnLocation" type="button" data-icon="ubicacion">Ubicación</button>
-        <button class="btn btn-sec" id="btnSettings" type="button" title="Ajustes" data-icon="ajustes">Ajustes</button>
-      </div>
-        </div>
+        <button class="btn btn-sec" id="btnLocation" type="button" data-icon="ubicacion" data-icon-size="14">Ubicación</button>
       </div>
     </section>
 
-    <!-- 2. Poner -->
+    <!-- Derecha: lo que se pone -->
     <section class="col col-poner">
       <header class="col-cab col-tabs" role="tablist">
-        <button type="button" class="tab activo" data-tab="buscar" role="tab" data-icon="buscar" data-icon-size="15">Buscar</button>
-        <button type="button" class="tab" data-tab="expositor" role="tab" data-icon="usuario" data-icon-size="15">Expositor <i class="tab-on" id="tabSpOn"></i></button>
-        <button type="button" class="tab" data-tab="aviso" role="tab" data-icon="aviso" data-icon-size="15">Letrero libre <i class="tab-on" id="tabAvOn"></i></button>
-        <button type="button" class="tab" data-tab="mensaje" role="tab" data-icon="texto" data-icon-size="15">Mensaje <i class="tab-on" id="tabMsgOn"></i></button>
+        <button type="button" class="tab activo" data-tab="buscar" role="tab">Buscar</button>
+        <button type="button" class="tab" data-tab="tema" role="tab">Tema <i class="tab-on" id="tabTemaOn" hidden></i></button>
+        <button type="button" class="tab" data-tab="expositor" role="tab">Expositor <i class="tab-on" id="tabSpOn"></i></button>
+        <button type="button" class="tab" data-tab="aviso" role="tab" title="Letrero libre">Libre <i class="tab-on" id="tabAvOn"></i></button>
+        <button type="button" class="tab" data-tab="mensaje" role="tab">Mensaje <i class="tab-on" id="tabMsgOn"></i></button>
       </header>
       <div class="col-cuerpo tab-panel" data-panel="buscar" id="searchPanel">
-        <input class="campo buscar" id="search" type="search" autocomplete="off" spellcheck="false" placeholder="Escribe una cita, un número de himno o un pedazo de letra">
-      <div class="ejemplos" id="ejemplos">
-        <span class="chico">Por ejemplo:</span>
-        <button type="button" class="chip" data-q="Juan 3:16">Juan 3:16</button>
-        <button type="button" class="chip" data-q="Salmo 23">Salmo 23</button>
-        <button type="button" class="chip" data-q="himno 1">Himno 1</button>
-        <button type="button" class="chip" data-q="coro 1">Coro 1</button>
-      </div>
-      <ol class="results" id="results"></ol>
-        <div class="cola-box" id="colaBox" hidden>
-          <div class="hist-cabeza"><h3>Para después</h3><button type="button" class="btn btn-mini" id="colaVaciar">Vaciar</button></div>
-          <ol class="history cola" id="cola"></ol>
+        <input class="campo buscar" id="search" type="search" autocomplete="off" spellcheck="false" placeholder="Cita, número de himno o un pedazo de letra">
+        <div class="ejemplos" id="ejemplos">
+          <span class="chico">Por ejemplo:</span>
+          <button type="button" class="chip" data-q="Juan 3:16">Juan 3:16</button>
+          <button type="button" class="chip" data-q="Salmo 23">Salmo 23</button>
+          <button type="button" class="chip" data-q="himno 1">Himno 1</button>
+          <button type="button" class="chip" data-q="coro 1">Coro 1</button>
         </div>
-
-      <div class="hist-cabeza"><button type="button" class="hist-toggle" id="histToggle" aria-expanded="true"><h3>Lo último que pusiste <span id="histN"></span></h3></button><button type="button" class="btn btn-mini" id="clearHistory" hidden>Borrar todo</button></div>
-      <ol class="history" id="history"></ol>
-      <div class="vacio chico" id="noHistory">Todavía nada.</div>
+        <ol class="results" id="results"></ol>
+        <div class="plegables">
+          <div class="plegable" id="colaBox" hidden>
+            <div class="hist-cabeza"><button type="button" class="hist-toggle" id="colaToggle" aria-expanded="false"><span>Para después</span><span class="cuenta" id="colaN"></span></button><button type="button" class="btn btn-mini" id="colaVaciar">Vaciar</button></div>
+            <ol class="history cola" id="cola"></ol>
+          </div>
+          <div class="plegable">
+            <div class="hist-cabeza"><button type="button" class="hist-toggle" id="histToggle" aria-expanded="false"><span>Lo último que pusiste</span><span class="cuenta" id="histN"></span></button><button type="button" class="btn btn-mini" id="clearHistory" hidden>Borrar todo</button></div>
+            <ol class="history" id="history"></ol>
+            <div class="vacio chico" id="noHistory">Todavía nada.</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-cuerpo tab-panel tema-cuerpo" data-panel="tema" id="temaPanel" hidden>
+        <label class="tema-campo"><span>Tema</span><textarea class="campo crece-solo" id="theme" rows="1" maxlength="200" autocomplete="off" spellcheck="true" placeholder="Si lo dicen por el micrófono, se llena solo"></textarea></label>
+        <label class="tema-campo"><span>Subtema</span><textarea class="campo crece-solo" id="subtema" rows="1" maxlength="160" autocomplete="off" spellcheck="true" placeholder="Opcional"></textarea></label>
+        <div class="tema-campo"><span>Puntos</span>
+          <ol class="puntos-lista" id="puntosLista"></ol>
+          <button type="button" class="btn btn-mini puntos-agregar" id="puntoAgregar" data-icon="mas" data-icon-size="14">Agregar punto</button>
+        </div>
+        <p class="chico tema-nota">Marcar un punto no saca nada a la pantalla. Lo que sale se elige abajo del video, en la fila <b>Tema</b>.</p>
+        <span class="chico tema-aire" id="temaAire"></span>
+        <button type="button" class="btn btn-sec tema-nuevo" id="temaLimpiar" title="Borra tema, subtema y puntos para empezar uno nuevo">Tema nuevo</button>
       </div>
       <div class="col-cuerpo tab-panel" data-panel="expositor" hidden>
         <p class="ayuda">Quién expone. Sale en su letrero y se queda hasta que lo ocultes.</p>
@@ -233,6 +236,33 @@
   <button class="btn btn-primario" id="mNext" type="button" data-icon="siguiente" data-icon-pos="end">Siguiente</button>
   <button class="btn btn-peligro" id="mClear" type="button">Quitar</button>
 </nav>
+
+<dialog id="registroDlg">
+  <div class="dialogo">
+    <h2 class="titulo" style="font-size:22px">Registro del culto</h2>
+    <div class="registro">
+      <div><span class="chico" id="registroInfo">Todavía no hay nada.</span><span class="chico" id="registroNube"></span></div>
+      <div class="fila envuelve">
+        <button type="button" class="btn btn-sec" id="regDescargar" data-icon="bajar" data-icon-size="15">Descargar</button>
+        <button type="button" class="btn btn-mini" id="regBorrar">Empezar de nuevo</button>
+      </div>
+    </div>
+    <details class="oido">
+      <summary>Ver lo que se ha escuchado</summary>
+      <div class="transcript" id="transcript" aria-live="polite"></div>
+    </details>
+    <div class="dialogo-pie"><button class="btn btn-primario" type="button" data-cerrar>Listo</button></div>
+  </div>
+</dialog>
+
+<dialog id="oidoDlg">
+  <div class="dialogo">
+    <h2 class="titulo" style="font-size:22px">El micrófono está en otra laptop</h2>
+    <p class="ayuda">Abre este enlace en Chrome, en la laptop que tiene el micrófono, y presiona <b>Empezar a escuchar</b>. Lo que oiga llega aquí como sugerencias. Solo viaja el texto, no el audio.</p>
+    <div class="copiar"><input class="campo" id="oidoLink" readonly><button class="btn btn-sec" id="oidoCopiar" type="button" data-icon="copiar">Copiar</button></div>
+    <div class="dialogo-pie"><button class="btn btn-primario" type="button" data-cerrar>Listo</button></div>
+  </div>
+</dialog>
 
 <dialog id="settings">
   <form method="dialog" class="dialogo" id="settingsForm">

@@ -32,6 +32,14 @@ async function nuevo(viewport = { width: 1366, height: 768 }) {
   return { ctx, abrir, errores };
 }
 const sala = (extra = '') => `/control?sala=demo&demo${extra}`;
+// El tema se escribe en su pestaña, y sacarlo al aire siempre pregunta antes.
+async function escribeTema(p, texto) { await p.click('.tab[data-tab="tema"]'); await p.fill('#theme', texto); }
+async function modoTema(p, modo) { await p.click(`#temaModo [data-modo="${modo}"]`); if (modo !== 'nada') await p.click('dialog[open] button[value=ok]'); }
+// El registro del culto está en el menú ⋯ de Sugerencias.
+async function descargarRegistro(p) {
+  await p.click('#vozMenu .menu-boton'); await p.click('#abrirRegistro');
+  return Promise.all([p.waitForEvent('download'), p.click('#regDescargar')]);
+}
 async function buscarYPoner(p, q) {
   await p.click('.tab[data-tab="buscar"]');
   await p.fill('#search', q);
@@ -76,7 +84,7 @@ test('varios letreros al aire a la vez (tema y letrero libre)', async () => {
   const cab = await abrir(sala());
   await cab.waitForFunction(() => window.simularVoz);
   await buscarYPoner(cab, 'h1');
-  await cab.fill('#theme', 'La fe que vence'); await cab.click('#temaModo [data-modo="tema"]');
+  await escribeTema(cab, 'La fe que vence'); await modoTema(cab, 'tema');
   await cab.click('.tab[data-tab="aviso"]'); await cab.fill('#avText', 'Santa Cena'); await cab.click('#btnAviso');
   await ov.waitForFunction(() => document.querySelectorAll('.lt.on .lt-card').length >= 3);
   const todo = (await letrerosEnObs(ov)).join(' | ');
@@ -107,7 +115,7 @@ test('el semáforo ve a OBS y el registro del culto se descarga', async () => {
   await cab.evaluate(() => window.simularVoz('cantemos el himno número uno'));
   await buscarYPoner(cab, 'h1');
   await cab.waitForTimeout(1000);
-  const [descarga] = await Promise.all([cab.waitForEvent('download'), cab.click('#regDescargar')]);
+  const [descarga] = await descargarRegistro(cab);
   const texto = await readFile(await descarga.path(), 'utf8');
   assert.match(texto, /REGISTRO DEL CULTO/);
   assert.match(texto, /cantemos el himno número uno/);
@@ -162,7 +170,7 @@ test('los letreros que se enciman se acomodan en escalera', async () => {
   const cab = await abrir(sala());
   await cab.waitForFunction(() => window.simularVoz);
   await buscarYPoner(cab, 'jn 3 16');
-  await cab.fill('#theme', 'La fe que vence'); await cab.click('#temaModo [data-modo="tema"]');
+  await escribeTema(cab, 'La fe que vence'); await modoTema(cab, 'tema');
   await cab.click('.tab[data-tab="aviso"]'); await cab.fill('#avText', 'Santa Cena'); await cab.click('#btnAviso');
   await ov.waitForFunction(() => document.querySelectorAll('.lt.on .lt-card').length >= 3);
   await ov.waitForTimeout(1600);
@@ -268,11 +276,11 @@ test('en un celular angosto nada se sale de su caja (pestañas, Ajustes, Ver en 
       return r.right > Math.min(c.right, innerWidth) + 1.5 || r.left < Math.max(c.left, 0) - 1.5;
     }).map(el => el.id || el.textContent.trim().slice(0, 30));
   });
-  for (const t of ['buscar', 'expositor', 'aviso', 'mensaje']) {
+  for (const t of ['buscar', 'tema', 'expositor', 'aviso', 'mensaje']) {
     await p.click(`.tab[data-tab="${t}"]`);
     assert.deepEqual(await salidos(), [], 'pestaña ' + t);
   }
-  await p.click('#btnSettings'); assert.deepEqual(await salidos(), [], 'Ajustes'); await p.keyboard.press('Escape');
+  await p.click('#cabMenu .menu-boton'); await p.click('#btnSettings'); assert.deepEqual(await salidos(), [], 'Ajustes'); await p.keyboard.press('Escape');
   await p.click('#btnAmpliar'); assert.deepEqual(await salidos(), [], 'Ver en grande');
   await ctx.close();
 });
@@ -282,42 +290,42 @@ test('puntos del tema: la voz los propone, la cita pregunta de qué punto es y s
   const ov = await abrir('/overlay?sala=demo&demo');
   const cab = await abrir(sala());
   await cab.waitForFunction(() => window.simularVoz);
-  await cab.fill('#theme', 'La familia cristiana');
+  await escribeTema(cab, 'La familia cristiana');
   await cab.evaluate(() => window.simularVoz('En este tema hablaremos de tres puntos: primero, la fe; segundo, la oración; tercero, el amor.'));
   await cab.waitForSelector('#propPuntos:not([hidden])');
   assert.equal(await cab.locator('#propLista li').count(), 3);
   await cab.click('#propUsar');
-  assert.deepEqual(await cab.locator('#puntosLista input').evaluateAll(is => is.map(i => i.value)), ['La fe', 'La oración', 'El amor']);
+  assert.deepEqual(await cab.locator('#puntosLista .campo').evaluateAll(is => is.map(i => i.value)), ['La fe', 'La oración', 'El amor']);
   // Al poner una cita, pregunta (sin estorbar) de qué punto es; responder solo marca el punto
   await buscarYPoner(cab, 'juan 3 16');
   await cab.waitForSelector('#preguntaPunto:not([hidden])');
   await cab.click('#preguntaOps .chip:has-text("2")');
   assert.ok(await cab.locator('#puntosLista li:nth-child(2)').evaluate(li => li.classList.contains('actual')));
-  // "En pantalla: Tema y punto" → el tema y, debajo, su punto
-  await cab.click('#temaModo [data-modo="tema-punto"]');
+  // "Tema y subtema" → el tema y, debajo, su punto
+  await modoTema(cab, 'tema-punto');
   await ov.waitForFunction(() => { const t = [...document.querySelectorAll('.lt.on .lt-title')].map(b => b.textContent);
     return t.includes('La oración') && t.includes('La familia cristiana'); });
-  // "Solo el punto": se va el tema y queda el punto
-  await cab.click('#temaModo [data-modo="punto"]');
+  // "Solo el subtema": se va el tema y queda el subtema con su punto
+  await modoTema(cab, 'punto');
   await ov.waitForFunction(() => { const t = [...document.querySelectorAll('.lt.on .lt-title')].map(b => b.textContent);
     return t.includes('La oración') && !t.includes('La familia cristiana'); });
   // "Nada", y con nada del tema al aire, marcar otro punto NO saca nada a la pantalla
-  await cab.click('#temaModo [data-modo="nada"]');
+  await modoTema(cab, 'nada');
   await ov.waitForFunction(() => ![...document.querySelectorAll('.lt.on .lt-title')].some(b => b.textContent === 'La oración'));
-  await cab.click('#puntosLista li:nth-child(1) .punto-sel');
+  await cab.click('.tab[data-tab=\"tema\"]'); await cab.click('#puntosLista li:nth-child(1) .punto-sel');
   await ov.waitForTimeout(1200);
   const alAire = await ov.$$eval('.lt.on .lt-title', bs => bs.map(b => b.textContent));
   assert.ok(!alAire.includes('La fe') && !alAire.includes('La familia cristiana'), 'marcar un punto sacó algo: ' + alAire);
   assert.match(await cab.textContent('#temaAire'), /Nada del tema está en la transmisión/);
   // Corregir el tema NO borra los puntos
-  await cab.fill('#theme', 'La familia cristiana hoy');
+  await escribeTema(cab, 'La familia cristiana hoy');
   await cab.waitForTimeout(600);
   assert.equal(await cab.locator('#puntosLista li').count(), 3);
   // Si después dice "el tercer punto…", pregunta si pasaron a ese punto
   await cab.evaluate(() => window.simularVoz('Pasemos ahora al tercer punto, el amor'));
   await cab.waitForFunction(() => /punto 3/.test(document.querySelector('#preguntaTxt').textContent));
   // En el registro, la cita queda bajo su punto
-  const [descarga] = await Promise.all([cab.waitForEvent('download'), cab.click('#regDescargar')]);
+  const [descarga] = await descargarRegistro(cab);
   const texto = await readFile(await descarga.path(), 'utf8');
   assert.match(texto, /POR PUNTOS DEL TEMA[\s\S]*Punto 2\. La oración[\s\S]*Juan 3:16/);
   assert.deepEqual(errores, []);
@@ -328,7 +336,7 @@ test('puntos dichos en pedazos: los anota aunque no repita la palabra "punto" y 
   const { ctx, abrir, errores } = await nuevo();
   const cab = await abrir(sala());
   await cab.waitForFunction(() => window.simularVoz);
-  await cab.fill('#theme', 'La familia');
+  await escribeTema(cab, 'La familia');
   const voz = t => cab.evaluate(t => window.simularVoz(t), t);
   await voz('en este tema hablaremos de tres puntos');
   await voz('primero la fe');
@@ -338,10 +346,41 @@ test('puntos dichos en pedazos: los anota aunque no repita la palabra "punto" y 
   await cab.click('#propUsar');
   // El tercero llega después: se escribe solo en el hueco
   await voz('y número tres el amor porque Dios es amor');
-  await cab.waitForFunction(() => document.querySelector('#puntosLista li:nth-child(3) input')?.value === 'El amor');
+  await cab.waitForFunction(() => document.querySelector('#puntosLista li:nth-child(3) .campo')?.value === 'El amor');
   // Ya escritos: mencionar uno pregunta si pasaron a ese punto
   await voz('pasemos al segundo punto');
   await cab.waitForFunction(() => /punto 2/.test(document.querySelector('#preguntaTxt').textContent));
+  assert.deepEqual(errores, []);
+  await ctx.close();
+});
+
+test('el tema no sale solo: sin su letrero no tapa las TVs, y ponerlo pregunta antes', async () => {
+  const { ctx, abrir, errores } = await nuevo();
+  const tv = await abrir('/pantalla?sala=demo&demo');
+  const cab = await abrir(sala());
+  await cab.waitForFunction(() => window.simularVoz);
+  // La voz escribe el tema, pero no sale a ningún lado
+  await cab.evaluate(() => window.simularVoz('el tema de hoy es la fe que vence al mundo'));
+  await cab.waitForFunction(() => document.querySelector('#theme').value.length > 0);
+  await tv.waitForTimeout(1200);
+  assert.equal(await tv.locator('.slide.cover').count(), 0, 'el tema tapó las TVs sin pedirlo');
+  assert.equal(await cab.textContent('#onairLabel'), 'Nada al aire');
+  // Picarle por accidente: pregunta, y "Cancelar" no pone nada
+  await cab.click('#temaModo [data-modo="tema"]');
+  await cab.waitForSelector('dialog[open]');
+  await cab.click('dialog[open] button[value=cancel]');
+  await tv.waitForTimeout(800);
+  assert.equal(await tv.locator('.slide.cover').count(), 0);
+  assert.equal(await cab.getAttribute('#temaModo [data-modo="nada"]', 'aria-checked'), 'true');
+  // Confirmando sí sale
+  await modoTema(cab, 'tema');
+  await tv.waitForSelector('.slide.cover');
+  // Poner el tema desde el buscador o una sugerencia también pregunta
+  await modoTema(cab, 'nada');
+  await cab.click('#suggestions .card .btn-primario');
+  await cab.waitForSelector('dialog[open]');
+  await cab.click('dialog[open] button[value=cancel]');
+  assert.equal(await cab.getAttribute('#temaModo [data-modo="nada"]', 'aria-checked'), 'true');
   assert.deepEqual(errores, []);
   await ctx.close();
 });

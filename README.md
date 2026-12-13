@@ -64,13 +64,13 @@ El plan gratis pausa el proyecto tras una semana sin actividad. El archivo `.git
 
 Cada tipo de letrero (cita, himno, coro, tema, ubicación y letrero libre) es independiente: pueden estar varios al aire a la vez y poner uno no quita los demás (solo himno y coro se reemplazan entre sí). Si quieren manejarlos como fuentes distintas en OBS, en vez del enlace general usen uno por pieza: `/overlay?sala=…&solo=lectura` (también `himno`, `coro`, `tema`, `ubicacion`, `aviso`, `expositor`, `logos`, `mensaje`, o varios separados por comas). Los enlaces vienen en la sala, en *¿Quieres cada letrero por separado?*.
 
-**Acomodo de la cabina** (como OBS): a la izquierda, *Sugerencias* (lo que escucha la voz) y *Tema del culto*; al centro, la vista de la transmisión con sus controles, partes y letreros al aire; a la derecha, *Poner* (buscar, expositor, letrero libre, mensaje) y *Lo último que pusiste*. En tableta y celular va todo en una columna.
+**Acomodo de la cabina** (como OBS): a la izquierda, solo *Sugerencias* (lo que escucha la voz; su menú ⋯ tiene Probar el micrófono, Oído en otra laptop y Registro del culto); al centro, la vista de la transmisión (lo más grande), el título con sus botones, las partes, la fila *Tema* y los letreros *Al aire*; a la derecha, *Poner* en pestañas (Buscar · Tema · Expositor · Libre · Mensaje), con *Para después* y *Lo último que pusiste* plegados al fondo. Arriba, una barra delgada con el semáforo (OBS, Mic, Red) y un menú ⋯ con Ajustes, Cómo conectar OBS, el manual y la guía. En tableta y celular va todo en una columna.
 
-**Tema del culto** (columna izquierda):
+**Tema del culto** (pestaña *Tema*, a la derecha):
 
 - **Tema y subtema:** son campos. Corregirlos no borra nada; para empezar otro tema está el botón *Tema nuevo*.
 - **Puntos:** son una lista que se edita ahí mismo (agregar, escribir, borrar). El círculo con el número marca el punto en el que van ("van aquí"), pero no saca nada a la pantalla. Si el micrófono escucha "el subtema es…" o "hablaremos de N puntos: primero…", la cabina los propone en *Sugerencias* y tú presionas *Usar*. Los huecos se llenan solos.
-- **En pantalla:** una sola fila con *Nada · Tema · Tema y punto · Solo el punto*. Es lo único que saca el tema, el subtema o el punto a la transmisión. El subtema y el punto salen en su propio letrero (*Subtema y punto*, con su diseño en Diseño) debajo del tema. Abajo se indica qué está al aire. Pieza de OBS: `?solo=subtema`.
+- **En pantalla:** una sola fila abajo del video con *Nada · Tema · Tema y subtema · Solo el subtema* (el subtema lleva el punto en el que van, si marcaste uno). Es lo único que saca el tema a la transmisión, y **siempre pregunta antes**. Sin su letrero, el tema ya no tapa las TVs por su cuenta. El subtema y el punto salen en su propio letrero (*Subtema y punto*, con su diseño en Diseño) debajo del tema. Abajo se indica qué está al aire. Pieza de OBS: `?solo=subtema`.
 - **Al poner una cita**, si hay puntos, la cabina pregunta discretamente de qué punto es. La respuesta solo marca el punto, y el registro del culto agrupa las citas por punto.
 - La detección está en `public/js/puntos.js`, que tiene pruebas.
 

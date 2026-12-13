@@ -231,6 +231,7 @@ export function createBanner(stage, { kind = 'banner', path = kind === 'speaker'
       sub.hidden = !fecha && !lugar && !nota;
     }
     if (design.mode === 'image') for (const box of root.querySelectorAll('.lt-txt')) shrinkToWidth(box, design[box.dataset.key].size);
+    else for (const box of root.querySelectorAll('.lt-card .lt-tag, .lt-card .lt-title')) encogerADos(box);
     if (t && design.mode !== 'image') t.hidden = !tag;
     refreshSide();
   }
@@ -252,6 +253,15 @@ export function createBanner(stage, { kind = 'banner', path = kind === 'speaker'
     hide() { clearTimeout(swapTimer); root.classList.remove('on'); },
     root
   };
+}
+
+// Letrero normal: si el texto no cabe en sus dos renglones, achica la letra (hasta 60 %) en vez de cortarlo.
+export function encogerADos(box) {
+  box.style.fontSize = '';
+  if (!box.isConnected || !box.textContent) return;
+  const base = parseFloat(getComputedStyle(box).fontSize) || 50;
+  let size = base;
+  while (box.scrollHeight > box.clientHeight + 1 && size > base * .6) { size -= 2; box.style.fontSize = size + 'px'; }
 }
 
 // Achica la letra de un renglón hasta que quepa en el ancho de su caja.
@@ -314,7 +324,8 @@ function buildSlide(state) {
   const head = mk('div', 'head'), body = mk('div', 'body'), fit = mk('div', 'fit'), foot = mk('div', 'foot');
   body.append(fit); wrap.append(head, body, foot);
   if (!slide) {
-    if (theme) { wrap.classList.add('cover'); fit.append(mk('span', 'kicker', 'Tema'), document.createTextNode(theme)); }
+    // El tema solo tapa la pantalla si su letrero está al aire (nunca "por si acaso").
+    if (theme && (!state.letreros || state.letreros.tema?.visible)) { wrap.classList.add('cover'); fit.append(mk('span', 'kicker', 'Tema'), document.createTextNode(theme)); }
   } else if (item.kind === 'bible') {
     wrap.classList.add('bible');
     head.textContent = slide.header;
@@ -356,7 +367,7 @@ export function createScreen(stage) {
   let lastKey = null, lastState = null;
   function render(state, force = false) {
     lastState = state;
-    const key = JSON.stringify([state.blank, state.item?.key, state.index, state.item ? '' : state.theme]);
+    const key = JSON.stringify([state.blank, state.item?.key, state.index, state.item ? '' : state.theme, !!state.letreros?.tema?.visible]);
     if (key === lastKey && !force) return;
     lastKey = key;
     const next = buildSlide(state);

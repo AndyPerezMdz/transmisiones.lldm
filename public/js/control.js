@@ -99,7 +99,7 @@ const actions = {
     const item = catalog?.resolve(ref);
     if (!item) return toast('No se encontró eso en el catálogo.');
     // El tema nunca sale de un solo clic: se pregunta antes.
-    if (item.kind === 'theme' && !confirmado) { confirmarTema(item.banner.title).then(si => { if (si) actions.air(ref, true); }); return; }
+    if (item.kind === 'theme' && !confirmado && !ltOn('tema')) { confirmarTema(item.banner.title).then(si => { if (si) actions.air(ref, true); }); return; }
     // El tema no le quita la pantalla a lo que ya está (un canto o una cita): solo sale en su letrero.
     const soloLetrero = item.kind === 'theme' && state.item && state.item.kind !== 'theme';
     if (!soloLetrero) { state.item = item; state.index = 0; state.blank = false; }
@@ -165,10 +165,11 @@ function render() {
   $('mClear').disabled = !item && !LT_TIPOS.some(ltOn);
   $('btnNext').disabled = !item || state.index >= item.slides.length - 1;
   $('btnBlank').disabled = !item;
-  $('btnBlank').textContent = state.blank ? 'Mostrar texto' : 'Ocultar texto';
+  $('btnBlank').textContent = state.blank ? 'Mostrar' : 'Ocultar';
+  $('btnBlank').title = state.blank ? 'Volver a mostrar el texto en las TVs' : 'Ocultar el texto: las TVs muestran solo el fondo';
   $('btnBlank').classList.toggle('activo', state.blank);
   const curType = item ? TYPE_OF[item.kind] : ltOn('tema') ? 'tema' : null;
-  $('btnBanner').textContent = curType && ltOn(curType) ? 'Ocultar su letrero' : 'Mostrar su letrero';
+  $('btnBanner').textContent = !curType ? 'Letrero' : (ltOn(curType) ? 'Quitar letrero: ' : 'Mostrar letrero: ') + LT_NOMBRE[curType];
   $('btnBanner').classList.toggle('activo', !!curType && ltOn(curType));
   $('btnBanner').disabled = !curType;
   $('btnLocation').classList.toggle('activo', ltOn('ubicacion'));
@@ -778,9 +779,12 @@ async function setModoTema(modo) {
   if (modo === modoTema()) return;
   if (modo !== 'punto' && !state.theme) return toast('Primero escribe el tema.', 'info');
   if (modo !== 'tema' && !textoSubtema()) return toast('Primero escribe el subtema o marca el punto en el que van.', 'info');
+  // Solo se pregunta al sacar el tema de la nada; si ya está al aire, cambiar de opción es directo.
+  if (modoTema() === 'nada') {
   const x = textoSubtema();
   const que = { tema: ['el tema', state.theme], 'tema-punto': ['el tema y el subtema', [state.theme, ...(x || [])].join(' · ')], punto: ['solo el subtema', (x || []).join(' · ')] }[modo];
   if (!(await confirmarTema(que[1], que[0]))) return;
+  }
   if (modo === 'punto') hideLetrero('tema'); else showLetrero('tema', 'Tema', state.theme);
   if (modo === 'tema') hideLetrero('subtema'); else showSubtema();
   commit();

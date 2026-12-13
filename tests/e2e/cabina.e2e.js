@@ -34,7 +34,13 @@ async function nuevo(viewport = { width: 1366, height: 768 }) {
 const sala = (extra = '') => `/control?sala=demo&demo${extra}`;
 // El tema se escribe en su pestaña, y sacarlo al aire siempre pregunta antes.
 async function escribeTema(p, texto) { await p.click('.tab[data-tab="tema"]'); await p.fill('#theme', texto); }
-async function modoTema(p, modo) { await p.click(`#temaModo [data-modo="${modo}"]`); if (modo !== 'nada') await p.click('dialog[open] button[value=ok]'); }
+// Solo pregunta al sacarlo de "Nada"; con el tema ya al aire, cambiar de opción es directo (sin ventana).
+async function modoTema(p, modo) {
+  const deNada = await p.getAttribute('#temaModo [data-modo="nada"]', 'aria-checked') === 'true';
+  await p.click(`#temaModo [data-modo="${modo}"]`);
+  if (modo !== 'nada' && deNada) await p.click('dialog[open] button[value=ok]');
+  if (modo !== 'nada' && !deNada) assert.equal(await p.locator('dialog[open]').count(), 0, 'no debería preguntar si el tema ya está al aire');
+}
 // El registro del culto está en el menú ⋯ de Sugerencias.
 async function descargarRegistro(p) {
   await p.click('#vozMenu .menu-boton'); await p.click('#abrirRegistro');

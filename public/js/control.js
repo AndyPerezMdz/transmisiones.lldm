@@ -1081,7 +1081,7 @@ $('spForm').addEventListener('submit', e => {
   e.preventDefault();
   const name = $('spName').value.trim(), role = $('spRole').value.trim();
   if (state.speaker.visible && (!name || (name === state.speaker.title && role === (state.speaker.tag || '')))) return hideSpeaker();
-  if (!name) { $('spName').focus(); return toast('Escribe el nombre de quien expone.', 'info'); }
+  if (!name) { $('spName').focus(); return toast('Escribe el nombre.', 'info'); }
   showSpeaker(name, role);
   document.activeElement?.blur();
 });

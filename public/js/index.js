@@ -74,7 +74,7 @@ function roomCard(room, sb, registros) {
     el('div', { class: 'sala-bloque' },
       el('h3', { text: 'Enlaces para OBS · se configuran una sola vez' }),
       el('p', { class: 'ayuda', text: 'En OBS: Fuentes → + → Navegador → pega el enlace, 1920 × 1080, arriba de las cámaras. Como las TVs muestran lo de OBS, también salen ahí.' }),
-      fila('Gráficos (todo junto)', absolute('/overlay', { sala: room.id }), 'logos, letreros y expositor'),
+      fila('Gráficos (todo junto)', absolute('/overlay', { sala: room.id }), 'logos, letreros y nombre'),
       el('details', { class: 'opcional piezas' },
         el('summary', { text: 'O cada letrero por separado' }),
         el('p', { class: 'ayuda', text: 'Una fuente de Navegador por cada uno, para ordenarlos u ocultarlos por separado. Usa estos o el de arriba, no los dos, o se verán doble.' }),

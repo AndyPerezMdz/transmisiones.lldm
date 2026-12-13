@@ -147,7 +147,7 @@
       <header class="col-cab col-tabs" role="tablist">
         <button type="button" class="tab activo" data-tab="buscar" role="tab">Buscar</button>
         <button type="button" class="tab" data-tab="tema" role="tab">Tema <i class="tab-on" id="tabTemaOn" hidden></i></button>
-        <button type="button" class="tab" data-tab="expositor" role="tab">Expositor <i class="tab-on" id="tabSpOn"></i></button>
+        <button type="button" class="tab" data-tab="expositor" role="tab" title="Nombre y cargo de quien sea: el expositor o cualquier otra persona">Nombre <i class="tab-on" id="tabSpOn"></i></button>
         <button type="button" class="tab" data-tab="aviso" role="tab" title="Letrero libre">Libre <i class="tab-on" id="tabAvOn"></i></button>
         <button type="button" class="tab" data-tab="mensaje" role="tab">Mensaje <i class="tab-on" id="tabMsgOn"></i></button>
       </header>
@@ -185,10 +185,10 @@
         <button type="button" class="btn btn-sec tema-nuevo" id="temaLimpiar" title="Borra tema, subtema y puntos para empezar uno nuevo">Tema nuevo</button>
       </div>
       <div class="col-cuerpo tab-panel" data-panel="expositor" hidden>
-        <p class="ayuda">Quién expone. Sale en su letrero y se queda hasta que lo ocultes.</p>
+        <p class="ayuda">El nombre de quien expone o de cualquier otra persona, con su cargo abajo. Sale en su letrero y se queda hasta que lo ocultes.</p>
         <form class="expositor" id="spForm" autocomplete="off">
                 <input class="campo" id="spName" maxlength="80" placeholder="Nombre, ej. Hno. Juan Pérez">
-        <input class="campo" id="spRole" maxlength="60" placeholder="Cargo (opcional), ej. Ministro">
+        <input class="campo" id="spRole" maxlength="60" placeholder="Cargo (opcional), ej. Ministro, Bautizado">
         <button class="btn btn-oro" id="btnSpeaker" type="submit">Mostrar nombre</button>
         <div class="recientes" id="spRecent"></div>
       </form>
@@ -277,7 +277,7 @@
       <span class="chico">Pon 0 para que se quede hasta que lo quites tú.</span>
     </label>
     <label class="fila etiqueta"><input name="showBanner" type="checkbox"> Mostrar el letrero en la transmisión cada vez que pongas algo</label>
-    <label class="etiqueta">¿Cuántos segundos se queda el nombre del expositor?
+    <label class="etiqueta">¿Cuántos segundos se queda el letrero de Nombre?
       <input class="campo" name="speakerSeconds" type="number" min="0" max="3600" step="1">
       <span class="chico">Pon 0 para que se quede hasta que lo quites tú.</span>
     </label>
@@ -297,7 +297,7 @@
       <a class="btn btn-sec" id="irPractica" data-icon="ojo" data-icon-size="15">Abrir la cabina en modo práctica</a>
     </div>
     <div class="enlaces">
-      <span class="chico">Gráficos para OBS, todo junto (logos, letreros y expositor)</span><code id="urlObs"></code>
+      <span class="chico">Gráficos para OBS, todo junto (logos, letreros y nombre)</span><code id="urlObs"></code>
       <details class="piezas-obs"><summary class="chico">O uno por letrero (cada uno como su propia fuente en OBS)</summary><div id="urlPiezas"></div></details>
       <span class="chico">Letra completa, opcional (otra fuente de Navegador en OBS)</span><code id="urlTv"></code>
     </div>
@@ -341,7 +341,7 @@
       <li><span class="paso">2</span><div><b>Presiona “Poner en pantalla”</b> en la tarjeta. Sale en su letrero de la transmisión (y por lo tanto en las TVs). Cada tipo tiene el suyo: la cita, el canto, el tema y el letrero libre pueden estar al aire a la vez, y cada uno se quita con su ✕. Nada sale solo.</div></li>
       <li><span class="paso">3</span><div><b>Avanza con “Siguiente”</b> para pasar de versículo o de estrofa. <b>Quitar todo</b> deja las TVs con el fondo (y el tema, si hay).</div></li>
       <li><span class="paso" data-icon="aviso" data-icon-size="14"></span><div><b>Letrero libre:</b> para avisos o lo que quieran mostrar sin que sea cita ni canto. Escríbelo en “Letrero libre” y presiona <b>Mostrar</b>; se queda hasta que lo ocultes. Su diseño se cambia en Diseño → Letrero libre.</div></li>
-      <li><span class="paso" data-icon="usuario" data-icon-size="14"></span><div><b>Nombre del expositor:</b> escríbelo arriba en “Quién expone” y presiona <b>Mostrar nombre</b>. Se queda abajo a la izquierda hasta que lo ocultes.</div></li>
+      <li><span class="paso" data-icon="usuario" data-icon-size="14"></span><div><b>Nombre:</b> en la pestaña <b>Nombre</b> escribe el nombre y su cargo (del expositor o de quien sea) y presiona <b>Mostrar nombre</b>. Se queda abajo a la izquierda hasta que lo ocultes.</div></li>
       <li><span class="paso" data-icon="editar" data-icon-size="14"></span><div><b>¿No lo detectó?</b> Escríbelo en “O búscalo tú”: <code>Juan 3:16</code>, <code>himno 25</code>, <code>coro 7</code> o un pedazo de la letra, y presiona Enter.</div></li>
     </ol>
     <h3>Teclas rápidas</h3>

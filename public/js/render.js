@@ -88,7 +88,7 @@ export const LETREROS = {
 // Piezas que se pueden pedir por separado en el overlay (?solo=…), una fuente de OBS por cada una.
 export const PIEZAS_OBS = [
   ...Object.entries(LETREROS).map(([id, l]) => ({ id, name: 'Letrero: ' + l.name, icon: l.icon })),
-  { id: 'expositor', name: 'Nombre del expositor', icon: 'usuario' },
+  { id: 'expositor', name: 'Nombre', icon: 'usuario' },
   { id: 'logos', name: 'Logos fijos', icon: 'imagen' },
   { id: 'mensaje', name: 'Mensajes en pantalla completa', icon: 'texto' }
 ];

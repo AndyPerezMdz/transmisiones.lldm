@@ -23,7 +23,7 @@ let tipo = 'lectura';   // qué letrero se está editando en la pestaña de letr
 const KINDS = {
   banner: { intro: 'Cada letrero (cita, himno, coro, tema, ubicación) puede tener su propio diseño, lugar y tamaño. Elige arriba de la vista previa cuál estás editando.',
     tag: ['Etiqueta', '(“Lectura”)'], title: ['Título', '(“Juan 3:16”)'] },
-  speaker: { intro: 'Es el nombre de quien expone. Sale abajo a la izquierda, encima de la imagen central, y se queda hasta que lo ocultan desde la cabina.',
+  speaker: { intro: 'Es el letrero de Nombre: el de quien expone o de cualquier otra persona, con su cargo. Sale abajo a la izquierda, encima de la imagen central, y se queda hasta que lo ocultan desde la cabina.',
     tag: ['Cargo', '(“Ministro”)'], title: ['Nombre', '(“Hno. Juan Pérez”)'] }
 };
 let tab = 'banner';

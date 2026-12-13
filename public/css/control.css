@@ -292,6 +292,14 @@ body.cola-cerrada #cola, body.cola-cerrada #colaVaciar { display: none !importan
 .expositor > .btn { align-self: flex-start; min-width: 170px; }
 .expositor-tit { display: inline-flex; align-items: center; gap: 6px; font-weight: 650; color: var(--titulo); }
 
+/* Cargos guardados (Nombre): fichas chicas debajo del campo de cargo */
+.cargos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -2px; }
+.cargos .chip-nombre { padding: 0 2px 0 0; font-size: 12.5px; }
+.cargos .chip-nombre .usar { padding: 3px 4px 3px 10px; }
+.cargos .chip-nombre .quitar { width: 20px; height: 20px; }
+.cargos .cargo-mas { padding: 3px 10px; font-size: 12.5px; border-style: dashed; color: var(--suave); }
+.cargos .cargo-mas:hover { color: var(--titulo); }
+
 /* Letrero libre: texto arriba; etiqueta, fecha y hora en una fila; lugar y botón en otra */
 #avForm { display: grid; grid-template-columns: 1.4fr 1fr .8fr; gap: 8px 10px; align-items: end; }
 #avForm > #avText, #avForm > .recientes { grid-column: 1 / -1; }

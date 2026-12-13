@@ -30,8 +30,12 @@ export const ANIMS = {
 const ANIM_VIEJA = { deslizar: 'capas', 'deslizar-der': 'capas', subir: 'barra', bajar: 'barra', aparecer: 'enfoque', crecer: 'rebote',
   barrido: 'destello', desenfoque: 'enfoque' };
 export const animDe = a => ANIMS[a] ? a : ANIM_VIEJA[a] || 'barra';
-// Cuánto tarda la salida completa (texto, caja y barra), en múltiplos de la velocidad.
-const SALIDA = .85;
+// Cómo sale: igual que entra (a juego) o cualquiera de las mismas animaciones.
+export const SALIDAS = { igual: 'A juego con la entrada', ...ANIMS };
+const saleDe = d => d.salida && d.salida !== 'igual' && ANIMS[d.salida] ? d.salida : animDe(d.anim);
+// Cuánto tarda la salida completa (texto, caja y barra), en segundos a velocidad normal; n = letras del título.
+const SALIDA = { barra: .85, capas: .9, cortina: .92, enfoque: .85, rebote: .9, destello: .95 };
+const duracionSalida = (sale, n) => sale === 'onda' ? .9 + n * .018 : sale === 'maquina' ? .85 + n * .022 : SALIDA[sale] ?? .85;
 export const SPEEDS = { rapida: 0.3, normal: 0.55, lenta: 1 };
 // Estilos del letrero de la cabina (además del modo "su propio diseño" con imagen).
 export const STYLES = {
@@ -55,6 +59,7 @@ const lowerThird = ({ position, margin, tag, title }) => ({
   mode: 'default',              // 'default' | 'image'
   style: 'tarjeta',             // ver STYLES
   anim: 'barra', speed: 'normal',  // ver ANIMS y SPEEDS
+  salida: 'igual',              // ver SALIDAS
   position, size: 100, margin,  // margin: distancia al borde en px (x horizontal, y vertical)
   textSize: 100,                // tamaño de la letra, en % (aparte del tamaño del letrero)
   autoLetra: true,              // achica la letra sola si el texto no cabe en dos renglones
@@ -169,6 +174,7 @@ export function createBanner(stage, { kind = 'banner', path = kind === 'speaker'
   function build() {
     root.replaceChildren();
     root.dataset.anim = animDe(design.anim);
+    root.dataset.sale = saleDe(design);
     const dur = () => (SPEEDS[design.speed] ?? SPEEDS.normal);
     if (design.mode === 'image' && design.image?.url) {
       root.className = base() + ' lt-imagen';
@@ -261,7 +267,11 @@ export function createBanner(stage, { kind = 'banner', path = kind === 'speaker'
     // Con su propia imagen no hay bloque del punto: va escrito.
     if (punto && design.mode === 'image') { title = `Punto ${punto}: ${title}`; }
     if (t) t.textContent = tag || '';
-    if (ti) { ti.textContent = title || ''; if (design.mode !== 'image' && /^(onda|maquina)$/.test(root.dataset.anim)) partirEnLetras(ti); }
+    if (ti) {
+      ti.textContent = title || '';
+      root.style.setProperty('--n', String([...(title || '')].length));
+      if (design.mode !== 'image' && (/^(onda|maquina)$/.test(root.dataset.anim) || /^(onda|maquina)$/.test(root.dataset.sale))) partirEnLetras(ti);
+    }
     const bp = root.querySelector('.lt-punto');
     if (bp) { bp.hidden = !punto; bp.querySelector('.lt-num').textContent = punto || ''; }
     const sub = root.querySelector('.lt-sub');
@@ -288,7 +298,8 @@ export function createBanner(stage, { kind = 'banner', path = kind === 'speaker'
       if (root.classList.contains('on') && !instant) {
         // Cambia el texto: sale el que está (texto, caja, barra) y entra el nuevo.
         root.classList.replace('on', 'off');
-        swapTimer = setTimeout(() => { fill(next); entrar(); }, SALIDA * dur() / SPEEDS.normal * 1000 + 40);
+        const n = parseInt(root.style.getPropertyValue('--n')) || 0; // letras del título que se va
+        swapTimer = setTimeout(() => { fill(next); entrar(); }, duracionSalida(root.dataset.sale, n) * dur() / SPEEDS.normal * 1000 + 40);
       } else { fill(next); if (instant) root.classList.add('sin-anim'); entrar(); }
     },
     hide() { clearTimeout(swapTimer); if (root.classList.contains('on')) root.classList.replace('on', 'off'); },

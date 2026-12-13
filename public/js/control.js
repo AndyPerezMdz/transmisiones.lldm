@@ -27,7 +27,7 @@ let suggestions = [];
 const seen = new Map();
 let results = [], sel = 0;
 let state = { rev: 0, item: null, index: 0, blank: false, theme: '', tema: { subtema: '', puntos: [], punto: -1 }, letreros: {}, cola: [],
-  speaker: { visible: false, tag: '', title: '', seq: 0, until: 0 }, speakers: [], avisos: [],
+  speaker: { visible: false, tag: '', title: '', seq: 0, until: 0 }, speakers: [], cargos: [], avisos: [],
   settings: { ...DEFAULT_SETTINGS }, history: [] };
 
 // ---------- utilidades ----------
@@ -88,9 +88,17 @@ function showSpeaker(name, role) {
   const secs = Number(state.settings.speakerSeconds) || 0;
   state.speaker = { visible: true, tag: role, title: name, seq: state.speaker.seq + 1, until: secs > 0 ? Date.now() + secs * 1000 : 0 };
   state.speakers = [{ name, role }, ...state.speakers.filter(p => p.name !== name)].slice(0, 6);
+  if (role) guardarCargo(role);
   registrar('puestos', { kind: 'expositor', label: name + (role ? ' (' + role + ')' : '') });
   if (secs > 0) speakerTimer = setTimeout(() => { state.speaker = { ...state.speaker, visible: false }; commit(); }, secs * 1000);
   commit();
+}
+// Cargos que el equipo ha usado o agregado (Ministro, Bautizado…): un clic y se llena el campo.
+function guardarCargo(c) {
+  c = c.trim().slice(0, 60);
+  if (!c) return false;
+  state.cargos = [c, ...(state.cargos || []).filter(x => x.toLowerCase() !== c.toLowerCase())].slice(0, 24);
+  return true;
 }
 function hideSpeaker() { clearTimeout(speakerTimer); state.speaker = { ...state.speaker, visible: false }; commit(); }
 
@@ -195,6 +203,23 @@ function render() {
   $('btnSpeaker').textContent = sp.visible ? 'Ocultar nombre' : 'Mostrar nombre';
   $('btnSpeaker').className = 'btn ' + (sp.visible ? 'btn-sec activo' : 'btn-oro');
   if (sp.visible && document.activeElement !== $('spName') && document.activeElement !== $('spRole')) { $('spName').value = sp.title; $('spRole').value = sp.tag || ''; }
+  const cargos = $('spCargos'); cargos.replaceChildren();
+  for (const c of state.cargos || []) {
+    const chip = el('span', 'chip chip-nombre' + ($('spRole').value.trim().toLowerCase() === c.toLowerCase() ? ' activo' : ''));
+    const use = el('button', 'usar', c); use.type = 'button'; use.title = 'Usar este cargo';
+    use.onclick = () => { $('spRole').value = c; $('spRole').dispatchEvent(new Event('input')); render(); $('spName').value.trim() ? $('btnSpeaker').focus() : $('spName').focus(); };
+    const del = el('button', 'quitar'); del.append(icon('cerrar', { size: 12 })); del.type = 'button'; del.title = 'Quitar este cargo'; del.setAttribute('aria-label', 'Quitar cargo ' + c);
+    del.onclick = () => { state.cargos = state.cargos.filter(x => x !== c); commit(); };
+    chip.append(use, del); cargos.append(chip);
+  }
+  const mas = el('button', 'chip cargo-mas', '+ Guardar cargo'); mas.type = 'button';
+  mas.title = 'Guarda lo que escribiste en Cargo para usarlo con un clic';
+  mas.onclick = () => {
+    const c = $('spRole').value;
+    if (!c.trim()) { $('spRole').focus(); return toast('Escribe el cargo y luego presiona Guardar cargo.', 'info'); }
+    guardarCargo(c); commit(); toast('Cargo guardado: ' + c.trim(), 'ok');
+  };
+  cargos.append(mas);
   const rec = $('spRecent'); rec.replaceChildren();
   for (const p of state.speakers) {
     const chip = el('span', 'chip chip-nombre');
@@ -1237,6 +1262,7 @@ if (practica) { $('practicaBar').hidden = false; document.body.classList.add('pr
       state.speaker = { visible: false, tag: '', title: '', seq: 0, until: 0, ...state.speaker };
       state.speaker.visible = state.speaker.visible && (!state.speaker.until || state.speaker.until > Date.now());
       state.speakers ??= [];
+      state.cargos ??= [];
       state.avisos ??= [];
     }
     document.title = (saved?.name ? saved.name + ' · ' : '') + 'Cabina en Vivo';

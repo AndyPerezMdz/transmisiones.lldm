@@ -6,7 +6,7 @@ import { obsViewUrl } from './obs-vista.js';
 import { loadRoom, saveDesign, subscribe } from './live.js';
 import { createTurno } from './turno.js';
 import { $, el, toast, mountNav, modal, themeColors } from './ui.js';
-import { FONTS, POSITIONS, LADOS, ANIMS, STYLES, LAYER_SLOTS, LETREROS, DEFAULT_DESIGN, mergeDesign, placeLayer, apilar,
+import { FONTS, POSITIONS, LADOS, ANIMS, SALIDAS, STYLES, LAYER_SLOTS, LETREROS, DEFAULT_DESIGN, mergeDesign, placeLayer, apilar,
   createBanner, createLayers, createScreen, applyScreenDesign, fitStage } from './render.js';
 
 const room = roomId();
@@ -50,6 +50,7 @@ $('tabs').addEventListener('click', e => {
 // ---------- Opciones de los selects ----------
 for (const s of document.querySelectorAll('select.fuentes')) for (const [id, f] of Object.entries(FONTS)) s.append(new Option(f.name, id));
 for (const [id, n] of Object.entries(ANIMS)) document.querySelector('[data-b="anim"]').append(new Option(n, id));
+for (const [id, n] of Object.entries(SALIDAS)) document.querySelector('[data-b="salida"]').append(new Option(n, id));
 const posSel = document.querySelector('[data-b="position"]');
 for (const [id, n] of Object.entries(POSITIONS)) posSel.append(new Option(n, id));
 for (const [id, n] of Object.entries(LADOS)) document.querySelector('[data-b="lado"]').append(new Option(n, id));
@@ -359,8 +360,44 @@ $('playAnim').onclick = () => {
   const k = editPath(); if (!k) return;
   const b = instanceFor(k), sample = k === 'speaker' ? ['Ministro', 'Hno. Juan Pérez'] : LETREROS[tipo].sample;
   b.root.classList.remove('sin-anim'); b.hide();
-  setTimeout(() => b.show(...sample, k === 'speaker' ? {} : { ...LETREROS[tipo].extra }), 700);
-  setTimeout(() => b.root.classList.add('sin-anim'), 700 + 3200);
+  setTimeout(() => b.show(...sample, k === 'speaker' ? {} : { ...LETREROS[tipo].extra }), 1700);
+  setTimeout(() => b.root.classList.add('sin-anim'), 1700 + 3200);
+};
+
+// ---------- Aplicar la animación (entrada, salida y velocidad) a otros letreros ----------
+const NOMBRES_LT = { ...Object.fromEntries(Object.entries(LETREROS).map(([k, v]) => ['letreros.' + k, v.name])), speaker: 'Nombre' };
+function aplicarAnim(paths) {
+  const d = lt(); if (!d) return;
+  for (const p of paths) { const o = get(design, p); if (o && p !== editPath()) Object.assign(o, { anim: d.anim, salida: d.salida || 'igual', speed: d.speed }); }
+  changed();
+  toast(`Animación aplicada a ${paths.filter(p => p !== editPath()).length} letrero(s). Falta Guardar cambios.`, 'ok');
+}
+$('animTodos').onclick = async () => {
+  if (!editKind()) return;
+  if (!(await modal({ title: 'Aplicar a todos los letreros', text: 'Todos los letreros (también Nombre) quedan con la misma entrada, salida y velocidad que este. Su diseño y lugar no cambian.', ok: 'Aplicar a todos' }))) return;
+  aplicarAnim(Object.keys(NOMBRES_LT));
+};
+$('animElegir').onclick = () => {
+  if (!editKind()) return;
+  const actual = editPath();
+  const checks = Object.entries(NOMBRES_LT).map(([p, n]) => {
+    const c = el('input', { type: 'checkbox', value: p }); c.checked = p === actual; c.disabled = p === actual;
+    return el('label', { class: 'fila etiqueta elegir-lt' }, c, n + (p === actual ? ' (este)' : ''));
+  });
+  const todos = el('button', { type: 'button', class: 'btn btn-mini', text: 'Marcar todos', onclick: () => checks.forEach(l => { l.firstChild.checked = true; }) });
+  const ok = el('button', { class: 'btn btn-primario', value: 'ok', text: 'Aplicar' });
+  const dlg = el('dialog', {}, el('form', { method: 'dialog', class: 'dialogo' },
+    el('h2', { class: 'titulo', style: 'font-size:21px', text: '¿A qué letreros?' }),
+    el('p', { class: 'ayuda', text: 'Les pongo la misma entrada, salida y velocidad que a este. Su diseño y lugar no cambian.' }),
+    el('div', { class: 'elegir-lts' }, ...checks), todos,
+    el('div', { class: 'dialogo-pie' }, el('button', { class: 'btn btn-sec', value: 'cancel', text: 'Cancelar' }), ok)));
+  document.body.append(dlg);
+  dlg.addEventListener('close', () => {
+    const elegidos = checks.map(l => l.firstChild).filter(c => c.checked && !c.disabled).map(c => c.value);
+    dlg.remove();
+    if (dlg.returnValue === 'ok' && elegidos.length) aplicarAnim(elegidos);
+  });
+  dlg.showModal();
 };
 
 // ---------- Letrero / expositor: controles ----------

@@ -179,18 +179,61 @@
 @keyframes lt-rayo { 0% { opacity: 1; left: 0; } 85% { opacity: 1; left: calc(100% - 14px); } 100% { opacity: 0; left: calc(100% - 14px); } }
 @keyframes lt-rayo-der { 0% { opacity: 1; right: 0; } 85% { opacity: 1; right: calc(100% - 14px); } 100% { opacity: 0; right: calc(100% - 14px); } }
 
-/* ===== Salida (igual para todas): primero el texto, luego se cierra la caja y al final la barra ===== */
+/* ===== Salida: primero el texto, luego la caja y al final la barra. Cada animación tiene la suya (data-sale) =====
+   --tc: cuándo empieza a irse la caja; --tb: cuándo se encoge la barra (en segundos, por la velocidad --v). */
 .lt.lt-normal.off[data-anim] :is(.lt-caja, .lt-tag, .lt-title, .lt-sub, .lt-punto) { opacity: 1; filter: none; transform: none; clip-path: inset(0 0 0 0); }
 .lt.lt-normal.off[data-anim] :is(.lt-l, .lt-letras span, .lt-num) { opacity: 1; transform: none; }
-.lt-normal.off .lt-barra { transform: none; animation: lt-barra-sale calc(.3s * var(--v)) ease calc(.55s * var(--v)) forwards; }
+.lt-normal.off { --tc: .22s; --tb: .55s; }
+.lt-normal.off .lt-barra { transform: none; animation: lt-barra-sale calc(.3s * var(--v)) ease calc(var(--tb) * var(--v)) forwards; }
 .lt-normal.off :is(.lt-tag, .lt-title, .lt-sub) { animation: lt-texto-sale calc(.28s * var(--v)) ease forwards; }
 .lt-normal.off .lt-punto { animation: lt-punto-sale calc(.3s * var(--v)) ease calc(.05s * var(--v)) forwards; }
-.lt-normal.off .lt-caja { animation: lt-cerrar calc(.42s * var(--v)) cubic-bezier(.7,0,.3,1) calc(.22s * var(--v)) forwards; }
+.lt-normal.off .lt-caja { animation: lt-cerrar calc(.42s * var(--v)) cubic-bezier(.7,0,.3,1) calc(var(--tc) * var(--v)) forwards; }
 .lt-normal.off[data-lado="der"] .lt-caja { animation-name: lt-cerrar-der; }
 .lt-normal.off[data-lado="centro"] .lt-caja { animation-name: lt-cerrar-centro; }
 .lt-normal.off[data-lado="centro"] .lt-barra { animation-name: lt-barra-sale-x; }
+
+/* Deslizar en capas: el texto se va de lado y la caja lo sigue */
+.lt-normal.off[data-sale="capas"] { --tb: .6s; }
+.lt-normal.off[data-sale="capas"] :is(.lt-tag, .lt-title, .lt-sub) { animation: lt-sale-lado calc(.32s * var(--v)) cubic-bezier(.5,0,.75,0) forwards; }
+.lt-normal.off[data-sale="capas"] .lt-title { animation-delay: calc(.06s * var(--v)); }
+.lt-normal.off[data-sale="capas"] .lt-caja { animation: lt-sale-lado-caja calc(.42s * var(--v)) cubic-bezier(.5,0,.75,0) calc(var(--tc) * var(--v)) forwards; }
+/* Cortina: el texto se desenfoca y la caja se cierra hacia su línea del centro */
+.lt-normal.off[data-sale="cortina"] { --tc: .25s; --tb: .62s; }
+.lt-normal.off[data-sale="cortina"] :is(.lt-tag, .lt-title, .lt-sub) { animation: lt-sale-borroso calc(.3s * var(--v)) ease forwards; }
+.lt-normal.off[data-sale="cortina"] .lt-caja { animation: lt-cerrar-cortina calc(.42s * var(--v)) cubic-bezier(.7,0,.3,1) calc(var(--tc) * var(--v)) forwards; }
+/* Enfoque: todo se desenfoca y se desvanece, sin cambiar de tamaño */
+.lt-normal.off[data-sale="enfoque"] { --tc: .18s; }
+.lt-normal.off[data-sale="enfoque"] :is(.lt-tag, .lt-title, .lt-sub) { animation: lt-sale-borroso calc(.3s * var(--v)) ease forwards; }
+.lt-normal.off[data-sale="enfoque"] .lt-caja { animation: lt-sale-desenfoque calc(.45s * var(--v)) ease calc(var(--tc) * var(--v)) forwards; }
+.lt-normal.off[data-sale="enfoque"] .lt-barra { animation-name: lt-sale-borroso; }
+/* Rebote: el texto da un saltito y cae; la caja se infla tantito y se encoge */
+.lt-normal.off[data-sale="rebote"] { --tc: .22s; --tb: .6s; }
+.lt-normal.off[data-sale="rebote"] .lt-linea { overflow: visible; }
+.lt-normal.off[data-sale="rebote"] :is(.lt-tag, .lt-title, .lt-sub) { animation: lt-sale-salta calc(.4s * var(--v)) cubic-bezier(.5,0,.75,0) forwards; }
+.lt-normal.off[data-sale="rebote"] .lt-caja { transform-origin: calc(50% + var(--dir) * 50%) 50%;
+  animation: lt-sale-encoge calc(.45s * var(--v)) cubic-bezier(.6,-.4,.7,0) calc(var(--tc) * var(--v)) forwards; }
+/* Onda: las letras del título caen una por una; después se cierra la caja */
+.lt-normal.off[data-sale="onda"] { --tc: calc(.25s + var(--n, 12) * .018s); --tb: calc(.58s + var(--n, 12) * .018s); }
+.lt-normal.off[data-sale="onda"] .lt-title { animation: none; }
+.lt-normal.off[data-sale="onda"] .lt-linea:has(.lt-title) { overflow: visible; }
+.lt-normal.off[data-sale="onda"] .lt-title .lt-l { animation: lt-sale-ola calc(.35s * var(--v)) cubic-bezier(.5,0,.75,0) calc(var(--i) * .018s * var(--v)) forwards; }
+/* Máquina de escribir: se borra letra por letra, de atrás para adelante */
+.lt-normal.off[data-sale="maquina"] { --tc: calc(.2s + var(--n, 12) * .022s); --tb: calc(.53s + var(--n, 12) * .022s); }
+.lt-normal.off[data-sale="maquina"] .lt-title { animation: none; }
+.lt-normal.off[data-sale="maquina"] .lt-title .lt-l { animation: lt-sale-letra .01s linear calc((var(--n, 12) - var(--i)) * .022s * var(--v)) forwards; }
+.lt-normal.off[data-sale="maquina"] .lt-title::after { content: ""; display: inline-block; width: 4px; height: .9em; margin-left: 6px; vertical-align: -.08em; background: var(--lt-accent); }
+/* Destello: el rayo vuelve a cruzar y se lleva la caja */
+.lt-normal.off[data-sale="destello"] { --tc: .15s; --tb: .65s; }
+.lt-normal.off[data-sale="destello"] :is(.lt-tag, .lt-title, .lt-sub) { animation: lt-sale-borroso calc(.2s * var(--v)) ease forwards; }
+.lt-normal.off[data-sale="destello"] .lt-caja { animation: lt-cerrar-der calc(.55s * var(--v)) cubic-bezier(.7,0,.25,1) calc(var(--tc) * var(--v)) forwards; }
+.lt-normal.off[data-sale="destello"][data-lado="der"] .lt-caja { animation-name: lt-cerrar; }
+.lt-normal.off[data-sale="destello"] .lt-caja::before { content: ""; position: absolute; top: 0; bottom: 0; width: 14px; left: 0; z-index: 2; opacity: 0;
+  background: var(--lt-accent); box-shadow: 0 0 30px 6px color-mix(in srgb, var(--lt-accent) 60%, transparent);
+  animation: lt-rayo calc(.55s * var(--v)) cubic-bezier(.7,0,.25,1) calc(var(--tc) * var(--v)) forwards; }
+.lt-normal.off[data-sale="destello"][data-lado="der"] .lt-caja::before { left: auto; right: 0; animation-name: lt-rayo-der; }
+
 [data-style="minimal"].lt-normal.off .lt-caja { animation: none; }
-[data-style="minimal"].lt-normal.off :is(.lt-tag, .lt-title, .lt-sub) { animation-name: lt-texto-sale-fade; }
+[data-style="minimal"].lt-normal.off[data-sale="barra"] :is(.lt-tag, .lt-title, .lt-sub) { animation-name: lt-texto-sale-fade; }
 @keyframes lt-barra-sale { to { transform: scaleY(0); } }
 @keyframes lt-texto-sale { to { transform: translateY(-110%); } }
 @keyframes lt-texto-sale-fade { to { transform: translateY(-30%); opacity: 0; } }
@@ -198,7 +241,16 @@
 @keyframes lt-cerrar { to { clip-path: inset(0 100% 0 0); } }
 @keyframes lt-cerrar-der { to { clip-path: inset(0 0 0 100%); } }
 @keyframes lt-cerrar-centro { to { clip-path: inset(0 50% 0 50%); } }
+@keyframes lt-cerrar-cortina { to { clip-path: inset(50% 0 50% 0); } }
 @keyframes lt-barra-sale-x { to { transform: scaleX(0); } }
+@keyframes lt-sale-lado { to { opacity: 0; transform: translateX(calc(var(--dir) * 50px)); } }
+@keyframes lt-sale-lado-caja { to { opacity: 0; transform: translateX(calc(var(--dir) * 90px)); } }
+@keyframes lt-sale-borroso { to { opacity: 0; filter: blur(10px); } }
+@keyframes lt-sale-desenfoque { to { opacity: 0; filter: blur(16px); } }
+@keyframes lt-sale-salta { 35% { transform: translateY(-14px); opacity: 1; } 100% { transform: translateY(60px); opacity: 0; } }
+@keyframes lt-sale-encoge { 100% { transform: scale(.5); opacity: 0; } }
+@keyframes lt-sale-ola { to { opacity: 0; transform: translateY(45px) rotate(6deg); } }
+@keyframes lt-sale-letra { to { opacity: 0; } }
 
 .lt-imagen img { position: absolute; display: block; user-select: none; }
 .lt-imagen .lt-txt { position: absolute; line-height: 1.15; overflow: hidden; white-space: nowrap; }

@@ -137,3 +137,8 @@ input[type=range] { width: 100%; margin-top: 8px; }
 .lienzo .lienzo-stage { z-index: 1; }
 .aviso-obs { flex: 1 1 100%; margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--oro-suave); color: var(--titulo); }
 .como-en-vivo .tirador { display: none; }
+
+/* Aplicar la animación a otros letreros */
+.aplicar-anim { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--borde-fuerte); }
+.elegir-lts { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px 14px; }
+.elegir-lt { gap: 8px; align-items: center; text-transform: none; letter-spacing: 0; font-size: 14px; color: var(--titulo); }

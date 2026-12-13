@@ -128,9 +128,18 @@
 
       <label class="etiqueta">Cómo entra
         <select class="campo" data-b="anim"></select></label>
+      <label class="etiqueta">Cómo sale
+        <select class="campo" data-b="salida"></select></label>
       <label class="etiqueta">Velocidad
         <select class="campo" data-b="speed"><option value="rapida">Rápida</option><option value="normal">Normal</option><option value="lenta">Lenta</option></select></label>
-      <button type="button" class="btn btn-sec" id="playAnim" data-icon="play">Ver cómo entra</button>
+      <button type="button" class="btn btn-sec" id="playAnim" data-icon="play">Ver cómo sale y entra</button>
+      <div class="aplicar-anim">
+        <span class="chico">La animación que elijas es solo para este letrero.</span>
+        <div class="fila envuelve">
+          <button type="button" class="btn btn-mini" id="animTodos">Aplicar a todos</button>
+          <button type="button" class="btn btn-mini" id="animElegir">Elegir a cuáles…</button>
+        </div>
+      </div>
       <button type="button" class="btn btn-mini" id="resetBanner">Volver al diseño original</button>
     </aside>
 

@@ -412,3 +412,22 @@ test('el tema no sale solo: sin su letrero no tapa las TVs, y ponerlo pregunta a
   assert.deepEqual(errores, []);
   await ctx.close();
 });
+
+test('Nombre: los cargos que usas o guardas quedan a un clic', async () => {
+  const { ctx, abrir, errores } = await nuevo();
+  const cab = await abrir(sala());
+  await cab.waitForFunction(() => window.simularVoz);
+  await cab.click('.tab[data-tab="expositor"]');
+  await cab.fill('#spName', 'Hno. Juan Pérez'); await cab.fill('#spRole', 'Bautizado'); await cab.click('#btnSpeaker');
+  await cab.waitForSelector('#spCargos .chip-nombre:has-text("Bautizado")');
+  // Guardar uno a mano, sin ponerlo en pantalla
+  await cab.fill('#spRole', 'Diácono'); await cab.click('#spCargos .cargo-mas');
+  await cab.waitForSelector('#spCargos .chip-nombre:has-text("Diácono")');
+  await cab.fill('#spRole', ''); await cab.click('#spCargos .chip-nombre:has-text("Bautizado") .usar');
+  assert.equal(await cab.inputValue('#spRole'), 'Bautizado');
+  // Se quita con su ✕
+  await cab.click('#spCargos .chip-nombre:has-text("Diácono") .quitar');
+  await cab.waitForFunction(() => ![...document.querySelectorAll('#spCargos .usar')].some(b => b.textContent === 'Diácono'));
+  assert.deepEqual(errores, []);
+  await ctx.close();
+});

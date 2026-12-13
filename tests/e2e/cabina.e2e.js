@@ -307,14 +307,27 @@ test('puntos del tema: la voz los propone, la cita pregunta de qué punto es y s
   await cab.waitForSelector('#preguntaPunto:not([hidden])');
   await cab.click('#preguntaOps .chip:has-text("2")');
   assert.ok(await cab.locator('#puntosLista li:nth-child(2)').evaluate(li => li.classList.contains('actual')));
-  // "Tema y subtema" → el tema y, debajo, su punto
-  await modoTema(cab, 'tema-punto');
-  await ov.waitForFunction(() => { const t = [...document.querySelectorAll('.lt.on .lt-title')].map(b => b.textContent);
-    return t.includes('La oración') && t.includes('La familia cristiana'); });
-  // "Solo el subtema": se va el tema y queda el subtema con su punto
+  const titulos = () => ov.$$eval('.lt.on .lt-title, .lt.on .lt-tag', bs => bs.map(b => b.textContent).join(' | '));
+  const espera = fn => ov.waitForFunction(fn);
+  // "Tema": solo el tema
+  await modoTema(cab, 'tema');
+  await espera(() => [...document.querySelectorAll('.lt.on .lt-title')].some(b => b.textContent === 'La familia cristiana'));
+  // "Solo punto": se va el tema y queda el punto
   await modoTema(cab, 'punto');
-  await ov.waitForFunction(() => { const t = [...document.querySelectorAll('.lt.on .lt-title')].map(b => b.textContent);
+  await espera(() => { const t = [...document.querySelectorAll('.lt.on .lt-title')].map(b => b.textContent);
     return t.includes('La oración') && !t.includes('La familia cristiana'); });
+  // Con subtema: "Tema y subtema" (sin punto), "Solo subtema" y "Subtema y punto"
+  await escribeTema(cab, 'La familia cristiana'); await cab.fill('#subtema', 'El hogar como altar'); await cab.waitForTimeout(600);
+  await modoTema(cab, 'tema-sub');
+  await espera(() => { const t = [...document.querySelectorAll('.lt.on .lt-title')].map(b => b.textContent);
+    return t.includes('La familia cristiana') && t.includes('El hogar como altar') && !t.some(x => /Punto/.test(x)); });
+  await modoTema(cab, 'sub');
+  await espera(() => { const t = [...document.querySelectorAll('.lt.on .lt-title')].map(b => b.textContent);
+    return t.includes('El hogar como altar') && !t.includes('La familia cristiana'); });
+  await modoTema(cab, 'sub-punto');
+  await espera(() => [...document.querySelectorAll('.lt.on .lt-title')].some(b => b.textContent === 'Punto 2: La oración'));
+  assert.match(await titulos(), /El hogar como altar/);
+  await cab.fill('#subtema', ''); await cab.waitForTimeout(600);
   // "Nada", y con nada del tema al aire, marcar otro punto NO saca nada a la pantalla
   await modoTema(cab, 'nada');
   await ov.waitForFunction(() => ![...document.querySelectorAll('.lt.on .lt-title')].some(b => b.textContent === 'La oración'));
@@ -387,6 +400,14 @@ test('el tema no sale solo: sin su letrero no tapa las TVs, y ponerlo pregunta a
   await cab.waitForSelector('dialog[open]');
   await cab.click('dialog[open] button[value=cancel]');
   assert.equal(await cab.getAttribute('#temaModo [data-modo="nada"]', 'aria-checked'), 'true');
+  // "Solo punto" sin punto marcado: deja escoger cuál ahí mismo
+  await escribeTema(cab, 'La fe que vence al mundo');
+  await cab.click('#puntoAgregar'); await cab.keyboard.type('Creer'); await cab.click('#puntoAgregar'); await cab.keyboard.type('Vencer');
+  await cab.waitForTimeout(600);
+  await cab.click('#temaModo [data-modo="punto"]');
+  await cab.click('dialog[open] .elegir-punto .btn:has-text("Vencer")');
+  await cab.waitForFunction(() => document.querySelector('#temaModo [data-modo="punto"]').getAttribute('aria-checked') === 'true');
+  assert.match(await cab.textContent('#temaCual'), /Punto 2 de 2/);
   assert.deepEqual(errores, []);
   await ctx.close();
 });

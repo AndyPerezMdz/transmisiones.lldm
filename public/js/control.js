@@ -106,8 +106,7 @@ const actions = {
     if (item.kind === 'theme') state.theme = item.banner.title;
     // El mensaje no lleva letrero: ya es la pantalla completa.
     if (TYPE_OF[item.kind]) showLetrero(TYPE_OF[item.kind], item.banner.tag, item.banner.title);
-    if (item.kind === 'theme') showSubtema();
-    const clean = { ...ref }; delete clean.label;
+        const clean = { ...ref }; delete clean.label;
     state.history = [{ ref: clean, label: item.label, at: Date.now() }, ...state.history.filter(h => h.label !== item.label)].slice(0, 30);
     dropWhere(s => s.item.key === item.key);
     state.cola = (state.cola || []).filter(c => c.label !== item.label);
@@ -728,17 +727,19 @@ for (const b of document.querySelectorAll('dialog [data-cerrar]')) b.onclick = (
 // ---------- subtema y puntos del tema ----------
 // Se escriben a mano junto al tema o los propone la voz. El punto en el que van sale debajo
 // del tema en el letrero, y al poner una cita la cabina pregunta (sin estorbar) de qué punto es.
-// Letrero de subtema y punto, debajo del tema:
-//   subtema y punto → "El hogar como altar" / "Punto 2: La oración"
-//   solo subtema    → "Subtema" / "El hogar como altar"
-//   solo punto      → "Punto 2" / "La oración"
-function textoSubtema() {
+// Letrero de subtema y punto (debajo del tema). Qué lleva lo decide state.tema.ver:
+//   sub        → "Subtema" / "El hogar como altar"
+//   sub-punto  → "El hogar como altar" / "Punto 2: La oración"
+//   punto      → "Punto 2" / "La oración"
+function puntoActual() {
   const t = state.tema, i = t.punto ?? -1;
-  const p = i >= 0 && i < t.puntos.length ? { n: i + 1, texto: t.puntos[i] } : null;
-  if (t.subtema && p) return [t.subtema, `Punto ${p.n}${p.texto ? ': ' + p.texto : ''}`];
-  if (t.subtema) return ['Subtema', t.subtema];
-  if (p) return [`Punto ${p.n}`, p.texto || `Punto ${p.n}`];
-  return null;
+  return i >= 0 && i < t.puntos.length ? { n: i + 1, texto: t.puntos[i] } : null;
+}
+function textoSubtema(ver = state.tema.ver || 'sub') {
+  const t = state.tema, p = puntoActual();
+  if (ver === 'sub') return t.subtema ? ['Subtema', t.subtema] : null;
+  if (ver === 'punto') return p ? [`Punto ${p.n}`, p.texto || `Punto ${p.n}`] : null;
+  return t.subtema && p ? [t.subtema, `Punto ${p.n}${p.texto ? ': ' + p.texto : ''}`] : null;
 }
 function showSubtema() {
   const x = textoSubtema();
@@ -746,14 +747,12 @@ function showSubtema() {
   showLetrero('subtema', x[0], x[1]);
   return true;
 }
-// El tema con su subtema/punto desglosado debajo.
 function mostrarTema() {
   if (!state.theme) return;
   showLetrero('tema', 'Tema', state.theme);
-  showSubtema();
 }
-// Cambió el subtema o el punto: se actualiza lo que esté al aire (o sale el tema con su punto).
-// Solo actualiza lo que YA está al aire: marcar un punto nunca saca nada nuevo a la pantalla.
+// Cambió el tema, el subtema o el punto: se actualiza lo que YA está al aire.
+// Marcar un punto nunca saca nada nuevo a la pantalla.
 function refrescarLetreroTema() {
   if (ltOn('tema')) { if (state.theme) showLetrero('tema', 'Tema', state.theme); else hideLetrero('tema'); }
   if (ltOn('subtema')) showSubtema();
@@ -764,29 +763,74 @@ function setPunto(i, { label } = {}) {
   refrescarLetreroTema();
   commit();
 }
-// Qué del tema está al aire, según los letreros: nada | tema | tema-punto | punto.
+// Las opciones de la fila Tema (una a la vez): qué letreros prende y qué lleva el de abajo.
+const MODOS_TEMA = {
+  nada: { tema: false, ver: null, que: '' },
+  tema: { tema: true, ver: null, que: 'el tema' },
+  'tema-sub': { tema: true, ver: 'sub', que: 'el tema y el subtema' },
+  sub: { tema: false, ver: 'sub', que: 'solo el subtema' },
+  'sub-punto': { tema: false, ver: 'sub-punto', que: 'el subtema y el punto' },
+  punto: { tema: false, ver: 'punto', que: 'solo el punto' }
+};
+// Qué del tema está al aire, según los letreros.
 function modoTema() {
-  if (ltOn('tema')) return ltOn('subtema') ? 'tema-punto' : 'tema';
-  return ltOn('subtema') ? 'punto' : 'nada';
+  if (!ltOn('subtema')) return ltOn('tema') ? 'tema' : 'nada';
+  if (ltOn('tema')) return 'tema-sub';
+  return MODOS_TEMA[state.tema.ver] ? state.tema.ver : 'sub';
 }
-// La fila "En pantalla" es lo ÚNICO del tema que saca algo a la transmisión (una opción a la vez).
+// Qué falta para poder poner esa opción (texto del aviso), o '' si se puede.
+function faltaParaModo(modo) {
+  const m = MODOS_TEMA[modo], t = state.tema;
+  if (m.tema && !state.theme) return 'Primero escribe el tema.';
+  if ((m.ver === 'sub' || m.ver === 'sub-punto') && !t.subtema) return 'Primero escribe el subtema.';
+  if ((m.ver === 'punto' || m.ver === 'sub-punto') && !t.puntos.length) return 'Primero escribe los puntos del tema.';
+  return '';
+}
 // Pregunta antes de sacar el tema a la transmisión (se pica por accidente muy fácil).
 function confirmarTema(texto, que = 'el tema') {
   return modal({ title: '¿Poner ' + que + ' en la transmisión?', text: texto ? '“' + texto + '”' : '', ok: 'Sí, ponerlo' });
 }
+// Si la opción lleva el punto y no hay ninguno marcado, se escoge ahí mismo.
+function elegirPunto() {
+  return new Promise(resolve => {
+    const dlg = el('dialog'), caja = el('div', 'dialogo');
+    caja.append(el('h2', 'titulo', '¿En qué punto van?'), el('p', 'ayuda', 'Escoge el punto que sale en la pantalla.'));
+    const lista = el('div', 'elegir-punto');
+    state.tema.puntos.forEach((txt, i) => {
+      const b = el('button', 'btn btn-sec', `${i + 1}. ${txt || 'Punto ' + (i + 1)}`); b.type = 'button';
+      b.onclick = () => { dlg.returnValue = String(i); dlg.close(); };
+      lista.append(b);
+    });
+    const no = el('button', 'btn btn-mini', 'Cancelar'); no.type = 'button'; no.onclick = () => dlg.close();
+    const pie = el('div', 'dialogo-pie'); pie.append(no);
+    caja.append(lista, pie); dlg.append(caja); document.body.append(dlg);
+    dlg.addEventListener('close', () => { const v = dlg.returnValue; dlg.remove(); resolve(v === '' ? -1 : Number(v)); });
+    dlg.returnValue = ''; dlg.showModal();
+  });
+}
 async function setModoTema(modo) {
+  const m = MODOS_TEMA[modo];
+  if (!m) return;
   if (modo === 'nada') { hideLetrero('tema'); hideLetrero('subtema'); return commit(); }
   if (modo === modoTema()) return;
-  if (modo !== 'punto' && !state.theme) return toast('Primero escribe el tema.', 'info');
-  if (modo !== 'tema' && !textoSubtema()) return toast('Primero escribe el subtema o marca el punto en el que van.', 'info');
-  // Solo se pregunta al sacar el tema de la nada; si ya está al aire, cambiar de opción es directo.
-  if (modoTema() === 'nada') {
-  const x = textoSubtema();
-  const que = { tema: ['el tema', state.theme], 'tema-punto': ['el tema y el subtema', [state.theme, ...(x || [])].join(' · ')], punto: ['solo el subtema', (x || []).join(' · ')] }[modo];
-  if (!(await confirmarTema(que[1], que[0]))) return;
+  const falta = faltaParaModo(modo);
+  if (falta) { toast(falta, 'info'); setTab('tema'); return; }
+  const antes = modoTema();
+  // Lleva el punto y no hay ninguno marcado: escoger cuál (eso ya cuenta como confirmar).
+  let escogido = false;
+  if ((m.ver === 'punto' || m.ver === 'sub-punto') && !puntoActual()) {
+    const i = await elegirPunto();
+    if (i < 0) return;
+    state.tema.punto = i; escogido = true;
   }
-  if (modo === 'punto') hideLetrero('tema'); else showLetrero('tema', 'Tema', state.theme);
-  if (modo === 'tema') hideLetrero('subtema'); else showSubtema();
+  // Solo se pregunta al sacar el tema de la nada; si ya está al aire, cambiar de opción es directo.
+  if (antes === 'nada' && !escogido) {
+    const x = textoSubtema(m.ver || 'sub');
+    const texto = [m.tema ? state.theme : '', ...(m.ver ? x || [] : [])].filter(Boolean).join(' · ');
+    if (!(await confirmarTema(texto, m.que))) return;
+  }
+  if (m.tema) showLetrero('tema', 'Tema', state.theme); else hideLetrero('tema');
+  if (m.ver) { state.tema.ver = m.ver; showSubtema(); } else hideLetrero('subtema');
   commit();
 }
 for (const b of $('temaModo').children) b.onclick = () => setModoTema(b.dataset.modo);
@@ -804,10 +848,12 @@ function pintaTema(forzar = false) {
   for (const b of $('temaModo').children) {
     const m = b.dataset.modo;
     b.classList.toggle('activo', m === modo); b.setAttribute('aria-checked', String(m === modo));
-    b.disabled = m !== 'nada' && m !== modo && ((m !== 'punto' && !state.theme) || (m !== 'tema' && !x));
+    // No se deshabilita: si falta algo, al picarle te dice qué (y en el punto te deja escogerlo).
+    b.classList.toggle('falta', m !== 'nada' && m !== modo && !!faltaParaModo(m));
   }
-  const txt = { nada: 'Nada del tema está en la transmisión.', tema: 'Al aire: el tema.',
-    'tema-punto': 'Al aire: el tema y, debajo, ' + (x ? x.join(' · ') : 'el subtema') + '.', punto: 'Al aire: solo ' + (x ? x.join(' · ') : 'el subtema') + '.' };
+  const tema = ltOn('tema'), sub = ltOn('subtema') ? textoSubtema() : null;
+  const txt = { [modo]: modo === 'nada' ? 'Nada del tema está en la transmisión.'
+    : 'Al aire: ' + [tema ? 'el tema' : '', sub ? sub.join(' · ') : ''].filter(Boolean).join(' y, debajo, ') + '.' };
   $('temaAire').textContent = txt[modo];
   $('temaAire').classList.toggle('vivo', modo !== 'nada');
   $('tabTemaOn').hidden = modo === 'nada';

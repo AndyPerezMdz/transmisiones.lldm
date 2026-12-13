@@ -3,6 +3,7 @@ import { demo, supa, qs, myTeams, pickTeam, manualUrl } from './db.js';
 import { SUPABASE_URL } from '../config.js';
 import './errores.js';
 import { icon, hydrateIcons } from './icons.js';
+import { miPerfil, iniciarPreferencias } from './perfil-datos.js';
 export { icon };
 
 export const $ = id => document.getElementById(id);
@@ -45,6 +46,12 @@ export function themeButton(extraClass = '') {
     try { localStorage.setItem('tema', dark ? 'oscuro' : 'claro'); } catch {}
     paint();
   };
+  // El tema elegido en otra computadora llega con las preferencias del perfil.
+  addEventListener('preferencias', e => {
+    if (!e.detail.cambiadas.includes('tema')) return;
+    let t = 'oscuro'; try { t = localStorage.getItem('tema') || 'oscuro'; } catch {}
+    document.documentElement.classList.toggle('dark', t === 'oscuro'); paint();
+  });
   paint();
   return b;
 }
@@ -122,6 +129,10 @@ export function mountNav(active, { roomName = '' } = {}) {
     catch (err) { w?.close(); toast(err.message, 'info'); }
   };
   help.hidden = true;
+  // Mi perfil: la inicial (o la foto) de quien tiene la sesión abierta.
+  const perfil = el('a', { class: 'nav-boton nav-perfil' + (active === 'perfil' ? ' activo' : ''), href: withDemo('/perfil'), title: 'Mi perfil', 'aria-label': 'Mi perfil' },
+    el('span', { class: 'nav-avatar', text: '·' }));
+  pintarAvatar(perfil.firstChild);
   const sala_ = sala ? el('span', { class: 'nav-sala', id: 'navSala', text: roomName || '…' }) : el('span', { class: 'nav-sala', id: 'navSala', hidden: true });
   const linkList = () => el('nav', { class: 'nav-links' }, links.map(l => el('a', { href: l.href, class: l.id === active ? 'activo' : null },
     icon(l.icon, { size: 16 }), el('span', { text: l.n }))));
@@ -131,9 +142,10 @@ export function mountNav(active, { roomName = '' } = {}) {
         el('img', { src: '/img/antorcha-clara.png', alt: '' }),
         el('span', {}, el('b', { text: 'Cabina en Vivo' }), el('small', { text: 'La Luz del Mundo' }))),
       linkList(),
-      el('div', { class: 'nav-der' }, sala_, manual, help, themeButton(),
+      el('div', { class: 'nav-der' }, sala_, perfil, manual, help, themeButton(),
         demo ? el('span', { class: 'nav-boton', title: 'Sin base de datos', text: 'Demo' }) : salir)));
   document.body.prepend(header);
+  iniciarPreferencias();
   marcarDesliz(header.querySelector('.nav-links'));
   // Modo de prueba: que nadie lo confunda con la cabina real.
   if (demo && SUPABASE_URL) {
@@ -145,6 +157,16 @@ export function mountNav(active, { roomName = '' } = {}) {
   // Pinta la app con la paleta del equipo (ya se aplicó la última conocida antes de dibujar).
   myTeams().then(ts => { const t = pickTeam(ts); if (t) applyTheme(t.theme); }).catch(() => {});
   return header;
+}
+
+// La foto de la persona, o su inicial si no tiene.
+export async function pintarAvatar(nodo, p) {
+  p ??= await miPerfil();
+  if (!p) return;
+  const nombre = p.nombre || p.email || '';
+  nodo.title = nombre;
+  if (p.fotoUrl) { nodo.textContent = ''; nodo.style.backgroundImage = `url("${p.fotoUrl}")`; nodo.classList.add('con-foto'); }
+  else { nodo.style.backgroundImage = ''; nodo.classList.remove('con-foto'); nodo.textContent = (nombre.trim().charAt(0) || '?').toUpperCase(); }
 }
 
 // Evita que Enter o Espacio repitan el último botón que se presionó con el mouse.

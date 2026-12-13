@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e0e11">
+<title>Mi perfil · Cabina en Vivo</title>
+<link rel="icon" href="/img/icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/img/icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<script>try{var d=document.documentElement,t=localStorage.getItem('tema');if(!t)t='oscuro';if(t==='oscuro')d.classList.add('dark');var c=JSON.parse(localStorage.getItem('cabina-colores')||'null');if(c&&c.p&&c.a){d.style.setProperty('--p',c.p);d.style.setProperty('--a',c.a)}}catch(e){}</script>
+<link rel="stylesheet" href="/css/base.css">
+<style>
+  .perfil { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; align-items: start; }
+  .columna { display: flex; flex-direction: column; gap: 16px; }
+  .tarjeta form, .tarjeta .pila { display: flex; flex-direction: column; gap: 14px; }
+  .quien { display: flex; align-items: center; gap: 18px; }
+  .foto-grande { position: relative; flex: none; width: 112px; height: 112px; border-radius: 50%; border: 0; padding: 0; cursor: pointer;
+    background: linear-gradient(to bottom, var(--oro-claro), var(--oro)) center / cover no-repeat; color: var(--marca-oscuro, #17140d);
+    font: 800 42px var(--sans); display: flex; align-items: center; justify-content: center; }
+  .foto-grande::after { content: "Cambiar"; position: absolute; inset: auto 0 0; padding: 6px 0 9px; border-radius: 0 0 56px 56px; font: 700 11px var(--sans);
+    color: #fff; background: rgb(0 0 0 / .55); opacity: 0; transition: opacity .2s; }
+  .foto-grande:hover::after, .foto-grande:focus-visible::after { opacity: 1; }
+  .foto-grande:disabled { cursor: default; } .foto-grande:disabled::after { display: none; }
+  .quien .fila { flex-wrap: wrap; gap: 6px; }
+  .correo { color: var(--suave); font-size: 14px; overflow-wrap: anywhere; }
+  .aviso-sql { padding: 12px 14px; border-radius: 12px; border: 1px dashed var(--oro); background: var(--oro-suave); color: var(--titulo); font-size: 14px; }
+  .opciones { display: flex; flex-direction: column; gap: 10px; }
+  .opcion { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; color: var(--titulo); cursor: pointer; }
+  .opcion input { margin-top: 4px; }
+  .opcion small { display: block; color: var(--suave); font-size: 13px; }
+  .segmento-tema { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; border: 1px solid var(--borde); align-self: flex-start; }
+  .segmento-tema button { border: 0; border-radius: 9px; padding: 8px 16px; background: transparent; color: var(--suave); font: 600 13.5px var(--sans); cursor: pointer; }
+  .segmento-tema button.activo { background: var(--oro-suave); color: var(--titulo); box-shadow: inset 0 0 0 1px var(--oro); }
+  .que-sigue { margin: 0; padding-left: 18px; color: var(--suave); font-size: 14px; display: flex; flex-direction: column; gap: 3px; }
+  .acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+  @media (max-width: 900px) { .perfil { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main class="pagina">
+  <div class="pagina-cabeza">
+    <div>
+      <h1>Mi perfil</h1>
+      <p class="ayuda">Cómo te ve tu equipo y cómo quieres que se vea la cabina, en cualquier computadora donde entres.</p>
+    </div>
+  </div>
+  <div class="aviso-sql" id="avisoSql" hidden>
+    Falta un paso en la base de datos: corre <b>supabase/todo.sql</b> en Supabase (SQL Editor). Mientras tanto, tu nombre sí se guarda,
+    pero la foto no se puede subir y tus preferencias se quedan solo en esta computadora.
+  </div>
+  <div class="perfil">
+    <div class="columna">
+      <section class="tarjeta">
+        <form id="datosForm" autocomplete="off">
+          <h2>Cómo te ve tu equipo</h2>
+          <div class="quien">
+            <button type="button" class="foto-grande" id="foto" title="Cambiar la foto" aria-label="Cambiar la foto">?</button>
+            <div class="pila" style="gap:8px;min-width:0">
+              <span class="correo" id="correo"></span>
+              <div class="fila">
+                <button type="button" class="btn btn-sec" id="fotoCambiar" data-icon="imagen" data-icon-size="15">Subir foto</button>
+                <button type="button" class="btn btn-mini" id="fotoQuitar" hidden>Quitar foto</button>
+              </div>
+              <span class="chico">Cuadrada se ve mejor. Solo la ve tu equipo.</span>
+            </div>
+          </div>
+          <input type="file" id="fotoArchivo" accept="image/png,image/jpeg,image/webp" hidden>
+          <label class="etiqueta">Tu nombre
+            <input class="campo" id="nombre" maxlength="80" placeholder="Como quieres que te vean, ej. Andrés Pérez" required>
+          </label>
+          <div><button class="btn btn-primario" type="submit" id="guardarDatos">Guardar</button></div>
+        </form>
+      </section>
+      <section class="tarjeta">
+        <form id="claveForm" autocomplete="off">
+          <h2>Contraseña</h2>
+          <label class="etiqueta">Contraseña nueva
+            <input class="campo" id="clave1" type="password" minlength="8" autocomplete="new-password" placeholder="Al menos 8 letras o números">
+          </label>
+          <label class="etiqueta">Repítela
+            <input class="campo" id="clave2" type="password" minlength="8" autocomplete="new-password">
+          </label>
+          <div><button class="btn btn-sec" type="submit">Cambiar contraseña</button></div>
+        </form>
+      </section>
+    </div>
+    <div class="columna">
+      <section class="tarjeta">
+        <div class="pila">
+          <h2>Tus preferencias</h2>
+          <span class="etiqueta">Tema</span>
+          <div class="segmento-tema" id="temaSel" role="radiogroup" aria-label="Tema">
+            <button type="button" role="radio" data-tema="oscuro">Oscuro</button>
+            <button type="button" role="radio" data-tema="claro">Claro</button>
+          </div>
+          <div class="opciones">
+            <label class="opcion"><input type="checkbox" id="experto"><span>Modo experto<small>Esconde explicaciones y ejemplos en la cabina.</small></span></label>
+            <label class="opcion"><input type="checkbox" id="sinc"><span>Usar las mismas preferencias en todas mis computadoras
+              <small>Lo que cambies aquí o en la cabina te sigue a donde entres con tu cuenta.</small></span></label>
+          </div>
+          <span class="chico">Lo que te sigue:</span>
+          <ul class="que-sigue">
+            <li>El tema claro u oscuro y el modo experto.</li>
+            <li>Si tienes plegados Sugerencias, Para después y Lo último que pusiste.</li>
+            <li>La vista previa de cada sala (Simulada u OBS en vivo).</li>
+          </ul>
+        </div>
+      </section>
+      <section class="tarjeta">
+        <div class="pila">
+          <h2>Tus sesiones</h2>
+          <p class="ayuda" style="margin:0">¿Entraste en una computadora que no es tuya o se te olvidó salir en el templo? Ciérrala desde aquí.</p>
+          <div class="acciones">
+            <button type="button" class="btn btn-sec" id="salirOtras">Cerrar sesión en las demás computadoras</button>
+            <button type="button" class="btn btn-mini" id="salirAqui" data-icon="salir" data-icon-size="15">Salir aquí</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+<script type="module" src="/js/perfil.js"></script>
+</body>
+</html>

@@ -3,17 +3,29 @@ import { demo, supa, requireSession, currentTeam, loadSongs } from './db.js';
 import { loadRoom, saveDesign } from './live.js';
 import { normalizeSong } from './song-text.js';
 import { $, el, toast, mountNav, modal, PALETTES, applyTheme, themeColors } from './ui.js';
+import { urlFoto } from './perfil-datos.js';
 
 let sb = null, team = null, me = null;
 const isAdmin = () => team?.role === 'admin';
 const ROLE = { admin: 'Administrador', miembro: 'Miembro' };
 
-function person({ name, email, role, you, actions }) {
+function person({ name, email, role, you, actions, user_id }) {
   const label = name || email || 'Sin nombre';
-  return el('li', { class: 'persona' },
+  return el('li', { class: 'persona', 'data-uid': user_id },
     el('span', { class: 'inicial', text: label.trim().charAt(0).toUpperCase() || '?' }),
     el('div', {}, el('b', { text: label + (you ? ' (tú)' : '') }), el('span', { class: 'chico', text: name ? email || '' : '' })),
     el('div', { class: 'acc' }, actions || el('span', { class: 'rol ' + role, text: ROLE[role] || role })));
+}
+
+// Fotos de perfil (si ya se corrió el SQL de perfiles): reemplazan la inicial.
+async function fotosDelEquipo(ids) {
+  const { data, error } = await sb.from('perfiles').select('id, foto').in('id', ids).not('foto', 'is', null);
+  if (error || !data) return;
+  for (const p of data) {
+    const url = await urlFoto(p.foto); if (!url) continue;
+    const ini = document.querySelector(`.persona[data-uid="${p.id}"] .inicial`);
+    if (ini) { ini.textContent = ''; ini.style.background = `center / cover no-repeat url("${url}")`; }
+  }
 }
 
 async function load() {
@@ -64,6 +76,7 @@ async function load() {
     }
     return person({ ...m, you, actions });
   }));
+  fotosDelEquipo(members.map(m => m.user_id)).catch(() => {});
   if (isAdmin()) {
     const { data: invites } = await sb.from('team_invites').select('email, role, created_at').eq('team_id', team.id).order('created_at');
     $('pendingBox').hidden = !invites?.length;

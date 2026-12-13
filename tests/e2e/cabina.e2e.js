@@ -141,7 +141,7 @@ test('la cabina cabe en una laptop sin scroll de página', async () => {
 
 test('ninguna página truena ni se sale de lado en celular', async () => {
   const { ctx, abrir, errores } = await nuevo({ width: 390, height: 844 });
-  for (const ruta of ['/?demo', sala(), '/diseno?sala=demo&demo', '/cantos?demo', '/equipo?demo', '/oido?sala=demo&demo']) {
+  for (const ruta of ['/?demo', sala(), '/diseno?sala=demo&demo', '/cantos?demo', '/equipo?demo', '/perfil?demo', '/oido?sala=demo&demo']) {
     const p = await abrir(ruta);
     await p.waitForTimeout(800);
     const deLado = await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
@@ -428,6 +428,26 @@ test('Nombre: los cargos que usas o guardas quedan a un clic', async () => {
   // Se quita con su ✕
   await cab.click('#spCargos .chip-nombre:has-text("Diácono") .quitar');
   await cab.waitForFunction(() => ![...document.querySelectorAll('#spCargos .usar')].some(b => b.textContent === 'Diácono'));
+  assert.deepEqual(errores, []);
+  await ctx.close();
+});
+
+test('Mi perfil: el nombre y la foto se ven en la barra de arriba', async () => {
+  const { ctx, abrir, errores } = await nuevo();
+  const p = await abrir('/perfil?demo');
+  await p.waitForSelector('.nav-avatar');
+  await p.fill('#nombre', 'Andrés Pérez'); await p.click('#guardarDatos');
+  await p.waitForFunction(() => document.querySelector('.nav-avatar').textContent === 'A');
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP4z8DwHwyBDCAGIYMBAJ1HCfcj/wZ+AAAAAElFTkSuQmCC', 'base64');
+  await p.setInputFiles('#fotoArchivo', { name: 'f.png', mimeType: 'image/png', buffer: png });
+  await p.waitForFunction(() => document.querySelector('.nav-avatar').classList.contains('con-foto'));
+  assert.ok(await p.locator('#fotoQuitar').isVisible());
+  // El tema elegido aquí se aplica al momento
+  await p.click('#temaSel [data-tema="claro"]');
+  assert.equal(await p.evaluate(() => document.documentElement.classList.contains('dark')), false);
+  // En la cabina se queda el avatar a la vista (no se esconde en el menú)
+  const cab = await abrir(sala());
+  await cab.waitForSelector('.nav-der .nav-perfil .nav-avatar.con-foto');
   assert.deepEqual(errores, []);
   await ctx.close();
 });

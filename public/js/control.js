@@ -1200,6 +1200,15 @@ const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } 
 function setExperto(on) { document.body.classList.toggle('experto', on); $('modoExperto').checked = on; const e = leer(EXP_KEY, {}); guardar(EXP_KEY, { ...e, on }); }
 $('modoExperto').onchange = e => setExperto(e.target.checked);
 setExperto(!!leer(EXP_KEY, {}).on);
+// Preferencias que llegan del perfil (las eligió en otra computadora): se aplican sin recargar.
+addEventListener('preferencias', e => {
+  const c = e.detail.cambiadas;
+  if (c.includes(EXP_KEY)) { const on = !!leer(EXP_KEY, {}).on; document.body.classList.toggle('experto', on); $('modoExperto').checked = on; }
+  if (c.includes(PLEGAR_KEY)) setVozPlegada(localStorage.getItem(PLEGAR_KEY) === '1', false);
+  if (c.includes(HIST_KEY)) setHist(localStorage.getItem(HIST_KEY) !== '0');
+  if (c.includes(COLA_KEY)) setCola(localStorage.getItem(COLA_KEY) === '1');
+  if (c.includes(VISTA_KEY)) setVista(vistaGuardada());
+});
 // Cuenta los días en que se usó la cabina de verdad (al menos 5 cosas puestas en pantalla).
 function contarUso() {
   if (practica || demo) return;

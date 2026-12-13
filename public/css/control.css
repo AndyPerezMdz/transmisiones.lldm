@@ -15,7 +15,7 @@
 
 .cab-grid { display: grid; gap: 16px; align-items: start;
   /* Como OBS: a la izquierda lo que se escucha y el tema; al centro la transmisión; a la derecha lo que se pone. */
-  grid-template-columns: minmax(0, .95fr) minmax(0, 1.4fr) minmax(0, 1fr); grid-template-areas: "voz aire poner" "tema aire poner"; }
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.65fr) minmax(0, .95fr); grid-template-areas: "voz aire poner" "tema aire poner"; }
 #voicePanel { grid-area: voz; } #temaPanel { grid-area: tema; } .col-poner { grid-area: poner; }
 .col { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--r); box-shadow: var(--sombra); overflow: hidden; min-width: 0; }
 .col-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 22px 26px 0; }
@@ -376,15 +376,10 @@ body.experto #noHistory, body.experto .otra-laptop .ayuda { display: none !impor
   .ampliar { font-size: 0; gap: 0; padding: 8px; }
 }
 
-/* Laptop ancha pero muy baja (raro): monitor chico */
-@media (min-width: 1101px) and (height < 620px) {
-  .col-aire .monitor, .col-aire .monitor-pie { width: min(100%, calc(27vh * 16 / 9)); }
-  .ahora-titulo { font-size: 28px; }
-  .col-aire .col-cuerpo { gap: 10px; }
-}
 
-/* Laptop: todo a la vista, sin scroll de página; cada panel hace scroll por dentro */
-@media (min-width: 1101px) and (min-height: 620px) {
+/* Laptop: todo a la vista, sin scroll de página; cada panel hace scroll por dentro.
+   Desde 500 de alto: con la escala de Windows al 125-150 % una laptop se ve como 1280 × 600. */
+@media (min-width: 1101px) and (min-height: 500px) {
   .cab { height: calc(100dvh - 69px); padding: 12px 18px; gap: 10px; overflow: hidden; }
   body:has(.aviso-demo) .cab { height: calc(100dvh - 69px - 38px); }
   /* Izquierda: Escuchar arriba (lo que sobra) y el Tema abajo (lo que necesita, hasta 60 %). */
@@ -430,19 +425,21 @@ body.experto #noHistory, body.experto .otra-laptop .ayuda { display: none !impor
   #voicePanel details.oido summary { font-size: 14px; }
 }
 /* Laptop común (hasta 860 de alto): todo más compacto para que quepan las tres columnas */
-@media (min-width: 1101px) and (min-height: 620px) and (max-height: 860px) {
+@media (min-width: 1101px) and (min-height: 500px) and (max-height: 860px) {
   .cab { padding: 10px 12px; }
-  .cab-grid { gap: 10px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr); }
+  .cab-grid { gap: 10px; grid-template-columns: minmax(0, .85fr) minmax(0, 1.6fr) minmax(0, .95fr); }
   .col-cab { padding: 12px 16px 0; gap: 6px; }
   .col-cab h3 { font-size: 19px; }
   .col-cuerpo { padding: 10px 16px 12px; }
   .col-tabs { padding: 6px 14px 0; }
   .tab { margin-right: 12px; letter-spacing: .08em; }
   #btnMicTest .largo { display: none; }
+  .hist-toggle h3, .hist-cabeza h3 { letter-spacing: .08em; white-space: nowrap; }
   .card { padding: 10px 12px; gap: 2px 10px; }
   .card .label { font-size: 20px; }
   .card .acc .btn-primario { padding: 0 10px; }
   .registro { flex-wrap: wrap; }
+  .registro .fila { flex: 1 1 auto; flex-wrap: wrap; }
   /* Tema: etiqueta a la izquierda de su campo, para que quepa sin scroll */
   .tema-cuerpo { gap: 8px; }
   label.tema-campo { display: grid; grid-template-columns: 78px minmax(0, 1fr); align-items: center; gap: 8px; }
@@ -469,7 +466,15 @@ body.experto #noHistory, body.experto .otra-laptop .ayuda { display: none !impor
   .partes li { width: 150px; padding: 6px 8px; }
   .partes li span { -webkit-line-clamp: 1; }
   .results .hint { display: none; }
-  .col-aire .monitor, .col-aire .monitor-pie { width: min(100%, calc((100dvh - 430px) * 16 / 9)); align-self: center; }
+  /* La vista de la transmisión es lo más grande: todo el ancho del centro, y solo se achica
+     lo necesario para que debajo siempre se vean el título y los botones. */
+  .col-aire .monitor { width: min(100%, calc((100dvh - 270px) * 16 / 9)); align-self: center; }
+  body:has(.aviso-demo) .col-aire .monitor { width: min(100%, calc((100dvh - 308px) * 16 / 9)); }
+  /* Escuchando desde otra computadora: compacto */
+  .oido-remoto { padding: 8px 10px; gap: 4px; font-size: 13px; }
+  .oido-remoto b { font-size: 13.5px; }
+  .oido-remoto .parcial { font-size: 13px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  #voicePanel .col-cuerpo > .ayuda { display: none; }
   .ahora-info { padding-top: 0; }
   .ahora-titulo { font-size: 24px; }
   .ahora-sub { font-size: 14px; min-height: 0; }

@@ -360,7 +360,7 @@ $('playAnim').onclick = () => {
   const b = instanceFor(k), sample = k === 'speaker' ? ['Ministro', 'Hno. Juan Pérez'] : LETREROS[tipo].sample;
   b.root.classList.remove('sin-anim'); b.hide();
   setTimeout(() => b.show(...sample, k === 'speaker' ? {} : { ...LETREROS[tipo].extra }), 700);
-  setTimeout(() => b.root.classList.add('sin-anim'), 700 + 1200);
+  setTimeout(() => b.root.classList.add('sin-anim'), 700 + 3200);
 };
 
 // ---------- Letrero / expositor: controles ----------
@@ -398,7 +398,7 @@ function showValues() {
   if (k) {
     for (const s of document.querySelectorAll('[data-show]')) {
       const v = get(lt(), s.dataset.show);
-      s.textContent = s.dataset.show === 'size' ? v + '%' : v != null ? v + ' px' : '';
+      s.textContent = s.dataset.show === 'size' || s.dataset.show === 'textSize' ? v + '%' : v != null ? v + ' px' : '';
     }
     for (const s of document.querySelectorAll('[data-tshow]')) s.textContent = lt()[selected][s.dataset.tshow] + ' px';
   }

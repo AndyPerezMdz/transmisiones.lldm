@@ -66,6 +66,8 @@ Cada tipo de letrero (cita, himno, coro, tema, ubicación y letrero libre) es in
 
 **Acomodo de la cabina** (como OBS): a la izquierda, solo *Sugerencias* (lo que escucha la voz; su menú ⋯ tiene Probar el micrófono, Oído en otra laptop y Registro del culto); al centro, la vista de la transmisión (lo más grande), el título con sus botones, las partes, la fila *Tema* y los letreros *Al aire*; a la derecha, *Poner* en pestañas (Buscar · Tema · Expositor · Libre · Mensaje), con *Para después* y *Lo último que pusiste* plegados al fondo. Arriba, una barra delgada con el semáforo (OBS, Mic, Red) y un menú ⋯ con Ajustes, Cómo conectar OBS, el manual y la guía. En tableta y celular va todo en una columna.
 
+**Letreros:** siempre entra primero el letrero (la barra de color se estira y la caja se abre) y después el texto, cada uno con su animación; al salir se va primero el texto, luego la caja y al final la barra. Animaciones (en Diseño, una por letrero): *Barra y máscara, Deslizar en capas, Cortina, Enfoque, Rebote, Onda, Máquina de escribir y Destello*. El punto del tema sale en un bloque a la izquierda con "PUNTO" en letras paradas y el número grande. El tema y el subtema van de inicio **abajo al centro** y crecen del centro hacia los lados; en Diseño hay *Tamaño de la letra* (manual) y *Achicar la letra sola si el texto es largo* (automático).
+
 **Tema del culto** (pestaña *Tema*, a la derecha):
 
 - **Tema y subtema:** son campos. Corregirlos no borra nada; para empezar otro tema está el botón *Tema nuevo*.

@@ -325,7 +325,8 @@ test('puntos del tema: la voz los propone, la cita pregunta de qué punto es y s
   await espera(() => { const t = [...document.querySelectorAll('.lt.on .lt-title')].map(b => b.textContent);
     return t.includes('El hogar como altar') && !t.includes('La familia cristiana'); });
   await modoTema(cab, 'sub-punto');
-  await espera(() => [...document.querySelectorAll('.lt.on .lt-title')].some(b => b.textContent === 'Punto 2: La oración'));
+  await espera(() => [...document.querySelectorAll('.lt.on')].some(l => l.querySelector('.lt-title')?.textContent === 'La oración'
+    && l.querySelector('.lt-punto:not([hidden]) .lt-num')?.textContent === '2'));
   assert.match(await titulos(), /El hogar como altar/);
   await cab.fill('#subtema', ''); await cab.waitForTimeout(600);
   // "Nada", y con nada del tema al aire, marcar otro punto NO saca nada a la pantalla

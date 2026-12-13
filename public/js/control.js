@@ -63,12 +63,12 @@ const vacio = () => ({ visible: false, tag: '', title: '', fecha: '', lugar: '',
 const ltTimers = {};
 const lt = t => (state.letreros[t] ??= vacio());
 const ltOn = t => !!state.letreros[t]?.visible;
-function showLetrero(type, tag, title, { secs = Number(state.settings.bannerSeconds), fecha = '', lugar = '', nota = '' } = {}) {
+function showLetrero(type, tag, title, { secs = Number(state.settings.bannerSeconds), fecha = '', lugar = '', nota = '', punto = 0 } = {}) {
   clearTimeout(ltTimers[type]);
   if (!state.settings.showBanner || !title) { hideLetrero(type); return; }
   if (type === 'himno') hideLetrero('coro');
   if (type === 'coro') hideLetrero('himno');
-  state.letreros[type] = { visible: true, tag, title, fecha, lugar, nota, seq: lt(type).seq + 1, until: secs > 0 ? Date.now() + secs * 1000 : 0 };
+  state.letreros[type] = { visible: true, tag, title, fecha, lugar, nota, punto, seq: lt(type).seq + 1, until: secs > 0 ? Date.now() + secs * 1000 : 0 };
   if (secs > 0) ltTimers[type] = setTimeout(() => { hideLetrero(type); commit(); }, secs * 1000);
 }
 function hideLetrero(type) { clearTimeout(ltTimers[type]); if (state.letreros[type]) state.letreros[type] = { ...state.letreros[type], visible: false }; }
@@ -179,7 +179,7 @@ function render() {
   for (const t of on) {
     const o = state.letreros[t];
     const chip = el('span', 'chip chip-nombre chip-aire');
-    chip.append(el('span', 'usar', LT_NOMBRE[t] + ': ' + o.title));
+    chip.append(el('span', 'usar', LT_NOMBRE[t] + ': ' + (o.punto ? `Punto ${o.punto}: ` : '') + o.title));
     const del = el('button', 'quitar'); del.append(icon('cerrar', { size: 14 })); del.type = 'button'; del.title = 'Quitar este letrero'; del.setAttribute('aria-label', 'Quitar letrero ' + LT_NOMBRE[t]);
     del.onclick = () => { hideLetrero(t); commit(); };
     chip.append(del); act.append(chip);
@@ -738,13 +738,16 @@ function puntoActual() {
 function textoSubtema(ver = state.tema.ver || 'sub') {
   const t = state.tema, p = puntoActual();
   if (ver === 'sub') return t.subtema ? ['Subtema', t.subtema] : null;
-  if (ver === 'punto') return p ? [`Punto ${p.n}`, p.texto || `Punto ${p.n}`] : null;
-  return t.subtema && p ? [t.subtema, `Punto ${p.n}${p.texto ? ': ' + p.texto : ''}`] : null;
+  // Con punto: [etiqueta, texto del punto, número]; el número sale en su bloque de "PUNTO" parado.
+  if (ver === 'punto') return p ? ['', p.texto || `Punto ${p.n}`, p.n] : null;
+  return t.subtema && p ? [t.subtema, p.texto || `Punto ${p.n}`, p.n] : null;
 }
+// Lo mismo, para leerlo en la cabina: "El hogar · Punto 2: La oración".
+const leerSubtema = x => !x ? [] : (x[2] ? [x[0], `Punto ${x[2]}: ${x[1]}`] : x).filter(Boolean);
 function showSubtema() {
   const x = textoSubtema();
   if (!x) { hideLetrero('subtema'); return false; }
-  showLetrero('subtema', x[0], x[1]);
+  showLetrero('subtema', x[0], x[1], { punto: x[2] || 0 });
   return true;
 }
 function mostrarTema() {
@@ -826,7 +829,7 @@ async function setModoTema(modo) {
   // Solo se pregunta al sacar el tema de la nada; si ya está al aire, cambiar de opción es directo.
   if (antes === 'nada' && !escogido) {
     const x = textoSubtema(m.ver || 'sub');
-    const texto = [m.tema ? state.theme : '', ...(m.ver ? x || [] : [])].filter(Boolean).join(' · ');
+    const texto = [m.tema ? state.theme : '', ...(m.ver ? leerSubtema(x) : [])].filter(Boolean).join(' · ');
     if (!(await confirmarTema(texto, m.que))) return;
   }
   if (m.tema) showLetrero('tema', 'Tema', state.theme); else hideLetrero('tema');
@@ -851,9 +854,9 @@ function pintaTema(forzar = false) {
     // No se deshabilita: si falta algo, al picarle te dice qué (y en el punto te deja escogerlo).
     b.classList.toggle('falta', m !== 'nada' && m !== modo && !!faltaParaModo(m));
   }
-  const tema = ltOn('tema'), sub = ltOn('subtema') ? textoSubtema() : null;
+  const tema = ltOn('tema'), sub = ltOn('subtema') ? leerSubtema(textoSubtema()) : null;
   const txt = { [modo]: modo === 'nada' ? 'Nada del tema está en la transmisión.'
-    : 'Al aire: ' + [tema ? 'el tema' : '', sub ? sub.join(' · ') : ''].filter(Boolean).join(' y, debajo, ') + '.' };
+    : 'Al aire: ' + [tema ? 'el tema' : '', sub?.length ? sub.join(' · ') : ''].filter(Boolean).join(' y, debajo, ') + '.' };
   $('temaAire').textContent = txt[modo];
   $('temaAire').classList.toggle('vivo', modo !== 'nada');
   $('tabTemaOn').hidden = modo === 'nada';

@@ -5,57 +5,200 @@
 .capas img { position: absolute; display: block; user-select: none; }
 
 /* ---------- Letreros ---------- */
-.lt { --lt-dur: .55s; position: absolute; inset: 0; pointer-events: none; opacity: 0; clip-path: inset(0 0 0 0); filter: blur(0);
+.lt { --lt-dur: .55s; --v: 1; position: absolute; inset: 0; pointer-events: none; opacity: 0; clip-path: inset(0 0 0 0); filter: blur(0);
   transition: opacity calc(var(--lt-dur) * .75) ease, transform var(--lt-dur) cubic-bezier(.2,.8,.2,1), clip-path var(--lt-dur) cubic-bezier(.65,0,.35,1), filter var(--lt-dur) ease; }
-/* Cómo entra y sale cada letrero (estado "escondido"; al mostrarse vuelve a su lugar) */
-.lt[data-anim="deslizar"]:not(.on) { transform: translateX(-90px); }
-.lt[data-anim="deslizar-der"]:not(.on) { transform: translateX(90px); }
-.lt[data-anim="subir"]:not(.on) { transform: translateY(70px); }
-.lt[data-anim="bajar"]:not(.on) { transform: translateY(-70px); }
-.lt[data-anim="crecer"]:not(.on) { transform: scale(.82); }
-.lt[data-anim="rebote"] { transition-timing-function: ease, cubic-bezier(.34,1.56,.64,1), ease, ease; }
-.lt[data-anim="rebote"]:not(.on) { transform: translateY(50px) scale(.94); }
-.lt[data-anim="barrido"]:not(.on) { clip-path: inset(0 100% 0 0); opacity: 1; }
-.lt[data-anim="cortina"]:not(.on) { clip-path: inset(50% 0 50% 0); opacity: 1; }
-.lt[data-anim="desenfoque"]:not(.on) { filter: blur(22px); }
-.lt.on { opacity: 1; transform: none; clip-path: inset(0 0 0 0); filter: blur(0); }
 .lt.sin-anim { transition: none; }
+.lt.sin-anim * { animation-duration: 0s !important; animation-delay: 0s !important; transition: none !important; }
 
-/* Letrero de la cabina: una tarjeta con barra lateral; la etiqueta va arriba del título, dentro de la misma tarjeta. */
-.lt-normal { --lt-scale: 1; --x: 70px; --y: 110px; font-family: var(--lt-font); }
-.lt-card { position: absolute; display: flex; flex-direction: column; gap: 6px; max-width: 1500px; padding: 20px 34px 22px 30px;
-  border-radius: 6px 22px 22px 6px; border-left: 8px solid var(--lt-accent); transform: scale(var(--lt-scale));
-  background: linear-gradient(120deg, color-mix(in srgb, var(--lt-bg) 94%, white), color-mix(in srgb, var(--lt-bg) 88%, transparent));
-  box-shadow: 0 22px 44px -18px rgb(0 0 0 / .6), inset 0 1px 0 rgb(255 255 255 / .08); backdrop-filter: blur(6px); }
+/* Letrero con imagen propia: entra completo (no tiene piezas que animar por separado) */
+.lt-imagen.on { opacity: 1; transform: none; clip-path: inset(0 0 0 0); filter: blur(0); }
+.lt-imagen:is([data-anim="capas"], [data-anim="barra"]):not(.on) { transform: translateX(-90px); }
+.lt-imagen[data-anim="rebote"] { transition-timing-function: ease, cubic-bezier(.34,1.56,.64,1), ease, ease; }
+.lt-imagen[data-anim="rebote"]:not(.on) { transform: translateY(50px) scale(.94); }
+.lt-imagen[data-anim="destello"]:not(.on) { clip-path: inset(0 100% 0 0); opacity: 1; }
+.lt-imagen[data-anim="cortina"]:not(.on) { clip-path: inset(50% 0 50% 0); opacity: 1; }
+.lt-imagen[data-anim="enfoque"]:not(.on) { filter: blur(22px); }
+.lt-imagen:is([data-anim="onda"], [data-anim="maquina"]):not(.on) { transform: translateY(40px); }
+
+/* ===== Letrero de la cabina =====
+   Piezas: .lt-card (lugar) > .lt-barra + .lt-caja > [.lt-punto] + .lt-cuerpo > líneas (etiqueta, título, renglón extra).
+   Siempre entra primero el letrero (barra y caja) y después el texto, cada uno con su animación. */
+.lt-normal { --lt-scale: 1; --x: 70px; --y: 110px; --dir: -1; opacity: 1; transition: none; font-family: var(--lt-font); }
+.lt-normal[data-lado="der"] { --dir: 1; }
+.lt-card { position: absolute; display: flex; align-items: stretch; max-width: 1500px; transform: scale(var(--lt-scale));
+  filter: drop-shadow(0 22px 26px rgb(0 0 0 / .42)); }
+.lt-barra { flex: none; width: 10px; border-radius: 6px; background: linear-gradient(var(--lt-accent), color-mix(in srgb, var(--lt-accent) 70%, #fff3d0)); }
+.lt-caja { position: relative; display: flex; align-items: stretch; min-width: 0; overflow: hidden; margin-left: 6px; border-radius: 4px 18px 18px 4px;
+  background: linear-gradient(115deg, color-mix(in srgb, var(--lt-bg) 86%, #fff) 0%, var(--lt-bg) 45%, color-mix(in srgb, var(--lt-bg) 85%, transparent) 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .09); }
+.lt-caja::after { content: ""; position: absolute; inset: 0; pointer-events: none; transform: translateX(-120%);
+  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / .12) 50%, transparent 70%); }
+.lt-cuerpo { display: flex; flex-direction: column; justify-content: center; gap: 4px; min-width: 0; padding: 20px 38px 22px 30px; }
+.lt-linea { overflow: hidden; padding-bottom: 3px; }
+.lt-linea:has(> [hidden]) { display: none; }
 /* Tema y subtema suelen ser largos: hasta dos renglones (y si ni así cabe, la letra se achica un poco). Nunca se cortan con "…". */
 .lt-card .lt-tag, .lt-card .lt-title { white-space: normal; overflow: hidden; overflow-wrap: anywhere; text-wrap: balance;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.lt-card .lt-tag { font: 700 24px/1.1 var(--lt-tag-font); letter-spacing: .18em; text-transform: uppercase; color: var(--lt-tag-text); }
-.lt-card .lt-title { font: 600 50px/1.1 var(--lt-font); color: var(--lt-text); letter-spacing: -.01em; }
+.lt-card .lt-tag[hidden] { display: none; }
+.lt-card .lt-tag { font: 800 calc(24px * var(--lt-letra, 1))/1.15 var(--lt-tag-font); letter-spacing: .2em; text-transform: uppercase; color: var(--lt-tag-text); }
+.lt-card .lt-title { font: 700 calc(52px * var(--lt-letra, 1))/1.12 var(--lt-font); color: var(--lt-text); letter-spacing: -.012em; }
+.lt-palabra { display: inline-block; white-space: nowrap; }
+.lt-l { display: inline-block; }
+.lt-midiendo, .lt-midiendo * { transform: none !important; animation: none !important; }
+/* El punto: bloque a la izquierda con "PUNTO" en letras paradas y el número grande */
+.lt-punto { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 14px 20px;
+  background: var(--lt-accent); color: var(--lt-bg); }
+.lt-punto[hidden] { display: none; }
+.lt-letras { display: flex; flex-direction: column; align-items: center; font: 800 22px/1 var(--lt-tag-font); }
+.lt-letras span { display: block; height: 23px; }
+.lt-num { font: 800 64px/.95 var(--lt-tag-font); margin-top: 6px; }
+
+/* Lugar en la pantalla */
 .pos-abajo-izq .lt-card { left: var(--x); bottom: var(--y); transform-origin: left bottom; }
 .pos-abajo-der .lt-card { right: var(--x); bottom: var(--y); transform-origin: right bottom; }
 .pos-abajo-centro .lt-card { left: 50%; bottom: var(--y); transform: translateX(-50%) scale(var(--lt-scale)); transform-origin: center bottom; text-align: center; }
 .pos-arriba-izq .lt-card { left: var(--x); top: var(--y); transform-origin: left top; }
 .pos-arriba-der .lt-card { right: var(--x); top: var(--y); transform-origin: right top; }
+.pos-arriba-centro .lt-card { left: 50%; top: var(--y); transform: translateX(-50%) scale(var(--lt-scale)); transform-origin: center top; }
+.pos-libre .lt-card { left: var(--fx); top: var(--fy); transform-origin: left top; }
+/* Franja del lado derecho: todo en espejo (el bloque del punto se queda a la izquierda del texto) */
+[data-lado="der"] .lt-card { flex-direction: row-reverse; text-align: right; }
+[data-lado="der"] .lt-caja { margin: 0 6px 0 0; border-radius: 18px 4px 4px 18px; }
+[data-lado="der"] .lt-cuerpo { padding: 20px 30px 22px 38px; }
+.pos-abajo-centro .lt-card { text-align: center; }
+/* Al centro (tema y sus raíces): la franja va arriba, a lo ancho, y todo crece del centro hacia los lados */
+[data-lado="centro"] { --dir: 0; }
+[data-lado="centro"] .lt-card { flex-direction: column; align-items: stretch; text-align: center; width: max-content; max-width: 1760px; }
+[data-lado="centro"] .lt-barra { width: auto; height: 8px; margin: 0 40px; }
+[data-lado="centro"] .lt-caja { margin: 6px 0 0; border-radius: 14px; }
+[data-lado="centro"] .lt-cuerpo { flex: 1; align-items: center; padding: 18px 48px 22px; }
+[data-lado="centro"] .lt-sub { justify-content: center; }
+[data-lado="centro"][data-style="minimal"] .lt-tag::after { margin: 8px auto 0; }
+
 /* Estilos */
-[data-style="pildora"] .lt-card { border: 0 !important; border-radius: 999px !important; padding: 16px 46px 18px; gap: 2px; }
+[data-style="pildora"] .lt-barra, [data-style="cinta"] .lt-barra, [data-style="cristal"] .lt-barra, [data-style="minimal"] .lt-barra { display: none; }
+[data-style="pildora"] .lt-caja { margin: 0; border-radius: 999px !important; }
+[data-style="pildora"] .lt-cuerpo { padding: 16px 46px 18px; gap: 2px; }
+[data-style="pildora"] .lt-punto { padding-left: 30px; }
 [data-style="pildora"] .lt-tag { font-size: 20px; }
 [data-style="pildora"] .lt-tag::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 12px; border-radius: 50%; background: var(--lt-accent); vertical-align: 2px; }
-[data-style="cinta"] .lt-card { border: 0 !important; border-top: 8px solid var(--lt-accent) !important; border-radius: 0 !important; min-width: 760px; padding: 18px 44px 22px;
-  background: var(--lt-bg); }
-[data-style="cristal"] .lt-card { border: 1px solid rgb(255 255 255 / .35) !important; border-radius: 26px !important;
+[data-style="cinta"] .lt-caja { margin: 0; border-top: 8px solid var(--lt-accent); border-radius: 0 !important; min-width: 760px; background: var(--lt-bg); }
+[data-style="cinta"] .lt-cuerpo { padding: 18px 44px 22px; }
+[data-style="cristal"] .lt-caja { margin: 0; border: 1px solid rgb(255 255 255 / .35); border-radius: 26px !important;
   background: linear-gradient(135deg, rgb(255 255 255 / .22), color-mix(in srgb, var(--lt-bg) 35%, transparent)); backdrop-filter: blur(18px) saturate(1.3);
-  box-shadow: 0 24px 50px -20px rgb(0 0 0 / .55), inset 0 1px 0 rgb(255 255 255 / .4); }
-[data-style="minimal"] .lt-card { border: 0 !important; background: none; box-shadow: none; backdrop-filter: none; padding: 0; gap: 8px; }
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .4); }
+[data-style="minimal"] .lt-card { filter: none; }
+[data-style="minimal"] .lt-caja { margin: 0; background: none; box-shadow: none; overflow: visible; }
+[data-style="minimal"] .lt-caja::after { display: none; }
+[data-style="minimal"] .lt-cuerpo { padding: 0; gap: 8px; }
+[data-style="minimal"] .lt-punto { margin-right: 22px; border-radius: 8px; }
 [data-style="minimal"] .lt-title { text-shadow: 0 3px 18px rgb(0 0 0 / .75), 0 1px 3px rgb(0 0 0 / .8); }
 [data-style="minimal"] .lt-tag { text-shadow: 0 2px 10px rgb(0 0 0 / .8); }
 [data-style="minimal"] .lt-tag::after { content: ""; display: block; width: 70px; height: 5px; margin-top: 8px; border-radius: 3px; background: var(--lt-accent); }
-
-/* Posición libre: la esquina de arriba a la izquierda de la tarjeta va en (--fx, --fy) */
-[data-lado="der"] .lt-card { border-left: 0; border-right: 8px solid var(--lt-accent); border-radius: 22px 6px 6px 22px; text-align: right; }
+[data-style="minimal"] .lt-linea { overflow: visible; }
 [data-lado="der"][data-style="minimal"] .lt-tag::after { margin-left: auto; }
-.pos-abajo-centro .lt-card { text-align: center; }
-.pos-libre .lt-card { left: var(--fx); top: var(--fy); transform-origin: left top; }
+[data-lado="der"][data-style="minimal"] .lt-punto { margin: 0 0 0 22px; }
+
+/* ===== Animaciones: estado escondido (sin .on ni .off) ===== */
+.lt-normal .lt-barra { transform: scaleY(0); }
+.lt-normal .lt-caja { clip-path: inset(0 100% 0 0); }
+.lt-normal[data-lado="der"] .lt-caja { clip-path: inset(0 0 0 100%); }
+.lt-normal[data-lado="centro"] .lt-caja { clip-path: inset(0 50% 0 50%); }
+.lt-normal[data-lado="centro"] .lt-barra { transform: scaleX(0); }
+.lt-normal .lt-punto { transform: translateX(-102%); }
+.lt-normal .lt-letras span { opacity: 0; transform: translateY(8px); }
+.lt-normal .lt-num { opacity: 0; transform: scale(.4); }
+.lt-normal .lt-tag, .lt-normal .lt-title, .lt-normal .lt-sub { transform: translateY(110%); }
+[data-style="minimal"].lt-normal .lt-caja { clip-path: none; }
+[data-style="minimal"].lt-normal .lt-tag, [data-style="minimal"].lt-normal .lt-title, [data-style="minimal"].lt-normal .lt-sub { opacity: 0; }
+
+/* Entrada base ("Barra y máscara"); las demás cambian solo lo que hace falta */
+.lt-normal.on .lt-barra { animation: lt-barra calc(.38s * var(--v)) cubic-bezier(.3,.9,.3,1) forwards; }
+.lt-normal.on .lt-caja { animation: lt-abrir calc(.55s * var(--v)) cubic-bezier(.7,0,.25,1) calc(.22s * var(--v)) forwards; }
+.lt-normal.on .lt-caja::after { animation: lt-brillo calc(1s * var(--v)) ease calc(1.25s * var(--v)) forwards; }
+.lt-normal.on .lt-punto { animation: lt-punto calc(.45s * var(--v)) cubic-bezier(.2,.9,.25,1) calc(.55s * var(--v)) forwards; }
+.lt-normal.on .lt-letras span { animation: lt-aparece calc(.28s * var(--v)) ease calc((.8s + var(--i) * .06s) * var(--v)) forwards; }
+.lt-normal.on .lt-num { animation: lt-numero calc(.45s * var(--v)) cubic-bezier(.3,1.6,.5,1) calc(1.15s * var(--v)) forwards; }
+.lt-normal.on .lt-tag { animation: lt-sube calc(.5s * var(--v)) cubic-bezier(.2,.9,.25,1) calc(.62s * var(--v)) forwards; }
+.lt-normal.on .lt-title { animation: lt-sube calc(.6s * var(--v)) cubic-bezier(.2,.9,.25,1) calc(.76s * var(--v)) forwards; }
+.lt-normal.on .lt-sub { animation: lt-sube calc(.5s * var(--v)) cubic-bezier(.2,.9,.25,1) calc(.95s * var(--v)) forwards; }
+[data-style="minimal"].lt-normal.on :is(.lt-tag, .lt-title, .lt-sub) { animation-name: lt-sube-aparece; }
+
+@keyframes lt-barra { to { transform: none; } }
+@keyframes lt-abrir { to { clip-path: inset(0 0 0 0); } }
+@keyframes lt-brillo { to { transform: translateX(120%); } }
+@keyframes lt-punto { to { transform: none; } }
+@keyframes lt-aparece { to { opacity: 1; transform: none; } }
+@keyframes lt-numero { to { opacity: 1; transform: none; } }
+@keyframes lt-sube { to { transform: none; } }
+@keyframes lt-sube-aparece { to { transform: none; opacity: 1; } }
+
+/* Deslizar en capas: la caja entra de lado y el texto la sigue, renglón por renglón */
+.lt-normal[data-anim="capas"] .lt-caja { clip-path: none; opacity: 0; transform: translateX(calc(var(--dir) * 90px)); }
+.lt-normal[data-anim="capas"] :is(.lt-tag, .lt-title, .lt-sub) { opacity: 0; transform: translateX(calc(var(--dir) * 50px)); }
+.lt-normal[data-anim="capas"].on .lt-caja { animation: lt-llega calc(.6s * var(--v)) cubic-bezier(.2,.9,.25,1) calc(.18s * var(--v)) forwards; }
+.lt-normal[data-anim="capas"].on :is(.lt-tag, .lt-title, .lt-sub) { animation-name: lt-llega; }
+/* Cortina: la caja se abre del centro; el texto llega borroso y se aclara */
+.lt-normal[data-anim="cortina"] .lt-caja, .lt-normal[data-anim="cortina"]:is([data-lado="der"], [data-lado="centro"]) .lt-caja { clip-path: inset(50% 0 50% 0); }
+.lt-normal[data-anim="cortina"] :is(.lt-tag, .lt-title, .lt-sub) { transform: none; opacity: 0; filter: blur(10px); }
+.lt-normal[data-anim="cortina"].on :is(.lt-tag, .lt-title, .lt-sub) { animation-name: lt-aclara; animation-timing-function: ease; }
+/* Enfoque: caja y texto llegan borrosos y se enfocan (sin cambiar de tamaño) */
+.lt-normal[data-anim="enfoque"] .lt-caja { clip-path: none; opacity: 0; filter: blur(16px); }
+.lt-normal[data-anim="enfoque"] :is(.lt-tag, .lt-title, .lt-sub) { transform: none; opacity: 0; filter: blur(12px); }
+.lt-normal[data-anim="enfoque"].on .lt-caja { animation: lt-aclara calc(.65s * var(--v)) ease calc(.2s * var(--v)) forwards; }
+.lt-normal[data-anim="enfoque"].on :is(.lt-tag, .lt-title, .lt-sub) { animation-name: lt-aclara; animation-timing-function: ease; }
+/* Rebote: la caja salta con resorte y el texto cae y rebota */
+.lt-normal[data-anim="rebote"] .lt-caja { clip-path: none; opacity: 0; transform: scale(.55); transform-origin: calc(50% + var(--dir) * 50%) 50%; }
+.lt-normal[data-anim="rebote"] .lt-linea { overflow: visible; }
+.lt-normal[data-anim="rebote"] :is(.lt-tag, .lt-title, .lt-sub) { opacity: 0; transform: translateY(-70px); }
+.lt-normal[data-anim="rebote"].on .lt-caja { animation: lt-llega calc(.7s * var(--v)) cubic-bezier(.3,1.7,.5,1) calc(.2s * var(--v)) forwards; }
+.lt-normal[data-anim="rebote"].on :is(.lt-tag, .lt-title, .lt-sub) { animation-name: lt-cae; animation-timing-function: cubic-bezier(.3,1.6,.5,1); }
+/* Onda y Máquina de escribir: el título va letra por letra */
+.lt-normal:is([data-anim="onda"], [data-anim="maquina"]) .lt-title { transform: none; }
+.lt-normal:is([data-anim="onda"], [data-anim="maquina"]).on .lt-title { animation: none; }
+.lt-normal[data-anim="onda"] .lt-linea:has(.lt-title) { overflow: visible; }
+.lt-normal[data-anim="onda"] .lt-title .lt-l { opacity: 0; transform: translateY(45px) rotate(6deg); }
+.lt-normal[data-anim="onda"].on .lt-title .lt-l { animation: lt-aparece calc(.55s * var(--v)) cubic-bezier(.2,1.4,.4,1) calc((.8s + var(--i) * .028s) * var(--v)) forwards; }
+.lt-normal[data-anim="maquina"] .lt-title .lt-l { opacity: 0; }
+.lt-normal[data-anim="maquina"].on .lt-title .lt-l { animation: lt-aparece .01s linear calc((.85s + var(--i) * .045s) * var(--v)) forwards; }
+.lt-normal[data-anim="maquina"] .lt-title::after { content: ""; display: inline-block; width: 4px; height: .9em; margin-left: 6px; vertical-align: -.08em;
+  background: var(--lt-accent); opacity: 0; }
+.lt-normal[data-anim="maquina"].on .lt-title::after { animation: lt-cursor calc(.8s * var(--v)) steps(1) calc(.8s * var(--v)) 4; }
+/* Destello: un rayo de color cruza la caja y deja el letrero detrás */
+.lt-normal[data-anim="destello"] .lt-caja::before { content: ""; position: absolute; top: 0; bottom: 0; width: 14px; left: 0; z-index: 2; opacity: 0;
+  background: var(--lt-accent); box-shadow: 0 0 30px 6px color-mix(in srgb, var(--lt-accent) 60%, transparent); }
+.lt-normal[data-anim="destello"].on .lt-caja::before { animation: lt-rayo calc(.7s * var(--v)) cubic-bezier(.7,0,.25,1) calc(.22s * var(--v)) forwards; }
+.lt-normal[data-anim="destello"][data-lado="der"] .lt-caja::before { left: auto; right: 0; }
+.lt-normal[data-anim="destello"][data-lado="der"].on .lt-caja::before { animation-name: lt-rayo-der; }
+.lt-normal[data-anim="destello"].on .lt-caja { animation-duration: calc(.7s * var(--v)); }
+
+@keyframes lt-llega { to { opacity: 1; transform: none; } }
+@keyframes lt-aclara { to { opacity: 1; filter: none; clip-path: inset(0 0 0 0); } }
+@keyframes lt-cae { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes lt-cursor { 0% { opacity: 1; } 50% { opacity: 0; } }
+@keyframes lt-rayo { 0% { opacity: 1; left: 0; } 85% { opacity: 1; left: calc(100% - 14px); } 100% { opacity: 0; left: calc(100% - 14px); } }
+@keyframes lt-rayo-der { 0% { opacity: 1; right: 0; } 85% { opacity: 1; right: calc(100% - 14px); } 100% { opacity: 0; right: calc(100% - 14px); } }
+
+/* ===== Salida (igual para todas): primero el texto, luego se cierra la caja y al final la barra ===== */
+.lt.lt-normal.off[data-anim] :is(.lt-caja, .lt-tag, .lt-title, .lt-sub, .lt-punto) { opacity: 1; filter: none; transform: none; clip-path: inset(0 0 0 0); }
+.lt.lt-normal.off[data-anim] :is(.lt-l, .lt-letras span, .lt-num) { opacity: 1; transform: none; }
+.lt-normal.off .lt-barra { transform: none; animation: lt-barra-sale calc(.3s * var(--v)) ease calc(.55s * var(--v)) forwards; }
+.lt-normal.off :is(.lt-tag, .lt-title, .lt-sub) { animation: lt-texto-sale calc(.28s * var(--v)) ease forwards; }
+.lt-normal.off .lt-punto { animation: lt-punto-sale calc(.3s * var(--v)) ease calc(.05s * var(--v)) forwards; }
+.lt-normal.off .lt-caja { animation: lt-cerrar calc(.42s * var(--v)) cubic-bezier(.7,0,.3,1) calc(.22s * var(--v)) forwards; }
+.lt-normal.off[data-lado="der"] .lt-caja { animation-name: lt-cerrar-der; }
+.lt-normal.off[data-lado="centro"] .lt-caja { animation-name: lt-cerrar-centro; }
+.lt-normal.off[data-lado="centro"] .lt-barra { animation-name: lt-barra-sale-x; }
+[data-style="minimal"].lt-normal.off .lt-caja { animation: none; }
+[data-style="minimal"].lt-normal.off :is(.lt-tag, .lt-title, .lt-sub) { animation-name: lt-texto-sale-fade; }
+@keyframes lt-barra-sale { to { transform: scaleY(0); } }
+@keyframes lt-texto-sale { to { transform: translateY(-110%); } }
+@keyframes lt-texto-sale-fade { to { transform: translateY(-30%); opacity: 0; } }
+@keyframes lt-punto-sale { to { transform: translateX(-102%); } }
+@keyframes lt-cerrar { to { clip-path: inset(0 100% 0 0); } }
+@keyframes lt-cerrar-der { to { clip-path: inset(0 0 0 100%); } }
+@keyframes lt-cerrar-centro { to { clip-path: inset(0 50% 0 50%); } }
+@keyframes lt-barra-sale-x { to { transform: scaleX(0); } }
 
 .lt-imagen img { position: absolute; display: block; user-select: none; }
 .lt-imagen .lt-txt { position: absolute; line-height: 1.15; overflow: hidden; white-space: nowrap; }
@@ -120,5 +263,6 @@
 
 /* Letreros en escalera: se recorren con --apilar cuando se enciman */
 .lt-card { translate: 0 var(--apilar, 0px); transition: translate .35s ease; }
+.lt.sin-anim .lt-card { transition: none; }
 /* Libre a la derecha: anclado por su orilla derecha */
 .pos-libre.con-fr[data-lado="der"] .lt-card { left: auto; right: calc(1920px - var(--fr)); transform-origin: right top; }

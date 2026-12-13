@@ -21,10 +21,17 @@ export const FONTS = {
 };
 export const fontCss = id => (FONTS[id] || FONTS.jakarta).css;
 
+// Siempre entra primero el letrero (barra y caja) y después el texto, cada uno con su animación.
 export const ANIMS = {
-  deslizar: 'Se desliza desde la izquierda', 'deslizar-der': 'Se desliza desde la derecha', subir: 'Sube desde abajo', bajar: 'Baja desde arriba',
-  aparecer: 'Aparece suave', crecer: 'Crece', rebote: 'Con rebote', barrido: 'Barrido (se va dibujando)', cortina: 'Cortina (se abre del centro)', desenfoque: 'Desenfoque'
+  barra: 'Barra y máscara', capas: 'Deslizar en capas', cortina: 'Cortina (se abre del centro)', enfoque: 'Enfoque (de borroso a nítido)',
+  rebote: 'Rebote', onda: 'Onda (el título letra por letra)', maquina: 'Máquina de escribir', destello: 'Destello'
 };
+// Diseños guardados con las animaciones de antes.
+const ANIM_VIEJA = { deslizar: 'capas', 'deslizar-der': 'capas', subir: 'barra', bajar: 'barra', aparecer: 'enfoque', crecer: 'rebote',
+  barrido: 'destello', desenfoque: 'enfoque' };
+export const animDe = a => ANIMS[a] ? a : ANIM_VIEJA[a] || 'barra';
+// Cuánto tarda la salida completa (texto, caja y barra), en múltiplos de la velocidad.
+const SALIDA = .85;
 export const SPEEDS = { rapida: 0.3, normal: 0.55, lenta: 1 };
 // Estilos del letrero de la cabina (además del modo "su propio diseño" con imagen).
 export const STYLES = {
@@ -39,7 +46,7 @@ export const LADOS = { auto: 'Automática (hacia el borde más cercano)', izq: '
 
 export const POSITIONS = {
   'abajo-izq': 'Abajo a la izquierda', 'abajo-centro': 'Abajo al centro', 'abajo-der': 'Abajo a la derecha',
-  'arriba-izq': 'Arriba a la izquierda', 'arriba-der': 'Arriba a la derecha',
+  'arriba-izq': 'Arriba a la izquierda', 'arriba-centro': 'Arriba al centro', 'arriba-der': 'Arriba a la derecha',
   'libre': 'Libre (donde lo arrastres)'
 };
 
@@ -47,8 +54,10 @@ export const POSITIONS = {
 const lowerThird = ({ position, margin, tag, title }) => ({
   mode: 'default',              // 'default' | 'image'
   style: 'tarjeta',             // ver STYLES
-  anim: 'deslizar', speed: 'normal',  // ver ANIMS y SPEEDS
+  anim: 'barra', speed: 'normal',  // ver ANIMS y SPEEDS
   position, size: 100, margin,  // margin: distancia al borde en px (x horizontal, y vertical)
+  textSize: 100,                // tamaño de la letra, en % (aparte del tamaño del letrero)
+  autoLetra: true,              // achica la letra sola si el texto no cabe en dos renglones
   free: { x: 100, y: 100 },     // esquina de arriba a la izquierda cuando position = 'libre'
   lado: 'auto',                 // franja de color: 'auto' (hacia el borde más cercano) | 'izq' | 'der'
   colors: { bg: '#16231e', accent: '#c2a15a', text: '#ffffff', tagText: '#e6d5a6' },
@@ -71,7 +80,7 @@ export const LETREROS = {
   coro:      { name: 'Coro', icon: 'coro', sample: ['Coro', 'Alabemos con alegría'] },
   tema:      { name: 'Tema', icon: 'tema', sample: ['Tema', 'La fe que vence al mundo'] },
   // Debajo del tema: el subtema y el punto en el que van (o solo el punto, con su botón).
-  subtema:   { name: 'Subtema y punto', icon: 'tema', sample: ['El hogar como altar', 'Punto 2: La oración'] },
+  subtema:   { name: 'Subtema y punto', icon: 'tema', sample: ['El hogar como altar', 'La oración'], extra: { punto: 2 } },
   ubicacion: { name: 'Ubicación', icon: 'ubicacion', sample: ['Transmitiendo desde', 'Colonia, ciudad, estado'] },
   aviso:     { name: 'Letrero libre', icon: 'aviso', sample: ['Aviso', 'Lo que quieran mostrar'],
     extra: { fecha: 'Domingo 15 de noviembre · 6:00 p.m.', lugar: 'Templo principal' } }
@@ -89,8 +98,9 @@ const LUGAR_INICIAL = {
   lectura:   { position: 'arriba-der', margin: { x: 70, y: 250 } },
   himno:     { position: 'arriba-izq', margin: { x: 70, y: 250 } },
   coro:      { position: 'arriba-izq', margin: { x: 70, y: 250 } },   // himno y coro no salen juntos
-  tema:      { position: 'arriba-der', margin: { x: 70, y: 420 } },
-  subtema:   { position: 'arriba-der', margin: { x: 70, y: 575 } },  // justo debajo del tema
+  // El tema y sus raíces van al centro y crecen hacia los lados (siempre son largos).
+  tema:      { position: 'abajo-centro', margin: { x: 70, y: 250 } },
+  subtema:   { position: 'abajo-centro', margin: { x: 70, y: 110 } },  // justo debajo del tema
   ubicacion: { position: 'abajo-der',  margin: { x: 70, y: 210 } },
   aviso:     { position: 'arriba-izq', margin: { x: 70, y: 420 } }
 };
@@ -135,6 +145,11 @@ export function mergeDesign(saved) {
   // Diseños guardados antes tenían un solo letrero ("banner") para todo: sirve de base para cada tipo.
   if (isObj(src.banner)) for (const k of Object.keys(LETREROS)) out.letreros[k] = merge(merge(bannerDefault(), src.banner), src.letreros?.[k] || {});
   delete out.banner;
+  // Tema y subtema que seguían en su lugar de antes (arriba a la derecha, sin moverlos): ahora van al centro.
+  for (const [k, y] of [['tema', 420], ['subtema', 575]]) {
+    const l = out.letreros[k];
+    if (l?.position === 'arriba-der' && l.margin?.y === y) { l.position = 'abajo-centro'; l.margin = { ...LUGAR_INICIAL[k].margin }; }
+  }
   // El color de etiqueta viejo (azul oscuro, pensado para una etiqueta dorada) no se lee en la tarjeta nueva.
   for (const lt of [...Object.values(out.letreros), out.speaker]) if (lt?.colors?.tagText === '#061f38') lt.colors.tagText = lt.colors.accent || '#e6d5a6';
   return out;
@@ -153,7 +168,7 @@ export function createBanner(stage, { kind = 'banner', path = kind === 'speaker'
 
   function build() {
     root.replaceChildren();
-    root.dataset.anim = ANIMS[design.anim] ? design.anim : 'deslizar';
+    root.dataset.anim = animDe(design.anim);
     const dur = () => (SPEEDS[design.speed] ?? SPEEDS.normal);
     if (design.mode === 'image' && design.image?.url) {
       root.className = base() + ' lt-imagen';
@@ -182,30 +197,50 @@ export function createBanner(stage, { kind = 'banner', path = kind === 'speaker'
       root.style.setProperty('--lt-bg', c.bg); root.style.setProperty('--lt-accent', c.accent);
       root.style.setProperty('--lt-text', c.text); root.style.setProperty('--lt-tag-text', c.tagText);
       root.style.setProperty('--lt-scale', design.size / 100);
+      root.style.setProperty('--lt-letra', (design.textSize ?? 100) / 100);
       root.style.setProperty('--lt-font', fontCss(design.font)); root.style.setProperty('--lt-tag-font', fontCss(design.tagFont));
-      const card = document.createElement('div'); card.className = 'lt-card'; card.dataset.drag = path + '.free';
-      const tag = document.createElement('div'); tag.className = 'lt-txt lt-tag'; tag.dataset.key = 'tag'; tag.dataset.drag = path + '.free';
-      const title = document.createElement('div'); title.className = 'lt-txt lt-title'; title.dataset.key = 'title'; title.dataset.drag = path + '.free';
-      // Renglón opcional: subtema o punto (letrero del tema), fecha y lugar (letrero libre).
-      const sub = document.createElement('div'); sub.className = 'lt-sub'; sub.dataset.drag = path + '.free';
-      const nota = document.createElement('span'); nota.className = 'lt-nota'; nota.dataset.drag = path + '.free';
+      const mk = (cls, tag = 'div') => { const n = document.createElement(tag); n.className = cls; n.dataset.drag = path + '.free'; return n; };
+      const card = mk('lt-card'), barra = mk('lt-barra'), caja = mk('lt-caja'), cuerpo = mk('lt-cuerpo');
+      const tag = mk('lt-txt lt-tag'); tag.dataset.key = 'tag';
+      const title = mk('lt-txt lt-title'); title.dataset.key = 'title';
+      // El punto: "PUNTO" en letras paradas y el número grande, a la izquierda del texto.
+      const punto = mk('lt-punto'); punto.hidden = true;
+      const letras = mk('lt-letras');
+      [...'PUNTO'].forEach((ch, i) => { const l = document.createElement('span'); l.textContent = ch; l.style.setProperty('--i', i); letras.append(l); });
+      punto.append(letras, mk('lt-num'));
+      // Renglón opcional: fecha y lugar (letrero libre) o una nota.
+      const sub = mk('lt-sub');
+      const nota = mk('lt-nota', 'span');
       nota.append(document.createElement('b')); sub.append(nota);
       for (const [cls, ico] of [['lt-fecha', 'calendario'], ['lt-lugar', 'ubicacion']]) {
-        const sp = document.createElement('span'); sp.className = cls; sp.dataset.drag = path + '.free';
+        const sp = mk(cls, 'span');
         sp.append(icon(ico, { size: 30 }), document.createElement('b'));
         sub.append(sp);
       }
-      card.append(tag, title, sub);
+      const linea = n => { const l = mk('lt-linea'); l.append(n); return l; };
+      cuerpo.append(linea(tag), linea(title), linea(sub));
+      caja.append(punto, cuerpo);
+      card.append(barra, caja);
       root.append(card);
       refreshSide();
     }
     root.style.setProperty('--lt-dur', dur() + 's');
+    root.style.setProperty('--v', String(dur() / SPEEDS.normal));
     if (current) fill(current);
+  }
+
+  const dur = () => (SPEEDS[design.speed] ?? SPEEDS.normal);
+  // Vuelve a correr la entrada desde el principio (aunque ya se hubiera visto).
+  function entrar() {
+    root.classList.remove('off', 'on'); void root.offsetWidth;
+    root.classList.add('on');
   }
 
   // Lado de la franja: fijo, o automático según dónde quede el letrero en la pantalla.
   function refreshSide() {
     if (design.mode === 'image') return;
+    // Al centro: crece del centro hacia los dos lados (sin franja de un lado).
+    if (/-centro$/.test(design.position)) { root.dataset.lado = 'centro'; return; }
     let lado = design.lado === 'izq' || design.lado === 'der' ? design.lado : null;
     if (!lado) {
       if (design.position === 'libre' && Number.isFinite(design.free?.r)) {
@@ -221,47 +256,69 @@ export function createBanner(stage, { kind = 'banner', path = kind === 'speaker'
   }
   root.refreshSide = refreshSide;
 
-  function fill({ tag, title, fecha = '', lugar = '', nota = '' }) {
+  function fill({ tag, title, fecha = '', lugar = '', nota = '', punto = 0 }) {
     const t = root.querySelector('.lt-tag'), ti = root.querySelector('.lt-title');
+    // Con su propia imagen no hay bloque del punto: va escrito.
+    if (punto && design.mode === 'image') { title = `Punto ${punto}: ${title}`; }
     if (t) t.textContent = tag || '';
-    if (ti) ti.textContent = title || '';
+    if (ti) { ti.textContent = title || ''; if (design.mode !== 'image' && /^(onda|maquina)$/.test(root.dataset.anim)) partirEnLetras(ti); }
+    const bp = root.querySelector('.lt-punto');
+    if (bp) { bp.hidden = !punto; bp.querySelector('.lt-num').textContent = punto || ''; }
     const sub = root.querySelector('.lt-sub');
     if (sub) {
       for (const [cls, v] of [['.lt-nota', nota], ['.lt-fecha', fecha], ['.lt-lugar', lugar]]) { const sp = sub.querySelector(cls); if (!sp) continue; sp.querySelector('b').textContent = v; sp.hidden = !v; }
       sub.hidden = !fecha && !lugar && !nota;
     }
     if (design.mode === 'image') for (const box of root.querySelectorAll('.lt-txt')) shrinkToWidth(box, design[box.dataset.key].size);
-    else for (const box of root.querySelectorAll('.lt-card .lt-tag, .lt-card .lt-title')) encogerADos(box);
+    else for (const box of root.querySelectorAll('.lt-card .lt-tag, .lt-card .lt-title')) encogerADos(box, design.autoLetra !== false);
     if (t && design.mode !== 'image') t.hidden = !tag;
     refreshSide();
   }
 
   return {
     setDesign(d) { const full = {}; set(full, path, d || {}); design = get(mergeDesign(full), path); build(); },
-    show(tag, title, { instant = false, fecha = '', lugar = '', nota = '' } = {}) {
+    show(tag, title, { instant = false, fecha = '', lugar = '', nota = '', punto = 0 } = {}) {
       clearTimeout(swapTimer);
-      const next = { tag, title, fecha, lugar, nota };
-      const same = current && current.tag === tag && current.title === title && current.fecha === fecha && current.lugar === lugar && current.nota === nota && root.classList.contains('on');
+      const next = { tag, title, fecha, lugar, nota, punto };
+      const same = current && current.tag === tag && current.title === title && current.fecha === fecha && current.lugar === lugar && current.nota === nota
+        && current.punto === punto && root.classList.contains('on');
       current = next;
       if (same) return;
       if (!root.classList.contains('on')) root.dataset.desde = String(Date.now());
       if (root.classList.contains('on') && !instant) {
-        root.classList.remove('on');
-        swapTimer = setTimeout(() => { fill(next); root.classList.add('on'); }, (SPEEDS[design.speed] ?? SPEEDS.normal) * 1000);
-      } else { fill(next); if (instant) root.classList.add('sin-anim'); root.classList.add('on'); }
+        // Cambia el texto: sale el que está (texto, caja, barra) y entra el nuevo.
+        root.classList.replace('on', 'off');
+        swapTimer = setTimeout(() => { fill(next); entrar(); }, SALIDA * dur() / SPEEDS.normal * 1000 + 40);
+      } else { fill(next); if (instant) root.classList.add('sin-anim'); entrar(); }
     },
-    hide() { clearTimeout(swapTimer); root.classList.remove('on'); },
+    hide() { clearTimeout(swapTimer); if (root.classList.contains('on')) root.classList.replace('on', 'off'); },
     root
   };
 }
 
+// Parte un texto en letras (sin romper palabras) para las animaciones letra por letra.
+function partirEnLetras(box) {
+  const texto = box.textContent; box.replaceChildren();
+  let i = 0;
+  for (const pal of texto.split(/(\s+)/)) {
+    if (!pal) continue;
+    if (/^\s+$/.test(pal)) { box.append(' '); continue; }
+    const w = document.createElement('span'); w.className = 'lt-palabra';
+    for (const ch of pal) { const l = document.createElement('span'); l.className = 'lt-l'; l.style.setProperty('--i', i++); l.textContent = ch; w.append(l); }
+    box.append(w);
+  }
+}
+
 // Letrero normal: si el texto no cabe en sus dos renglones, achica la letra (hasta 60 %) en vez de cortarlo.
-export function encogerADos(box) {
+export function encogerADos(box, auto = true) {
   box.style.fontSize = '';
-  if (!box.isConnected || !box.textContent) return;
+  if (!auto || !box.isConnected || !box.textContent) return;
+  // Se mide sin animaciones: las letras movidas (Onda) no deben contar como texto que no cabe.
+  box.classList.add('lt-midiendo');
   const base = parseFloat(getComputedStyle(box).fontSize) || 50;
   let size = base;
-  while (box.scrollHeight > box.clientHeight + 1 && size > base * .6) { size -= 2; box.style.fontSize = size + 'px'; }
+  while (box.scrollHeight > box.clientHeight + 1 && size > base * .45) { size -= 2; box.style.fontSize = size + 'px'; }
+  box.classList.remove('lt-midiendo');
 }
 
 // Achica la letra de un renglón hasta que quepa en el ancho de su caja.
@@ -408,7 +465,7 @@ function cajaNatural(root) {
   const [ox, oy] = getComputedStyle(card).transformOrigin.split(' ').map(parseFloat);
   let left = card.offsetLeft + ox * (1 - s), top = card.offsetTop + oy * (1 - s);
   const w = card.offsetWidth * s, h = card.offsetHeight * s;
-  if (root.classList.contains('pos-abajo-centro')) left -= card.offsetWidth / 2;
+  if (root.classList.contains('pos-abajo-centro') || root.classList.contains('pos-arriba-centro')) left -= card.offsetWidth / 2;
   return { left, top, right: left + w, bottom: top + h };
 }
 export function apilar(roots, { alto = 1080, separacion = 16 } = {}) {

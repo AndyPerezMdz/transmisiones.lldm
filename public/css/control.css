@@ -524,3 +524,74 @@ body.solo-ver :is(.controles, .tema-fila, .letrero > .btn, .partes, #suggestions
 body.solo-ver .chip-aire .quitar { display: none; }
 .solo-ver-bar { border-color: color-mix(in srgb, #5b8def 35%, transparent); background: color-mix(in srgb, #5b8def 10%, var(--superficie)); }
 .solo-ver-bar .ico { color: #8fb0f5; }
+
+/* ===== Reloj y tiempo del culto (barra de arriba) ===== */
+.reloj { display: inline-flex; align-items: center; gap: 9px; padding: 3px 10px; border-radius: 9px; background: var(--campo); border: 1px solid var(--borde); white-space: nowrap; }
+.reloj b { font: 700 13px var(--sans); color: var(--titulo); font-variant-numeric: tabular-nums; }
+.en-culto { display: inline-flex; align-items: center; gap: 5px; font: 700 12px var(--sans); color: var(--rojo-texto); font-variant-numeric: tabular-nums; }
+.en-culto::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--vivo); animation: latido 1.4s infinite; }
+.en-culto[hidden] { display: none; }
+
+/* ===== Orden del culto: una tira con lo que pasó (✓), lo que está al aire (●) y lo que sigue ===== */
+.orden { flex: none; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 6px 4px 12px; border-radius: 12px; background: var(--superficie); border: 1px solid var(--borde); min-width: 0; }
+.orden-tit { flex: none; font: 800 11px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--oro-vivo); }
+.orden-pasos { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; margin: 0; padding: 2px; list-style: none; overflow-x: auto; scrollbar-width: none; }
+.orden-pasos::-webkit-scrollbar { display: none; }
+.orden-pasos .paso { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border-radius: 8px; border: 1px solid var(--borde); color: var(--suave);
+  font: 600 12px var(--sans); white-space: nowrap; cursor: pointer; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+.orden-pasos .paso:hover { border-color: color-mix(in srgb, var(--a) 50%, transparent); color: var(--titulo); }
+.orden-pasos .paso.hecho { opacity: .55; }
+.orden-pasos .paso.hecho::before { content: "✓"; color: var(--verde); font-weight: 800; }
+.orden-pasos .paso.saltado { text-decoration: line-through; }
+.orden-pasos .paso.saltado::before { content: "–"; color: var(--suave); }
+.orden-pasos .paso.ahora { opacity: 1; border-color: var(--vivo); color: var(--titulo); background: color-mix(in srgb, var(--vivo) 14%, transparent); }
+.orden-pasos .paso.ahora::before { content: "●"; color: var(--vivo); font-size: 9px; }
+.orden-pasos .paso.sigue { border-color: var(--oro-vivo); color: var(--titulo); background: var(--oro-suave); }
+.orden-pasos .paso.sigue::before { content: "Sigue"; font: 800 10px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--oro-vivo); }
+.orden-vacio { color: var(--suave); font-size: 12.5px; white-space: nowrap; }
+.orden-editar { flex: none; }
+.orden-texto { width: 100%; font: 14px/1.6 var(--sans); resize: vertical; margin: 0; }
+.orden-vista { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.orden-vista:empty { display: none; }
+.orden-vista li { padding: 4px 10px; border-radius: 8px; font-size: 12.5px; border: 1px solid var(--borde); color: var(--suave); }
+.orden-vista li.con-ref { border-color: color-mix(in srgb, var(--a) 50%, transparent); color: var(--titulo); background: var(--oro-suave); }
+.orden-vista li.con-ref::before { content: "✓ "; color: var(--verde); }
+
+/* ===== Lo que sigue (debajo de las partes) ===== */
+.sigue-fila { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border-radius: 10px;
+  border: 1px dashed color-mix(in srgb, var(--a) 55%, transparent); background: color-mix(in srgb, var(--a) 7%, transparent); min-width: 0; }
+.sigue-fila[hidden] { display: none; }
+.sigue-que { flex: 1; min-width: 0; }
+.sigue-que small { display: block; font: 800 10px var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--oro-vivo); }
+.sigue-que b { display: block; font-size: 14px; color: #f6f1e6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sigue-fila .btn { height: 34px; padding: 0 12px; flex: none; }
+
+/* ===== Previo: así saldría, antes de ponerlo ===== */
+.monitor.previo { cursor: default; box-shadow: 0 0 0 2px var(--oro-vivo); background: #000; }
+.monitor.previo[hidden] { display: none; }
+.monitor.previo iframe { pointer-events: none; }
+.previo-tag { position: absolute; left: 8px; top: 8px; z-index: 2; padding: 2px 9px; border-radius: 999px; background: var(--oro-vivo); color: #17140d; font: 800 10.5px var(--sans); }
+.previo-pie { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; align-items: center; gap: 6px; padding: 14px 6px 6px 9px;
+  background: linear-gradient(transparent, rgb(0 0 0 / .8)); }
+.previo-que { flex: 1; min-width: 0; color: #fff; font: 700 11px var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.previo-pie .btn { height: 28px; padding: 0 10px; font-size: 12px; }
+.monitor-caja { display: flex; gap: 8px; align-items: flex-start; justify-content: center; }
+body.con-previo .monitor-caja > .monitor:not(.previo) { width: 67%; margin: 0; }
+body.con-previo .monitor-caja > .monitor.previo { width: calc(33% - 8px); flex: none; }
+@media (min-width: 1101px) and (min-height: 500px) {
+  body.con-previo .monitor-caja > .monitor:not(.previo) { width: min(calc(67cqw - 4px), calc(100cqh * 16 / 9)); }
+  body.con-previo .monitor-caja > .monitor.previo { width: calc(33cqw - 4px); }
+}
+@media (max-width: 760px) { .reloj { display: none; } }
+@media (max-width: 700px) {
+  .monitor.previo, body.con-previo .monitor-caja > .monitor.previo { display: none; }
+  body.con-previo .monitor-caja > .monitor:not(.previo) { width: 100%; }
+  .orden-tit { display: none; }
+  .reloj .en-culto { display: none; }
+  .sigue-fila { flex-wrap: wrap; }
+  .sigue-que { flex-basis: 100%; }
+  .sigue-fila .btn { flex: 1; }
+}
+
+/* Solo ver: el orden y lo que sigue se ven, pero no se tocan */
+body.solo-ver :is(.orden-pasos, #ordenEditar, #sigueFila .btn, #previoPoner) { pointer-events: none; opacity: .5; }

@@ -77,7 +77,9 @@ export async function saveDesign(room, design) {
   if (error) throw new Error(error.message);
 }
 
-export function subscribe(room, onState, onDesign = () => {}, { practica = false } = {}) {
+// previo: true → el estado llega solo de la vista previa de la cabina de esta computadora ("Previo", nunca sale al aire).
+export function subscribe(room, onState, onDesign = () => {}, { practica = false, previo = false } = {}) {
+  const local = practica ? 'practica:' : previo ? 'previo:' : null;
   let rev = -1, designJson = null;
   const apply = state => {
     if (!state || typeof state.rev !== 'number' || state.rev <= rev) return;
@@ -93,17 +95,17 @@ export function subscribe(room, onState, onDesign = () => {}, { practica = false
   if ('BroadcastChannel' in window) {
     const bc = new BroadcastChannel(channelName(room));
     bc.addEventListener('message', e => {
-      if (e.data?.type === 'state' && !practica) apply(e.data.state);
+      if (e.data?.type === 'state' && !local) apply(e.data.state);
       else if (e.data?.type === 'design') applyDesign(e.data.design);
     });
-    if (practica) {
-      // En práctica, el estado viene solo de la cabina de práctica de esta computadora.
-      const bp = new BroadcastChannel(channelName('practica:' + room));
+    if (local) {
+      // En práctica (y en el Previo), el estado viene solo de la cabina de esta computadora.
+      const bp = new BroadcastChannel(channelName(local + room));
       bp.addEventListener('message', e => { if (e.data?.type === 'state') apply(e.data.state); });
       bp.postMessage({ type: 'hello' });
     } else bc.postMessage({ type: 'hello' });
   }
-  const refresh = () => loadRoom(room).then(r => { if (r) { applyDesign(r.design); if (!practica) apply(r.state); } }).catch(() => {});
+  const refresh = () => loadRoom(room).then(r => { if (r) { applyDesign(r.design); if (!local) apply(r.state); } }).catch(() => {});
   refresh();
   if (!demo) {
     // Si el canal de tiempo real se cae (internet, sesión), se vuelve a abrir solo.
@@ -114,7 +116,7 @@ export function subscribe(room, onState, onDesign = () => {}, { practica = false
       const ch = canal = sb.channel('sala-' + room)
         .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'rooms', filter: 'id=eq.' + room }, p => {
           if (p.new?.design) applyDesign(p.new.design);
-          if (!practica) apply(p.new?.state);
+          if (!local) apply(p.new?.state);
         })
         .subscribe(status => {
           if (ch !== canal) return; // un canal viejo que se cerró a propósito

@@ -7,7 +7,7 @@ const DEMO_KEY = 'cabina-demo-perfil';
 const LOCALES_KEY = 'cabina-prefs-solo-aqui'; // "1": no las comparte con las demás computadoras
 // Lo que sigue a la persona: tema claro u oscuro, modo experto, la guía ya vista, paneles plegados
 // y, por sala, la vista previa (simulada u OBS).
-const SINC = ['tema', 'cabina-experto', 'cabina-guia-vista', 'cabina-voz-plegada', 'cabina-historial-plegado', 'cabina-cola-plegada'];
+const SINC = ['tema', 'cabina-experto', 'cabina-guia-vista', 'cabina-voz-plegada', 'cabina-historial-plegado', 'cabina-cola-plegada', 'cabina-previo'];
 const SINC_PREFIJOS = ['cabina-vista:', 'diseno-obs:'];
 export const esPreferencia = k => SINC.includes(k) || SINC_PREFIJOS.some(p => k.startsWith(p));
 

@@ -16,6 +16,7 @@
 <body>
 <!-- Se mueve a la barra de arriba al cargar: semáforo de conexiones y el menú ⋯ de la cabina -->
 <div class="nav-extra" id="navExtra" hidden>
+  <span class="reloj" id="reloj"><b id="relojHora"></b><span class="en-culto" id="enCulto" hidden></span></span>
   <div class="semaforo" id="semaforo" title="Estado de las conexiones">
     <span data-s="obs">OBS</span><span data-s="mic">Mic</span><span data-s="red">Red</span>
   </div>
@@ -24,6 +25,7 @@
     <div class="menu-pop" role="menu" hidden>
       <button type="button" role="menuitem" id="btnSettings" data-icon="ajustes" data-icon-size="16">Ajustes de la sala</button>
       <button type="button" role="menuitem" id="obsConfig" data-icon="tv" data-icon-size="16">Cómo conectar OBS</button>
+      <button type="button" role="menuitem" id="previoToggle" data-icon="ojo" data-icon-size="16">Vista previa antes del aire</button>
       <div class="menu-sep" id="cabMenuNav"></div>
     </div>
   </div>
@@ -44,6 +46,12 @@
     <div><b>¿Primera vez aquí?</b> Mira en un minuto cómo se usa la cabina.</div>
     <div class="fila"><button class="btn btn-oro" id="verGuia" type="button">Ver cómo se usa</button><button class="btn btn-mini" id="cerrarPrimera" type="button">Ya sé</button></div>
   </div>
+  </div>
+  <!-- Orden del culto: lo que ya pasó, lo que está al aire y lo que sigue -->
+  <div class="orden" id="orden" aria-label="Orden del culto">
+    <span class="orden-tit">Orden</span>
+    <ol class="orden-pasos" id="ordenPasos"></ol>
+    <button type="button" class="btn btn-mini orden-editar" id="ordenEditar">Armar el orden</button>
   </div>
   <div class="cab-grid">
     <!-- Izquierda: solo las sugerencias de lo que se escucha -->
@@ -107,6 +115,11 @@
           </div>
           <button type="button" class="ampliar" id="btnAmpliar" title="Ver en grande (o doble clic en la imagen)" aria-label="Ver en grande" data-icon="ampliar" data-icon-size="16"></button>
         </div>
+        <!-- Previo: así saldría lo que escogiste, antes de ponerlo (nunca sale al aire) -->
+        <div class="monitor previo" id="previo" hidden>
+          <span class="previo-tag">Previo</span>
+          <div class="previo-pie"><span class="previo-que" id="previoQue"></span><button type="button" class="btn btn-primario" id="previoPoner">Poner</button></div>
+        </div>
       </div>
       <div class="aire-fila titulo-fila">
         <div class="ahora-info">
@@ -125,6 +138,11 @@
         <div class="fila envuelve" id="preguntaOps"></div>
       </div>
       <ol class="partes" id="slides" aria-label="Partes"></ol>
+      <div class="sigue-fila" id="sigueFila" hidden>
+        <div class="sigue-que"><small id="sigueDe">Sigue</small><b id="sigueTxt"></b></div>
+        <button type="button" class="btn btn-sec" id="sigueSaltar">Saltar</button>
+        <button type="button" class="btn btn-primario" id="siguePoner" title="Ctrl + Enter">Poner lo que sigue</button>
+      </div>
       <div class="aire-fila tema-fila">
         <span class="fila-tit">Tema</span>
         <div class="modo-tema" id="temaModo" role="radiogroup" aria-label="Qué del tema sale en la transmisión">
@@ -242,6 +260,20 @@
   <button class="btn btn-primario" id="mNext" type="button" data-icon="siguiente" data-icon-pos="end">Siguiente</button>
   <button class="btn btn-peligro" id="mClear" type="button">Quitar</button>
 </nav>
+
+<dialog id="ordenDlg">
+  <form method="dialog" class="dialogo">
+    <h2 class="titulo" style="font-size:22px">Orden del culto</h2>
+    <p class="ayuda">Un paso por renglón. Lo que tenga número (<b>Himno 25</b>, <b>Coro 7</b>, <b>Juan 3:16</b>) se pone con un clic; lo demás (<b>Oración</b>, <b>Avisos</b>) solo marca el paso. Conforme pones cosas, se van palomeando solas.</p>
+    <textarea class="campo orden-texto" id="ordenTexto" rows="9" placeholder="Himno 25&#10;Oración&#10;Juan 3:16&#10;Tema&#10;Coro 7&#10;Avisos"></textarea>
+    <ol class="orden-vista" id="ordenVista"></ol>
+    <div class="fila envuelve"><button type="button" class="btn btn-mini" id="ordenAnterior" hidden>Usar el último que armaste</button><button type="button" class="btn btn-mini" id="ordenReiniciar">Quitar las palomitas</button></div>
+    <div class="dialogo-pie">
+      <button class="btn btn-sec" value="cancel" formnovalidate>Cancelar</button>
+      <button class="btn btn-primario" value="ok">Guardar el orden</button>
+    </div>
+  </form>
+</dialog>
 
 <dialog id="registroDlg">
   <div class="dialogo">

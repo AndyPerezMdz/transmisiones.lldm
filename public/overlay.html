@@ -81,7 +81,7 @@ subscribe(roomId(), state => { last = state; show(state); }, design => {
   if (capa) { applyScreenDesign(capa, merged.screen); pantalla.refit(); }
   if (last) { for (const k of Object.keys(seq)) seq[k] = -1; show(last); }
   reacomodar();
-}, { practica: qs.has('practica') });
+}, { practica: qs.has('practica'), previo: qs.has('previo') });
 
 </script>
 </body>

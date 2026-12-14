@@ -199,7 +199,7 @@ test('en el celular: escenario compacto, Escuchar plegado y aviso de usar el Oí
   assert.ok(await p.locator('#vozCelular').isVisible(), 'falta el aviso de usar el Oído');
   await p.click('#vozCelularForzar');
   assert.ok(await p.locator('#btnMic').isVisible(), '"de todos modos" debería mostrar Escuchar');
-  const [mon, tit] = await Promise.all(['.col-aire .monitor', '.ahora-info'].map(s => p.locator(s).boundingBox()));
+  const [mon, tit] = await Promise.all(['.col-aire .monitor:not(.previo)', '.ahora-info'].map(s => p.locator(s).boundingBox()));
   assert.ok(Math.abs(mon.y - tit.y) < mon.height, 'el monitor debería ir junto al título');
   assert.deepEqual(errores, []);
   await ctx.close();
@@ -492,6 +492,37 @@ test('Equipo: se eligen los papeles de cada quien y se ve la bitácora', async (
   await p.selectOption('#inviteForm select[name=role]', 'admin');
   assert.equal(await p.locator('#invPapeles').isVisible(), false);
   await p.waitForSelector('#bitacoraBox:not([hidden]) #bitLista li');
+  assert.deepEqual(errores, []);
+  await ctx.close();
+});
+
+test('orden del culto: se arma, "Poner lo que sigue" avanza, se palomea solo y el Previo enseña lo que sigue', async () => {
+  const { ctx, abrir, errores } = await nuevo();
+  const ov = await abrir('/overlay?sala=demo&demo');
+  const cab = await abrir(sala());
+  await cab.waitForFunction(() => window.simularVoz);
+  await cab.click('#ordenEditar');
+  await cab.fill('#ordenTexto', 'Himno 1\nOración\nJuan 3:16\nAvisos');
+  await cab.waitForSelector('#ordenVista li.con-ref');
+  await cab.click('#ordenDlg button[value=ok]');
+  await cab.waitForFunction(() => document.querySelectorAll('#ordenPasos .paso').length === 4);
+  // El Previo enseña lo que sigue, sin sacarlo al aire
+  await cab.waitForSelector('#previo:not([hidden]) iframe');
+  assert.match(await cab.textContent('#previoQue'), /Himno 1/);
+  await ov.waitForTimeout(600);
+  assert.equal(await ov.locator('.lt.on').count(), 0, 'el Previo no debe salir a OBS');
+  // Poner lo que sigue → sale el himno y queda palomeado; luego "Oración" solo se marca
+  await cab.click('#siguePoner');
+  await ov.waitForFunction(() => [...document.querySelectorAll('.lt.on .lt-title')].some(t => /Canto de prueba/.test(t.textContent)));
+  await cab.waitForFunction(() => document.querySelector('#ordenPasos .paso.sigue')?.textContent === 'Oración');
+  assert.equal(await cab.textContent('#siguePoner'), 'Ya pasó');
+  await cab.click('#siguePoner');
+  await cab.waitForFunction(() => /Juan 3:16/.test(document.querySelector('#ordenPasos .paso.sigue')?.textContent || ''));
+  // Si lo pones desde el buscador, también se palomea
+  await buscarYPoner(cab, 'juan 3 16');
+  await cab.waitForFunction(() => document.querySelector('#ordenPasos .paso.sigue')?.textContent === 'Avisos');
+  assert.match(await cab.textContent('#relojHora'), /\d/);
+  await cab.waitForSelector('#enCulto:not([hidden])', { timeout: 3000 });
   assert.deepEqual(errores, []);
   await ctx.close();
 });

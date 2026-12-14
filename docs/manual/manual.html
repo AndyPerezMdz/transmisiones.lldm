@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<title>Manual de Cabina en Vivo</title>
+<style>
+  @page { size: Letter; margin: 16mm 15mm 18mm; }
+  :root { --oro: #b39553; --oro-s: #f6efe0; --tinta: #1d1b18; --suave: #6b655a; --borde: #e6dfd2; --verde: #1f4d3f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 10.5pt/1.55 "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif; color: var(--tinta); }
+  h1 { font-size: 30pt; line-height: 1.1; margin: 0 0 6mm; letter-spacing: -.02em; }
+  h2 { font-size: 17pt; margin: 0 0 3mm; padding-top: 2mm; letter-spacing: -.01em; break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 5mm 0 1.5mm; break-after: avoid; }
+  p { margin: 0 0 2.5mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 5mm; } li { margin-bottom: 1.2mm; }
+  b { font-weight: 700; }
+  .seccion { break-before: page; }
+  .num { display: inline-flex; width: 7mm; height: 7mm; border-radius: 50%; background: var(--oro); color: #fff; align-items: center; justify-content: center; font-size: 10pt; font-weight: 800; margin-right: 2.5mm; vertical-align: 1px; }
+  figure { margin: 3mm 0 4mm; break-inside: avoid; }
+  figure img { width: 100%; border-radius: 3mm; border: 1px solid var(--borde); display: block; }
+  figure.media img { width: 62%; } figure.chica img { width: 38%; }
+  figcaption { font-size: 8.5pt; color: var(--suave); margin-top: 1.5mm; }
+  .nota { border-left: 1.2mm solid var(--oro); background: var(--oro-s); padding: 2.5mm 4mm; border-radius: 0 2mm 2mm 0; margin: 3mm 0; break-inside: avoid; }
+  .nota b:first-child { color: #7d6630; }
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 9.5pt; break-inside: avoid; }
+  th, td { text-align: left; padding: 1.8mm 2.5mm; border-bottom: 1px solid var(--borde); vertical-align: top; }
+  th { background: #f7f3ea; font-weight: 700; }
+  kbd { font: 8.5pt ui-monospace, Consolas, monospace; padding: .3mm 1.5mm; border: 1px solid #cfc6b6; border-bottom-width: 2px; border-radius: 1.2mm; background: #fff; }
+  .portada { height: 245mm; display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: 12mm;
+    background: radial-gradient(90% 60% at 20% 10%, #2b6553 0%, #1f4d3f 45%, #0e1714 100%); color: #f3f0e8; border-radius: 4mm; padding: 16mm; }
+  .portada small { color: #e2c478; font-weight: 800; letter-spacing: .2em; font-size: 9pt; }
+  .portada h1 { font-size: 40pt; margin: 3mm 0 4mm; color: #fff; }
+  .portada p { color: rgb(243 240 232 / .8); font-size: 12pt; max-width: 130mm; }
+  .indice { columns: 2; column-gap: 10mm; padding-left: 5mm; }
+  .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+</style>
+</head>
+<body>
+
+<section class="portada">
+  <small>LA LUZ DEL MUNDO · MANUAL DE USUARIO</small>
+  <h1>Cabina en Vivo</h1>
+  <p>Proyección y transmisión del templo: la cabina escucha al expositor, te sugiere citas, himnos, coros y el tema, y tú decides qué sale en las TVs y en OBS.</p>
+  <p style="margin-top:8mm;font-size:9pt">Versión de diciembre de 2026</p>
+</section>
+
+<section class="seccion">
+  <h2>Contenido</h2>
+  <ol class="indice">
+    <li>Cómo está armada la app</li>
+    <li>Entrar y Salas</li>
+    <li>La cabina de un vistazo</li>
+    <li>Antes del culto: el orden</li>
+    <li>Durante el culto</li>
+    <li>El tema, el subtema y los puntos</li>
+    <li>Nombre, Libre, Mensaje y Ubicación</li>
+    <li>Diseño de los letreros</li>
+    <li>Cantos</li>
+    <li>Equipo: papeles, bitácora y respaldos</li>
+    <li>Mi perfil</li>
+    <li>OBS, TVs y el Oído</li>
+    <li>Si algo falla</li>
+    <li>Teclas rápidas</li>
+  </ol>
+
+  <h2 style="margin-top:8mm">1. Cómo está armada la app</h2>
+  <p>Arriba siempre está la misma barra: <b>Salas · Cabina · Diseño · Cantos · Equipo</b>. A la derecha está tu inicial o tu foto (es <b>Mi perfil</b>) y el menú <b>⋯</b>, con lo que se usa poco: el manual, la guía, el tema claro u oscuro y salir.</p>
+  <ul>
+    <li><b>Salas:</b> cada lugar donde se proyecta (el templo, el salón de jóvenes…). Desde ahí abres la cabina.</li>
+    <li><b>Cabina:</b> donde se opera el culto: lo que se escucha, lo que está al aire y lo que se pone.</li>
+    <li><b>Diseño:</b> cómo se ven los letreros, los logos y la letra completa de las TVs.</li>
+    <li><b>Cantos:</b> el himnario y los coros del equipo.</li>
+    <li><b>Equipo:</b> quién entra, qué puede hacer cada quien, la bitácora y los respaldos.</li>
+  </ul>
+  <div class="nota"><b>Nada sale solo.</b> La cabina sugiere, pero siempre eres tú quien pone algo al aire. El tema, además, siempre pregunta antes de salir.</div>
+</section>
+
+<section class="seccion">
+  <h2>2. Entrar y Salas</h2>
+  <p>Entra con tu correo y contraseña. Si es tu primera vez, regístrate con el <b>mismo correo</b> con el que te invitaron y confírmalo; al entrar quedas en el equipo solo.</p>
+  <figure><img src="img/salas.png"><figcaption>Salas: cada tarjeta enseña en miniatura lo que está saliendo ahora.</figcaption></figure>
+  <ul>
+    <li><b>Abrir la cabina</b> es el botón grande. <b>Diseño</b> abre el diseño de esa sala.</li>
+    <li><b>Practicar</b> abre la cabina en modo práctica: funciona igual, pero nada sale a OBS ni a las TVs.</li>
+    <li><b>Enlaces para OBS</b> tiene los enlaces que se pegan una sola vez en OBS (ver el capítulo 12).</li>
+    <li><b>Registros</b> descarga lo que pasó en cada culto: lo que se escuchó, lo que se puso y quién lo puso.</li>
+    <li>Los administradores crean salas con <b>Nueva sala</b>, y las renombran o borran con su <b>⋯</b>.</li>
+  </ul>
+</section>
+
+<section class="seccion">
+  <h2>3. La cabina de un vistazo</h2>
+  <figure><img src="img/cabina.png"><figcaption>La cabina: Sugerencias a la izquierda, la transmisión al centro y Poner a la derecha.</figcaption></figure>
+  <table>
+    <tr><th style="width:30%">Parte</th><th>Para qué</th></tr>
+    <tr><td><b>Barra de arriba</b></td><td>La hora y el tiempo del culto (desde lo primero que se puso hoy), los puntos de <b>OBS · Mic · Red</b> (verde = bien) y el menú ⋯ con Ajustes de la sala, Cómo conectar OBS y la vista previa.</td></tr>
+    <tr><td><b>Orden</b></td><td>La tira con el orden del culto: lo que ya pasó (✓), lo que está al aire (●) y lo que <b>sigue</b>.</td></tr>
+    <tr><td><b>Sugerencias</b> (izquierda)</td><td>Lo que la cabina oyó. <b>Poner</b> lo saca; <b>+</b> lo aparta para después; <b>✕</b> lo descarta. Su ⋯ tiene Probar el micrófono, Oído en otra laptop y Registro del culto.</td></tr>
+    <tr><td><b>Centro</b></td><td>La transmisión (grande), el <b>Previo</b> (chico, a un lado), el título con <b>‹ · Siguiente · Ocultar · Quitar todo</b>, las partes, <b>Lo que sigue</b>, la fila <b>Tema</b> y los letreros <b>Al aire</b>.</td></tr>
+    <tr><td><b>Poner</b> (derecha)</td><td>Pestañas: <b>Buscar · Tema · Nombre · Libre · Mensaje</b>. Abajo, plegados, <b>Para después</b> y <b>Lo último que pusiste</b>.</td></tr>
+  </table>
+</section>
+
+<section class="seccion">
+  <h2>4. Antes del culto: el orden</h2>
+  <p>Presiona <b>Armar el orden</b> (o <b>Editar</b>) en la tira de arriba y escribe un paso por renglón.</p>
+  <figure class="media"><img src="img/orden-editar.png"><figcaption>Lo que tiene número se reconoce (✓) y se pone con un clic; lo demás solo se marca.</figcaption></figure>
+  <ul>
+    <li>Lo que tenga número (<b>Himno 25</b>, <b>Coro 7</b>, <b>Juan 3:16</b>) se busca y se pone con un clic.</li>
+    <li>Lo demás (<b>Oración</b>, <b>Avisos</b>, <b>Tema</b>) solo marca el paso como hecho.</li>
+    <li><b>Usar el último que armaste</b> recupera el orden del culto anterior. <b>Quitar las palomitas</b> lo deja como nuevo.</li>
+    <li>El orden lo ven todas las cabinas de la sala. Al editarlo, los pasos que ya estaban conservan su palomita.</li>
+  </ul>
+</section>
+
+<section class="seccion">
+  <h2>5. Durante el culto</h2>
+  <h3>Escuchar</h3>
+  <p>Presiona <b>Escuchar</b>. Cuando el expositor dice una cita (“Juan capítulo 3, versículo 16”), un himno, un coro o el tema, aparece una tarjeta en Sugerencias. Si el micrófono está en otra laptop, abre ahí el <b>Oído</b> (capítulo 12).</p>
+  <h3>Poner y avanzar</h3>
+  <ul>
+    <li><b>Poner</b> en una sugerencia, <b>Enter</b> en el buscador o un clic en un resultado lo saca al aire.</li>
+    <li><b>Siguiente</b> (o <kbd>→</kbd>) pasa de estrofa o de versículo; <b>‹</b> (o <kbd>←</kbd>) regresa. También puedes picarle a una parte.</li>
+    <li><b>Ocultar</b> deja solo el fondo en las TVs; <b>Quitar todo</b> quita todo lo que está al aire.</li>
+  </ul>
+  <figure><img src="img/cabina-centro.png"><figcaption>Al centro: la transmisión, el Previo, las partes, Lo que sigue, la fila Tema y los letreros Al aire.</figcaption></figure>
+  <h3>Previo: verlo antes de ponerlo</h3>
+  <p>El cuadro chico junto a la transmisión enseña <b>cómo saldría</b> lo que escogiste en el buscador, en el orden o lo que sigue, sin que salga. Su botón <b>Poner</b> lo manda. Se apaga en el menú ⋯ (<i>Vista previa antes del aire</i>).</p>
+  <h3>Lo que sigue</h3>
+  <p>Debajo de las partes aparece el siguiente paso del orden con <b>Poner lo que sigue</b> (<kbd>Ctrl</kbd> + <kbd>Enter</kbd>) y <b>Saltar</b>. Todo se palomea solo, aunque lo pongas desde el buscador. Sin orden, “lo que sigue” es lo primero de <b>Para después</b>.</p>
+  <h3>Al aire</h3>
+  <p>Cada letrero que está saliendo aparece como ficha en <b>Al aire</b>; se quita con su ✕. Pueden estar varios a la vez (cita, himno, tema, nombre…).</p>
+</section>
+
+<section class="seccion">
+  <h2>6. El tema, el subtema y los puntos</h2>
+  <p>En la pestaña <b>Tema</b> escribes el tema, el subtema y los puntos. Si el expositor los dice (“hablaremos de tres puntos: primero…”), la cabina los propone en Sugerencias y tú presionas <b>Usar</b>.</p>
+  <figure class="media"><img src="img/tema.png"><figcaption>La pestaña Tema a la derecha; los campos crecen para que se lea todo.</figcaption></figure>
+  <ul>
+    <li>El círculo con el número marca <b>en qué punto van</b>. Marcarlo <b>no saca nada</b> a la pantalla.</li>
+    <li>Lo que sale se elige abajo del video, en la fila <b>Tema</b>: <b>Nada · Tema · Tema y subtema · Solo subtema · Subtema y punto · Solo punto</b>.</li>
+    <li>Sacar el tema siempre <b>pregunta antes</b>. Si ya está al aire, cambiar entre opciones es directo.</li>
+    <li>Si eliges una opción con punto y no hay ninguno marcado, te deja escoger cuál ahí mismo.</li>
+    <li>El punto sale en un bloque dorado con <b>PUNTO</b> en letras paradas y el número grande.</li>
+    <li>Al poner una cita, la cabina pregunta discretamente de qué punto es; el registro del culto agrupa las citas por punto.</li>
+  </ul>
+  <figure><img src="img/transmision.png"><figcaption>Así se ve en la transmisión: himno, nombre y el subtema con su punto.</figcaption></figure>
+</section>
+
+<section class="seccion">
+  <h2>7. Nombre, Libre, Mensaje y Ubicación</h2>
+  <div class="dos">
+    <div>
+      <h3>Nombre</h3>
+      <p>El letrero de nombre y cargo: para quien expone o cualquier persona (<i>Hna. María López · Bautizada</i>). <b>Mostrar nombre</b> lo saca y se queda hasta que lo ocultes.</p>
+      <p>Los cargos que usas, o los que guardas con <b>+ Guardar cargo</b>, quedan como fichas para ponerlos con un clic. Los nombres recientes también quedan abajo.</p>
+      <h3>Libre</h3>
+      <p>Para avisos o lo que quieran mostrar: texto, etiqueta, y si quieres fecha, hora y lugar.</p>
+      <h3>Mensaje</h3>
+      <p>Para un saludo o mensaje de WhatsApp: se pega y sale en <b>pantalla completa</b>; si es largo se parte solo y avanzas con Siguiente. Respeta <i>*negritas*</i> y <i>_cursivas_</i>.</p>
+      <h3>Ubicación</h3>
+      <p>El botón <b>Ubicación</b> (en Al aire) saca el lugar que pusiste en Ajustes de la sala.</p>
+    </div>
+    <figure><img src="img/nombre.png"><figcaption>Pestaña Nombre con sus cargos guardados.</figcaption></figure>
+  </div>
+</section>
+
+<section class="seccion">
+  <h2>8. Diseño de los letreros</h2>
+  <figure><img src="img/diseno.png"><figcaption>Diseño: a la izquierda qué editas, al centro el lienzo y a la derecha las opciones.</figcaption></figure>
+  <ul>
+    <li>A la izquierda eliges qué editar: cada letrero (cita, himno, coro, tema, subtema y punto, ubicación, libre), <b>Nombre</b>, <b>Logos fijos</b> o la <b>Letra completa</b> de las TVs.</li>
+    <li>Los letreros se <b>arrastran</b> en el lienzo; el círculo dorado cambia el tamaño. Con el <b>imán</b> se pegan al centro y a lo demás.</li>
+    <li><b>Estilo</b>: Tarjeta, Píldora, Cinta, Cristal, Solo texto, o <b>su propio diseño</b> con una imagen.</li>
+    <li><b>Dónde aparece</b>: arriba o abajo, a la izquierda, al centro o a la derecha, o libre. El tema y el subtema van de inicio <b>abajo al centro</b> y crecen hacia los lados.</li>
+    <li><b>Tamaño de la letra</b> (manual) y <b>Achicar la letra sola si el texto es largo</b> (automático): nada se corta con “…”.</li>
+    <li><b>Cómo entra</b> y <b>Cómo sale</b>: Barra y máscara, Deslizar en capas, Cortina, Enfoque, Rebote, Onda, Máquina de escribir y Destello. Siempre entra primero el letrero y después el texto.</li>
+    <li><b>Aplicar a todos</b> o <b>Elegir a cuáles…</b> copia la animación a otros letreros sin tocar su diseño.</li>
+  </ul>
+  <div class="nota"><b>No olvides Guardar cambios.</b> La barra de abajo dice si hay cambios sin guardar. Solo una persona edita a la vez; si alguien más está editando, puedes mirar.</div>
+</section>
+
+<section class="seccion">
+  <h2>9. Cantos</h2>
+  <figure><img src="img/cantos.png"><figcaption>Cantos: la lista, la letra y cómo se ve en las TVs mientras escribes.</figcaption></figure>
+  <ul>
+    <li><b>Himnario</b> y <b>Coros</b> son pestañas; busca por número, título o un pedazo de letra.</li>
+    <li>En la letra, deja <b>una línea en blanco</b> entre estrofas. Para nombrar una parte, escríbelo entre corchetes: <b>[Coro]</b>.</li>
+    <li>A la derecha, <b>Así se ve en las TVs</b> se arma mientras escribes: revisa que cada estrofa quepa. Si trae muchos renglones, se parte sola.</li>
+    <li><b>Leer de una foto</b> saca la letra de una foto del himnario o de las hojas de una partitura.</li>
+    <li><b>Importar</b> agrega muchos cantos de un archivo; también está el himnario y coros base.</li>
+    <li>Lo que guardes aparece al instante en el buscador de la cabina.</li>
+  </ul>
+</section>
+
+<section class="seccion">
+  <h2>10. Equipo: papeles, bitácora y respaldos</h2>
+  <figure><img src="img/equipo.png"><figcaption>Equipo: Personas, Bitácora, Apariencia y Respaldos.</figcaption></figure>
+  <table>
+    <tr><th style="width:24%">Papel</th><th>Qué puede hacer</th></tr>
+    <tr><td><b>Administrador</b></td><td>Todo: invitar, cambiar papeles, crear, renombrar y borrar salas, colores de la app.</td></tr>
+    <tr><td><b>Cabina</b></td><td>Poner y quitar cosas del aire, el Oído y el registro del culto.</td></tr>
+    <tr><td><b>Diseño</b></td><td>Letreros, logos y letra completa.</td></tr>
+    <tr><td><b>Cantos</b></td><td>Agregar, corregir y borrar cantos.</td></tr>
+    <tr><td><b>Solo ver</b></td><td>Un miembro sin papeles: ve la cabina en vivo y el diseño, pero no cambia nada.</td></tr>
+  </table>
+  <ul>
+    <li>Los papeles se marcan en el renglón de cada persona, y también al invitar.</li>
+    <li><b>Bitácora</b> (solo administradores): quién guardó el diseño, creó o borró salas, cambió papeles, invitó, movió cantos o cambió los colores. Se guarda un año.</li>
+    <li><b>Apariencia</b>: los colores de la app para todo el equipo.</li>
+    <li><b>Respaldos</b>: descarga un archivo con todos los cantos y diseños; cada domingo se guarda una copia automática.</li>
+  </ul>
+  <figure class="media"><img src="img/bitacora.png"><figcaption>La bitácora.</figcaption></figure>
+</section>
+
+<section class="seccion">
+  <h2>11. Mi perfil</h2>
+  <figure><img src="img/perfil.png"><figcaption>Mi perfil.</figcaption></figure>
+  <ul>
+    <li>Tu <b>nombre</b> y tu <b>foto</b>: así te ve tu equipo (la foto solo la ve tu equipo).</li>
+    <li><b>Tus preferencias</b> te siguen a cualquier computadora: tema claro u oscuro, modo experto, paneles plegados, vista previa y la vista de cada sala.</li>
+    <li><b>Contraseña</b> y <b>Cerrar sesión en las demás computadoras</b>, por si se quedó abierta en el templo.</li>
+  </ul>
+</section>
+
+<section class="seccion">
+  <h2>12. OBS, TVs y el Oído</h2>
+  <h3>Se configura una sola vez</h3>
+  <ol>
+    <li>En Salas, <b>Enlaces para OBS</b> de la sala → copia <b>Gráficos (todo junto)</b>.</li>
+    <li>En OBS: Fuentes → <b>+</b> → <b>Navegador</b> → pega el enlace, ancho 1920 y alto 1080, y ponla <b>arriba</b> de las cámaras.</li>
+    <li>Opcional: <b>Letra completa</b> como otra fuente (por ejemplo, en una escena “Letra”), o <b>cada letrero por separado</b> si quieres ordenarlos en OBS (usa estos o el de todo junto, no los dos).</li>
+  </ol>
+  <h3>Ver lo de OBS en la cabina</h3>
+  <p>En la laptop de OBS: <b>Iniciar cámara virtual</b> y abre el enlace de <b>Cómo conectar OBS</b> (menú ⋯ de la cabina), eligiendo <b>OBS Virtual Camera</b>. En la cabina elige <b>OBS en vivo</b> arriba de la transmisión.</p>
+  <h3>El Oído (micrófono en otra laptop)</h3>
+  <p>En el ⋯ de Sugerencias, <b>Oído en otra laptop</b> → copia el enlace y ábrelo en Chrome en la laptop del micrófono; presiona <b>Empezar a escuchar</b>. Solo viaja el texto, no el audio.</p>
+</section>
+
+<section class="seccion">
+  <h2>13. Si algo falla</h2>
+  <table>
+    <tr><th style="width:36%">Pasa esto</th><th>Haz esto</th></tr>
+    <tr><td>En OBS no se ven los cambios nuevos (animaciones, diseño)</td><td>Clic derecho en la fuente de Navegador → Propiedades → <b>Actualizar caché de la página actual</b>. En la cabina, <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd>.</td></tr>
+    <tr><td>Las cámaras de Iriun se congelan en OBS o salen negras en otra escena</td><td>Cierra lo que use la cámara (Chrome, Zoom…); en OBS, Desactivar/Activar la fuente; usa <b>una sola fuente por cámara</b> en todas las escenas (Agregar existente) y desmarca “Desactivar cuando no se muestre”.</td></tr>
+    <tr><td>El punto <b>Red</b> está rojo</td><td>Sin internet: las TVs de esta laptop siguen, pero OBS no recibe cambios. Al volver el internet se manda solo lo pendiente.</td></tr>
+    <tr><td>El micrófono no entiende o no oye</td><td>⋯ de Sugerencias → <b>Probar el micrófono</b>. Si grita y no entiende, baja la ganancia (que no llegue a lo rojo).</td></tr>
+    <tr><td>Sale “Solo ver” o un botón no hace nada</td><td>Tu papel no lo permite: pídele a un administrador el papel en Equipo.</td></tr>
+    <tr><td>El tema no sale</td><td>Revisa que esté escrito en la pestaña Tema y confirma la pregunta “¿Poner el tema…?”.</td></tr>
+  </table>
+
+  <h2 style="margin-top:8mm">14. Teclas rápidas</h2>
+  <table>
+    <tr><th style="width:40%">Tecla</th><th>Qué hace</th></tr>
+    <tr><td><kbd>→</kbd> <kbd>↓</kbd> <kbd>AvPág</kbd></td><td>Siguiente parte</td></tr>
+    <tr><td><kbd>←</kbd> <kbd>↑</kbd> <kbd>RePág</kbd></td><td>Parte anterior</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Enter</kbd></td><td>Poner lo que sigue</td></tr>
+    <tr><td><kbd>Enter</kbd> en el buscador</td><td>Poner el resultado marcado</td></tr>
+    <tr><td><kbd>F13</kbd>–<kbd>F16</kbd> (Stream Deck)</td><td>Siguiente, anterior, quitar todo, ocultar texto</td></tr>
+    <tr><td>Escribir fuera de un campo</td><td>Va al buscador (nunca pone nada al aire)</td></tr>
+  </table>
+</section>
+</body>
+</html>

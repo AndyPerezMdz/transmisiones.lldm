@@ -12,7 +12,10 @@
 <script>try{var d=document.documentElement,t=localStorage.getItem('tema');if(!t)t='oscuro';if(t==='oscuro')d.classList.add('dark');var c=JSON.parse(localStorage.getItem('cabina-colores')||'null');if(c&&c.p&&c.a){d.style.setProperty('--p',c.p);d.style.setProperty('--a',c.a)}}catch(e){}</script>
 <link rel="stylesheet" href="/css/base.css">
 <style>
-  .equipo { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; align-items: start; }
+  .equipo { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 14px; align-items: start; }
+  .sub-ancho { max-width: 980px; }
+  .personas .persona { border: 0; border-radius: 0; border-bottom: 1px solid var(--borde); padding: 10px 2px; }
+  .personas .persona:last-child { border-bottom: 0; }
   .personas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
   .persona { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--borde); }
   .inicial { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800;
@@ -73,11 +76,17 @@
   <div class="pagina-cabeza">
     <div>
       <h1 id="teamName">Equipo</h1>
-      <p class="ayuda">Todos en el equipo comparten las salas, los cantos y el diseño. Los administradores agregan o quitan personas y salas.</p>
+      <p class="ayuda">Quién entra y qué puede hacer cada quien. Todos comparten las salas, los cantos y el diseño.</p>
     </div>
     <div class="fila" id="teamActions"></div>
   </div>
-  <div class="equipo">
+  <nav class="subtabs" id="subtabs" role="tablist">
+    <button type="button" role="tab" class="activo" data-sub="personas">Personas <i id="countTab"></i></button>
+    <button type="button" role="tab" data-sub="bitacora" id="tabBitacora" hidden>Bitácora</button>
+    <button type="button" role="tab" data-sub="apariencia">Apariencia</button>
+    <button type="button" role="tab" data-sub="respaldos">Respaldos</button>
+  </nav>
+  <div class="equipo sub" data-sub="personas">
     <section class="tarjeta">
       <div class="tarjeta-cabeza"><h2>Personas</h2><span class="chico" id="count"></span></div>
       <ol class="personas" id="members"></ol>
@@ -87,7 +96,6 @@
         <ol class="personas" id="invites"></ol>
       </div>
     </section>
-    <div class="columna">
     <section class="tarjeta" id="inviteBox" hidden>
       <form class="invitar" id="inviteForm">
         <h2>Invitar a alguien</h2>
@@ -115,6 +123,20 @@
         </ol>
       </form>
     </section>
+  </div>
+  <div class="sub sub-ancho" data-sub="bitacora" hidden>
+    <section class="tarjeta bitacora" id="bitacoraBox">
+      <div class="tarjeta-cabeza"><h2>Bitácora</h2>
+        <select class="campo" id="bitFiltro" aria-label="Qué mostrar" style="width:auto;margin:0">
+          <option value="">Todo</option><option value="diseno">Diseño</option><option value="sala">Salas</option><option value="equipo">Equipo</option>
+          <option value="invitacion">Invitaciones</option><option value="cantos">Cantos</option><option value="apariencia">Colores y nombre</option>
+        </select></div>
+      <p class="ayuda" style="margin:0 0 10px">Quién cambió qué. Solo la ven los administradores y se guarda un año.</p>
+      <ol class="bit-lista" id="bitLista"></ol>
+      <button type="button" class="btn btn-mini" id="bitMas" hidden>Ver más</button>
+    </section>
+  </div>
+  <div class="sub sub-ancho" data-sub="apariencia" hidden>
     <section class="tarjeta apariencia" id="themeBox">
       <h2>Apariencia</h2>
       <p class="ayuda" id="themeAyuda">Colores de la app para todo el equipo. Lo ves al momento; se aplica a todos cuando guardas.</p>
@@ -125,16 +147,8 @@
       </div>
       <div class="fila"><button type="button" class="btn btn-primario" id="themeSave" disabled>Guardar paleta</button><span class="chico" id="themeMsg"></span></div>
     </section>
-    <section class="tarjeta bitacora" id="bitacoraBox" hidden>
-      <div class="tarjeta-cabeza"><h2>Bitácora</h2>
-        <select class="campo" id="bitFiltro" aria-label="Qué mostrar" style="width:auto;margin:0">
-          <option value="">Todo</option><option value="diseno">Diseño</option><option value="sala">Salas</option><option value="equipo">Equipo</option>
-          <option value="invitacion">Invitaciones</option><option value="cantos">Cantos</option><option value="apariencia">Colores y nombre</option>
-        </select></div>
-      <p class="ayuda" style="margin:0 0 10px">Quién cambió qué. Solo la ven los administradores y se guarda un año.</p>
-      <ol class="bit-lista" id="bitLista"></ol>
-      <button type="button" class="btn btn-mini" id="bitMas" hidden>Ver más</button>
-    </section>
+  </div>
+  <div class="sub sub-ancho" data-sub="respaldos" hidden>
     <section class="tarjeta respaldo" id="backupBox">
       <h2>Respaldo</h2>
       <p class="ayuda">Descarga un archivo con todos los cantos y el diseño de cada sala. Guárdalo en tu computadora o en Drive; si alguien borra algo sin querer, lo regresas desde aquí.</p>
@@ -150,7 +164,6 @@
         <p class="chico" id="autoVacio">Todavía no hay copias automáticas. La primera se hace el próximo domingo.</p>
       </div>
     </section>
-    </div>
   </div>
 </main>
 <script type="module" src="/js/equipo.js"></script>

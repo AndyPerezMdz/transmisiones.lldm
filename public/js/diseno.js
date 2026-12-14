@@ -21,7 +21,7 @@ let tipo = 'lectura';   // qué letrero se está editando en la pestaña de letr
 
 // Qué se edita en cada pestaña de la transmisión
 const KINDS = {
-  banner: { intro: 'Cada letrero (cita, himno, coro, tema, ubicación) puede tener su propio diseño, lugar y tamaño. Elige arriba de la vista previa cuál estás editando.',
+  banner: { intro: 'Cada letrero (cita, himno, coro, tema, ubicación) puede tener su propio diseño, lugar y tamaño. Elige en la lista de la izquierda cuál estás editando.',
     tag: ['Etiqueta', '(“Lectura”)'], title: ['Título', '(“Juan 3:16”)'] },
   speaker: { intro: 'Es el letrero de Nombre: el de quien expone o de cualquier otra persona, con su cargo. Sale abajo a la izquierda, encima de la imagen central, y se queda hasta que lo ocultan desde la cabina.',
     tag: ['Cargo', '(“Ministro”)'], title: ['Nombre', '(“Hno. Juan Pérez”)'] }
@@ -46,6 +46,24 @@ $('tabs').addEventListener('click', e => {
   if (editKind()) { selected = 'tag'; bindLetrero(); } else if (tab === 'layers') renderLayerRows();
   requestAnimationFrame(() => { fitTx(); fitScreen(); screen.refit(); drawTx(); });
 });
+
+// ---------- Menú de la izquierda: cada letrero, Nombre, logos y letra completa ----------
+const LUGAR_CORTO = { 'abajo-izq': 'abajo izq.', 'abajo-centro': 'abajo centro', 'abajo-der': 'abajo der.', 'arriba-izq': 'arriba izq.', 'arriba-centro': 'arriba centro', 'arriba-der': 'arriba der.', libre: 'libre' };
+function pintaMenuDiseno() {
+  const m = $('menuDiseno'); m.replaceChildren();
+  const item = (texto, activo, onclick, nota) => el('button', { type: 'button', class: activo ? 'activo' : '', onclick }, el('span', { text: texto }), nota ? el('em', { text: nota }) : null);
+  const irTab = t => $('tabs').querySelector(`[data-tab="${t}"]`).click();
+  m.append(el('small', { text: 'Letreros' }));
+  for (const [k, info] of Object.entries(LETREROS)) {
+    const d = design.letreros?.[k];
+    m.append(item(info.name, tab === 'banner' && tipo === k, () => { irTab('banner'); $('samples').querySelector(`[data-tipo="${k}"]`)?.click(); pintaMenuDiseno(); },
+      d?.mode === 'image' ? 'imagen' : LUGAR_CORTO[d?.position]));
+  }
+  m.append(item('Nombre', tab === 'speaker', () => { irTab('speaker'); pintaMenuDiseno(); }, LUGAR_CORTO[design.speaker?.position]));
+  m.append(el('small', { text: 'Pantalla' }));
+  m.append(item('Logos fijos', tab === 'layers', () => { irTab('layers'); pintaMenuDiseno(); }));
+  m.append(item('Letra completa', tab === 'screen', () => { irTab('screen'); pintaMenuDiseno(); }, 'TVs'));
+}
 
 // ---------- Opciones de los selects ----------
 for (const s of document.querySelectorAll('select.fuentes')) for (const [id, f] of Object.entries(FONTS)) s.append(new Option(f.name, id));
@@ -598,6 +616,7 @@ $('resetScreen').onclick = async () => {
 
 // ---------- Guardar ----------
 function changed() {
+  try { pintaMenuDiseno(); } catch {}
   if (readOnly) { drawTx(); drawScreen(); return; }
   showValues();
   drawTx();

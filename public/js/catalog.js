@@ -10,6 +10,24 @@ const STOP = new Set(('a al ante bajo con contra de del desde el en entre hacia 
   + 'han como cual cuando donde este esta esto ese esa eso aquel').split(' '));
 const toWords = text => norm(text).replace(/[^a-z0-9ñ ]/g, ' ').split(/\s+/).filter(Boolean);
 
+// Arma las diapositivas de un canto (también lo usa Cantos para la vista de cómo se ve en las TVs).
+const KIND_NAME = { hymn: 'Himno', coro: 'Coro' };
+export function diapositivasDeCanto(s) {
+  // A la transmisión no sale el número: el de nuestro himnario no siempre es el del libro que tiene
+  // la gente (ediciones, cantos importados). El número solo se ve en la cabina.
+  const head = KIND_NAME[s.kind] || 'Canto';
+  const slides = [{ header: head, title: s.title, lines: [] }];
+  for (const sec of s.sections || []) {
+    const lines = sec.lines.filter(l => l.trim());
+    if (!lines.length) continue;
+    const size = Math.ceil(lines.length / Math.ceil(lines.length / MAX_LINES));
+    for (let i = 0; i < lines.length; i += size) {
+      slides.push({ header: s.title, label: sec.label, lines: lines.slice(i, i + size), chorus: sec.type === 'chorus' });
+    }
+  }
+  return slides;
+}
+
 export function createCatalog({ songs = [], bible }) {
   const books = new Map(bible.books.map(b => [b.name, b.chapters]));
   const bibleMeta = Object.fromEntries(bible.books.map(b => [b.name, b.chapters.map(c => c.length)]));
@@ -27,18 +45,7 @@ export function createCatalog({ songs = [], bible }) {
   function songItem(ref) {
     const s = (ref.id && songs.find(x => x.id === ref.id)) || byNum[ref.kind]?.get(Number(ref.number));
     if (!s) return null;
-    // A la transmisión no sale el número: el de nuestro himnario no siempre es el del libro que tiene
-    // la gente (ediciones, cantos importados). El número solo se ve en la cabina.
-    const head = kindName[s.kind];
-    const slides = [{ header: head, title: s.title, lines: [] }];
-    for (const sec of s.sections || []) {
-      const lines = sec.lines.filter(l => l.trim());
-      if (!lines.length) continue;
-      const size = Math.ceil(lines.length / Math.ceil(lines.length / MAX_LINES));
-      for (let i = 0; i < lines.length; i += size) {
-        slides.push({ header: s.title, label: sec.label, lines: lines.slice(i, i + size), chorus: sec.type === 'chorus' });
-      }
-    }
+    const head = kindName[s.kind], slides = diapositivasDeCanto(s);
     return { kind: s.kind, key: songRef(s).key, label: songLabel(s), banner: { tag: head, title: s.title }, slides };
   }
 

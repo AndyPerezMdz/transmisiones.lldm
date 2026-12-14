@@ -23,7 +23,7 @@
   .auth-logo { width: 240px; height: auto; margin-bottom: 32px; filter: drop-shadow(0 10px 20px rgb(0 0 0 / .35)); }
   .auth-caja { position: relative; width: 100%; max-width: 384px; overflow: hidden; border-radius: 24px; padding: 30px 28px;
     background: color-mix(in srgb, var(--superficie) 95%, transparent); box-shadow: 0 30px 60px -24px rgb(0 0 0 / .6), inset 0 0 0 1px rgb(255 240 210 / .08); backdrop-filter: blur(8px); border-radius: 18px; }
-  .auth-caja h1 { text-align: center; font-size: 34px; }
+  .auth-caja h1 { text-align: center; font-size: 28px; }
   .auth-caja .sub { text-align: center; color: var(--suave); font-size: 14px; margin: 6px 0 26px; }
   .auth-caja form { display: flex; flex-direction: column; gap: 16px; }
   .auth-error { border-radius: 12px; background: var(--rojo-suave); color: var(--rojo-texto); padding: 8px 12px; font-size: 14px; }
@@ -41,25 +41,37 @@
   .auth-pie { margin-top: 32px; text-align: center; font-size: 12px; letter-spacing: .04em; color: rgb(255 255 255 / .7); }
   .auth-pie a { color: var(--oro-claro); }
 
-  /* ----- Salas ----- */
-  .salas { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr)); align-items: start; }
-  .sala { display: flex; flex-direction: column; gap: 14px; }
-  .sala-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-  .sala h2 { font-size: 22px; font-weight: 700; letter-spacing: -.015em; margin-top: 2px; }
-  .sala-menu { display: flex; gap: 2px; }
+  /* ----- Salas: tarjetas con su mini vista de lo que está al aire ----- */
+  .salas { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); align-items: stretch; }
+  .sala { padding: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .sala-mini { position: relative; display: block; aspect-ratio: 16 / 8; background: #000; overflow: hidden; border-bottom: 1px solid var(--borde); }
+  .sala-mini iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
+  .sala-estado { position: absolute; left: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px;
+    background: rgb(10 10 12 / .65); color: #f1ece1; font: 700 11px var(--sans); backdrop-filter: blur(4px); }
+  .sala-estado.vivo { background: rgb(214 69 69 / .92); color: #fff; }
+  .sala-estado.vivo::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #fff; animation: latido 1.6s infinite; }
+  @keyframes latido { 50% { opacity: .35; } }
+  .sala-info { padding: 12px 14px 10px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+  .sala-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .sala h2 { font-size: 17px; font-weight: 800; }
+  .sala-acciones { display: grid; grid-template-columns: 1.6fr 1fr; gap: 8px; }
+  .sala-pie { display: flex; flex-wrap: wrap; gap: 2px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--borde); }
+  .sala-nueva { min-height: 260px; align-items: center; justify-content: center; gap: 6px; border: 1.5px dashed var(--borde-fuerte); background: transparent;
+    color: var(--titulo); font: 700 14px var(--sans); cursor: pointer; }
+  .sala-nueva:hover { border-color: var(--oro); background: var(--oro-suave); }
+  .sala-nueva b { width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; background: var(--campo); color: var(--oro-vivo); }
   .btn-borrar:hover { color: var(--rojo-texto); background: var(--rojo-suave); }
-  .sala-acciones { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
-  @media (max-width: 560px) { .sala-acciones { grid-template-columns: 1fr; } }
-  .sala-bloque { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid var(--borde); }
   .enlace-fila { display: flex; flex-direction: column; gap: 4px; }
   .enlace-tit { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 13px; }
   .enlace-tit b { color: var(--titulo); }
   .enlace-obs { min-width: 0; display: flex; gap: 6px; align-items: center; }
   .enlace-obs code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 8px 10px; }
   .enlace-obs .btn { height: 34px; }
-  .opcional { padding: 10px 12px; border-radius: var(--r); background: var(--campo); border: 1px solid var(--borde); display: flex; flex-direction: column; gap: 10px; }
+  .opcional { padding: 10px 12px; border-radius: 12px; background: var(--campo); border: 1px solid var(--borde); display: flex; flex-direction: column; gap: 10px; }
   .opcional:not([open]) { gap: 0; }
   .opcional summary { cursor: pointer; font-weight: 600; color: var(--titulo); font-size: 13.5px; }
+  .registros-lista { display: flex; flex-wrap: wrap; gap: 6px; }
+  dialog.ventana { width: min(680px, calc(100vw - 24px)); }
   .nueva { display: flex; gap: 10px; flex-wrap: wrap; }
   .nueva .campo { margin: 0; flex: 1; min-width: 220px; }
 </style>
@@ -125,8 +137,8 @@
 <main class="pagina" id="home" hidden>
   <div class="pagina-cabeza">
     <div>
-      <h1>Tus salas</h1>
-      <p class="ayuda" id="homeAyuda">Una sala es un lugar donde se proyecta (por ejemplo, el templo principal).</p>
+      <h1>Salas</h1>
+      <p class="ayuda" id="homeAyuda">Cada lugar donde se proyecta. Ábrela para el culto, o revisa cómo quedó el último.</p>
     </div>
     <div class="equipo-barra" id="teamBar"></div>
   </div>

@@ -18,7 +18,7 @@ const fechaCorta = f => new Date(f + 'T12:00').toLocaleDateString('es-MX', { wee
 function bloqueRegistros(room, sb, lista) {
   if (demo || !lista?.length) return null;
   const items = lista.map(r => {
-    const b = el('button', { class: 'btn btn-mini', type: 'button', 'data-icon': 'bajar', 'data-icon-size': 14, text: fechaCorta(r.fecha) });
+    const b = el('button', { class: 'btn btn-sec', type: 'button', 'data-icon': 'bajar', 'data-icon-size': 14, text: fechaCorta(r.fecha) });
     b.onclick = async () => {
       const { data, error } = await sb.from('registros').select('datos').eq('room_id', room.id).eq('fecha', r.fecha).maybeSingle();
       if (error || !data) return toast(error?.message || 'Ese registro ya no está.');
@@ -26,10 +26,7 @@ function bloqueRegistros(room, sb, lista) {
     };
     return b;
   });
-  return el('details', { class: 'opcional registros' },
-    el('summary', { text: `Registros del culto (${lista.length})` }),
-    el('p', { class: 'ayuda', text: 'Lo que escuchó el micrófono y lo que se puso en pantalla, por día. Se guardan 120 días.' }),
-    el('div', { class: 'fila envuelve' }, ...items));
+  return el('div', { class: 'registros-lista' }, ...items);
 }
 
 // Eliminar una sala (solo administradores). Se confirma escribiendo su nombre.
@@ -49,41 +46,72 @@ function borrarSala(room, sb) {
   return b;
 }
 
+// Ventana sencilla con contenido propio (enlaces de OBS, registros).
+function ventana(titulo, ...contenido) {
+  const dlg = el('dialog', { class: 'ventana' }, el('div', { class: 'dialogo' }, el('h2', { class: 'titulo', text: titulo }), ...contenido,
+    el('div', { class: 'dialogo-pie' }, el('button', { class: 'btn btn-primario', type: 'button', text: 'Listo', onclick: () => dlg.close() }))));
+  dlg.addEventListener('close', () => dlg.remove());
+  document.body.append(dlg); dlg.showModal();
+}
+const fila = (label, url, hint) => el('div', { class: 'enlace-fila' },
+  el('div', { class: 'enlace-tit' }, el('b', { text: label }), hint ? el('span', { class: 'chico', text: hint }) : null), copyBox(url));
+function enlacesObs(room) {
+  ventana('Enlaces para OBS y las TVs · ' + room.name,
+    el('p', { class: 'ayuda', text: 'Se configuran una sola vez. En OBS: Fuentes → + → Navegador → pega el enlace, 1920 × 1080, arriba de las cámaras. Como las TVs muestran lo de OBS, también salen ahí.' }),
+    fila('Gráficos (todo junto)', absolute('/overlay', { sala: room.id }), 'logos, letreros y nombre'),
+    fila('Letra completa (opcional)', absolute('/pantalla', { sala: room.id }), 'otra fuente de Navegador, por ejemplo en una escena “Letra”'),
+    fila('Oído', absolute('/oido', { sala: room.id }), 'ábrelo en la laptop que tiene el micrófono'),
+    el('details', { class: 'opcional piezas' },
+      el('summary', { text: 'O cada letrero por separado' }),
+      el('p', { class: 'ayuda', text: 'Una fuente de Navegador por cada uno, para ordenarlos u ocultarlos por separado. Usa estos o el de “todo junto”, no los dos, o se verán doble.' }),
+      ...PIEZAS_OBS.map(p => fila(p.name, absolute('/overlay', { sala: room.id, solo: p.id })))));
+}
+function verRegistros(room, sb, lista) {
+  ventana('Registros del culto · ' + room.name,
+    el('p', { class: 'ayuda', text: 'Lo que escuchó el micrófono y lo que se puso en pantalla (y quién lo puso), por día. Se guardan 120 días.' }),
+    lista?.length ? bloqueRegistros(room, sb, lista) : el('div', { class: 'vacio', text: 'Todavía no hay registros de esta sala.' }));
+}
+const hace = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'hace un momento' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} días`; };
+
 function roomCard(room, sb, registros) {
-  const rename = el('button', { class: 'btn btn-mini', type: 'button', text: 'Cambiar nombre', 'data-icon': 'editar', 'data-icon-size': 14 });
-  rename.onclick = async () => {
-    const name = await modal({ title: 'Cambiar nombre', input: { label: 'Nombre de la sala', value: room.name, maxLength: 80 }, ok: 'Guardar' });
-    if (!name || name === room.name || demo) return;
-    const { error } = await sb.from('rooms').update({ name: name.slice(0, 80) }).eq('id', room.id);
-    if (error) return toast(error.message);
-    showHome(sb);
-  };
-  const fila = (label, url, hint) => el('div', { class: 'enlace-fila' },
-    el('div', { class: 'enlace-tit' }, el('b', { text: label }), hint ? el('span', { class: 'chico', text: hint }) : null), copyBox(url));
+  const st = room.state || {};
+  const alAire = (st.item && !st.blank) || Object.values(st.letreros || {}).some(l => l?.visible) || st.speaker?.visible;
+  const admin = team?.role === 'admin' && !demo;
+  const opciones = admin ? el('div', { class: 'menu' },
+    el('button', { type: 'button', class: 'menu-boton', 'aria-haspopup': 'true', 'aria-expanded': 'false', 'aria-label': 'Opciones de la sala', title: 'Opciones de la sala', 'data-icon': 'mas-opciones', 'data-icon-size': 18 }),
+    el('div', { class: 'menu-pop', role: 'menu', hidden: true },
+      el('button', { type: 'button', 'data-icon': 'editar', 'data-icon-size': 15, text: 'Cambiar nombre', onclick: async () => {
+        const name = await modal({ title: 'Cambiar nombre', input: { label: 'Nombre de la sala', value: room.name, maxLength: 80 }, ok: 'Guardar' });
+        if (!name || name === room.name) return;
+        const { error } = await sb.from('rooms').update({ name: name.slice(0, 80) }).eq('id', room.id);
+        if (error) return toast(error.message);
+        showHome(sb);
+      } }),
+      borrarSala(room, sb))) : null;
+  const cabina = withDemo('/control', { sala: room.id });
   return el('section', { class: 'tarjeta sala' },
-    el('header', { class: 'sala-cab' },
-      el('div', {}, el('h3', { text: 'Sala' }), el('h2', { text: room.name })),
-      demo ? null : el('div', { class: 'sala-menu' }, team?.role === 'admin' ? rename : null, team?.role === 'admin' ? borrarSala(room, sb) : null)),
-    // Lo que se usa cada culto
-    el('div', { class: 'sala-acciones' },
-      el('a', { class: 'btn btn-primario btn-grande', href: withDemo('/control', { sala: room.id }), 'data-icon': 'mic' , text: 'Abrir la cabina' }),
-      el('a', { class: 'btn btn-sec btn-grande', href: withDemo('/diseno', { sala: room.id }), 'data-icon': 'paleta', text: 'Diseño' })),
-    el('a', { class: 'btn btn-mini', href: withDemo('/control', { sala: room.id, practica: '1' }), 'data-icon': 'ojo', 'data-icon-size': 14, text: 'Practicar sin salir al aire', style: 'align-self:flex-start' }),
-    el('p', { class: 'ayuda', text: 'Abre la cabina en Chrome o Edge para que funcione el micrófono.' }),
-    // Configuración de OBS (una sola vez)
-    el('div', { class: 'sala-bloque' },
-      el('h3', { text: 'Enlaces para OBS · se configuran una sola vez' }),
-      el('p', { class: 'ayuda', text: 'En OBS: Fuentes → + → Navegador → pega el enlace, 1920 × 1080, arriba de las cámaras. Como las TVs muestran lo de OBS, también salen ahí.' }),
-      fila('Gráficos (todo junto)', absolute('/overlay', { sala: room.id }), 'logos, letreros y nombre'),
-      el('details', { class: 'opcional piezas' },
-        el('summary', { text: 'O cada letrero por separado' }),
-        el('p', { class: 'ayuda', text: 'Una fuente de Navegador por cada uno, para ordenarlos u ocultarlos por separado. Usa estos o el de arriba, no los dos, o se verán doble.' }),
-        ...PIEZAS_OBS.map(p => fila(p.name, absolute('/overlay', { sala: room.id, solo: p.id })))),
-      el('details', { class: 'opcional' },
-        el('summary', { text: 'Más: letra completa y micrófono en otra laptop' }),
-        fila('Letra completa (opcional)', absolute('/pantalla', { sala: room.id }), 'otra fuente de Navegador, por ejemplo en una escena “Letra”'),
-        fila('Oído', absolute('/oido', { sala: room.id }), 'ábrelo en la laptop que tiene el micrófono'))),
-    bloqueRegistros(room, sb, registros));
+    // Vista en miniatura de lo que está saliendo ahora (la misma simulación de la cabina)
+    el('a', { class: 'sala-mini', href: cabina, title: 'Abrir la cabina de ' + room.name },
+      el('iframe', { src: withDemo('/overlay', { sala: room.id, preview: 'cam' }), title: 'Lo que está al aire en ' + room.name, tabindex: '-1', loading: 'lazy' }),
+      el('span', { class: 'sala-estado' + (alAire ? ' vivo' : ''), text: alAire ? 'Al aire ahora' : st.rev ? 'Nada al aire · último cambio ' + hace(st.rev) : 'Nada al aire' })),
+    el('div', { class: 'sala-info' },
+      el('header', { class: 'sala-cab' }, el('h2', { text: room.name }), opciones),
+      el('div', { class: 'sala-acciones' },
+        el('a', { class: 'btn btn-primario btn-grande', href: cabina, 'data-icon': 'mic', text: 'Abrir la cabina' }),
+        el('a', { class: 'btn btn-sec btn-grande', href: withDemo('/diseno', { sala: room.id }), 'data-icon': 'paleta', text: 'Diseño' })),
+      el('div', { class: 'sala-pie' },
+        el('a', { class: 'btn btn-mini', href: withDemo('/control', { sala: room.id, practica: '1' }), 'data-icon': 'ojo', 'data-icon-size': 14, text: 'Practicar' }),
+        el('button', { class: 'btn btn-mini', type: 'button', 'data-icon': 'tv', 'data-icon-size': 14, text: 'Enlaces para OBS', onclick: () => enlacesObs(room) }),
+        demo ? null : el('button', { class: 'btn btn-mini', type: 'button', 'data-icon': 'texto', 'data-icon-size': 14, text: `Registros${registros?.length ? ' (' + registros.length + ')' : ''}`, onclick: () => verRegistros(room, sb, registros) }))));
+}
+function nuevaSalaCard(sb) {
+  return el('button', { type: 'button', class: 'tarjeta sala sala-nueva', onclick: async () => {
+    const name = await modal({ title: 'Nueva sala', text: 'Una por cada lugar donde haya pantallas, por ejemplo: Templo principal.', input: { label: 'Nombre de la sala', placeholder: 'Templo principal', maxLength: 80 }, ok: 'Crear sala' });
+    if (name == null) return;
+    const { error } = await sb.from('rooms').insert({ name: name.trim() || 'Templo', team_id: team.id });
+    if (error) return toast(error.message);
+    toast('Sala creada', 'ok'); showHome(sb);
+  } }, el('b', { text: '+' }), el('span', { text: 'Nueva sala' }), el('small', { class: 'chico', text: 'Solo administradores' }));
 }
 
 let team = null;
@@ -93,7 +121,8 @@ async function showHome(sb) {
   if (!document.querySelector('.nav')) mountNav('salas');
   const list = $('rooms'); list.replaceChildren();
   if (demo) {
-    list.append(roomCard({ id: 'demo', name: 'Sala de prueba' }, sb));
+    let st = {}; try { st = JSON.parse(localStorage.getItem('cabina-demo-estado') || '{}'); } catch {}
+    list.append(roomCard({ id: 'demo', name: 'Sala de prueba', state: st }, sb));
     $('newRoomBox').hidden = true;
     return;
   }
@@ -113,17 +142,19 @@ async function showHome(sb) {
     sel.onchange = () => { rememberTeam(sel.value); showHome(sb); };
     bar.append(sel);
   } else bar.append(el('span', { class: 'chico', text: 'Equipo: ' + team.name }));
-  bar.append(el('a', { class: 'btn btn-sec', href: '/equipo', text: 'Personas del equipo', 'data-icon': 'personas' }));
+
 
   $('newRoomBox').hidden = team.role !== 'admin';
   const { count } = await sb.from('songs').select('id', { count: 'exact', head: true }).eq('team_id', team.id);
   $('sinCantos').hidden = count !== 0;
-  const { data, error } = await sb.from('rooms').select('id, name').eq('team_id', team.id).order('created_at');
+  const { data, error } = await sb.from('rooms').select('id, name, state').eq('team_id', team.id).order('created_at');
   if (error) return toast(error.message);
-  if (!data.length) list.append(el('div', { class: 'vacio', text: team.role === 'admin' ? 'Todavía no hay salas. Crea la primera aquí abajo.' : 'Todavía no hay salas en este equipo. Pídele a un administrador que cree una.' }));
+  if (!data.length && team.role !== 'admin') list.append(el('div', { class: 'vacio', text: team.role === 'admin' ? 'Todavía no hay salas.' : 'Todavía no hay salas en este equipo. Pídele a un administrador que cree una.' }));
   const { data: regs } = await sb.from('registros').select('room_id, fecha').eq('team_id', team.id).order('fecha', { ascending: false }).limit(200);
   const porSala = Map.groupBy ? Map.groupBy(regs || [], r => r.room_id) : (regs || []).reduce((m, r) => m.set(r.room_id, [...(m.get(r.room_id) || []), r]), new Map());
   data.forEach(r => list.append(roomCard(r, sb, (porSala.get(r.id) || []).slice(0, 12))));
+  if (team.role === 'admin') list.append(nuevaSalaCard(sb));
+  $('newRoomBox').hidden = true;
 }
 
 // Cuenta nueva, todavía sin equipo: esperar invitación o crear el suyo.

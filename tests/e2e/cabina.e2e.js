@@ -286,7 +286,7 @@ test('en un celular angosto nada se sale de su caja (pestañas, Ajustes, Ver en 
     await p.click(`.tab[data-tab="${t}"]`);
     assert.deepEqual(await salidos(), [], 'pestaña ' + t);
   }
-  await p.click('#cabMenu .menu-boton'); await p.click('#btnSettings'); assert.deepEqual(await salidos(), [], 'Ajustes'); await p.keyboard.press('Escape');
+  await p.click('.nav-menu .menu-boton'); await p.click('#btnSettings'); assert.deepEqual(await salidos(), [], 'Ajustes'); await p.keyboard.press('Escape');
   await p.click('#btnAmpliar'); assert.deepEqual(await salidos(), [], 'Ver en grande');
   await ctx.close();
 });
@@ -491,6 +491,7 @@ test('Equipo: se eligen los papeles de cada quien y se ve la bitácora', async (
   await p.waitForSelector('.papeles.solo-ver');
   await p.selectOption('#inviteForm select[name=role]', 'admin');
   assert.equal(await p.locator('#invPapeles').isVisible(), false);
+  await p.click('#subtabs [data-sub="bitacora"]');
   await p.waitForSelector('#bitacoraBox:not([hidden]) #bitLista li');
   assert.deepEqual(errores, []);
   await ctx.close();

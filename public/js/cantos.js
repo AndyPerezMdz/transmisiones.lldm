@@ -2,6 +2,8 @@
 import { demo, supa, requireSession, loadSongs, currentTeam, puede } from './db.js';
 import { norm } from './detector.js';
 import { parseSongText, songToText, parseSongBook, normalizeSong } from './song-text.js';
+import { diapositivasDeCanto } from './catalog.js';
+import { createScreen, fitStage, applyScreenDesign, mergeDesign } from './render.js';
 
 import { $, toast, mountNav, modal } from './ui.js';
 import { leerFotos, MAX_HOJAS } from './foto-canto.js';
@@ -27,6 +29,33 @@ function renderList() {
   }
 }
 
+// ---------- Así se ve en las TVs: la misma diapositiva que sale en Letra completa ----------
+const tvStage = $('tvStage');
+const pantalla = createScreen(tvStage);
+fitStage(tvStage, $('tvCaja'), { center: false });
+let tvParte = 1, tvSlides = [], tvTimer;
+function pintarTv() {
+  const s = { kind: form.kind.value, number: Number(form.number.value) || null, title: form.title.value.trim() || 'Sin título', sections: parseSongText(form.lyrics.value) };
+  tvSlides = diapositivasDeCanto(s);
+  tvParte = Math.min(tvParte, tvSlides.length - 1);
+  const item = { kind: s.kind, key: 'vista|' + s.title + '|' + form.lyrics.value.length, slides: tvSlides };
+  pantalla.render({ item, index: tvParte, blank: false }, true);
+  $('tvParte').textContent = `Parte ${tvParte + 1} de ${tvSlides.length}`;
+  $('tvPartes').replaceChildren(...tvSlides.map((sl, i) => {
+    const li = el('li', i === tvParte ? 'cur' : '', i === 0 ? 'Portada' : sl.label || 'Parte ' + (i + 1));
+    li.onclick = () => { tvParte = i; pintarTv(); };
+    return li;
+  }));
+}
+const tvLuego = () => { clearTimeout(tvTimer); tvTimer = setTimeout(pintarTv, 250); };
+for (const n of ['lyrics', 'title', 'number', 'kind']) form[n].addEventListener('input', tvLuego);
+// Mismo fondo y letra que las TVs de la primera sala del equipo (si hay).
+async function disenoTv() {
+  if (demo || !sb || !team) return;
+  const { data } = await sb.from('rooms').select('design').eq('team_id', team.id).order('created_at').limit(1).maybeSingle();
+  if (data?.design) { applyScreenDesign(tvStage, mergeDesign(data.design).screen); pintarTv(); }
+}
+
 function edit(s, { conservarFoto = false } = {}) {
   if (!conservarFoto) terminarFoto();
   current = s;
@@ -36,6 +65,7 @@ function edit(s, { conservarFoto = false } = {}) {
   form.lyrics.value = s ? songToText(s.sections) : '';
   $('editTitle').textContent = s ? 'Editando: ' + s.title : 'Canto nuevo';
   $('btnDelete').hidden = !s;
+  tvParte = 1; pintarTv();
   renderList();
 }
 
@@ -289,6 +319,7 @@ for (const b of document.querySelectorAll('[data-base]')) b.onclick = importBase
       ? `Himnario y coros de “${team.name}”. Todo el equipo los ve; quien tiene el papel Cantos los agrega y corrige, y aparecen al instante en el buscador de la cabina.`
       : `Himnario y coros de “${team.name}”. Puedes verlos y leer su letra; para agregar o corregir, pídele a un administrador el papel Cantos (en Equipo).`;
     songs = await loadSongs(team.id);
+    disenoTv().catch(() => {});
   } catch (err) { toast(err.message); }
   sortSongs(); edit(null); showWelcome();
 })();

@@ -11,8 +11,18 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script>try{var d=document.documentElement,t=localStorage.getItem('tema');if(!t)t='oscuro';if(t==='oscuro')d.classList.add('dark');var c=JSON.parse(localStorage.getItem('cabina-colores')||'null');if(c&&c.p&&c.a){d.style.setProperty('--p',c.p);d.style.setProperty('--a',c.a)}}catch(e){}</script>
 <link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/fuentes.css">
+<link rel="stylesheet" href="/css/stage.css">
 <style>
-  .cantos { display: grid; grid-template-columns: minmax(280px, 380px) 1fr; gap: 16px; align-items: start; }
+  .cantos { display: grid; grid-template-columns: minmax(260px, 320px) minmax(0, 1fr) minmax(300px, 400px); gap: 14px; align-items: start; }
+  .vista-tv { position: sticky; top: 64px; display: flex; flex-direction: column; gap: 10px; }
+  .vista-tv .tarjeta-cabeza { margin: 0; }
+  .tv-caja { position: relative; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: #000; }
+  .tv-caja .tv { position: absolute; left: 0; top: 0; }
+  .tv-partes { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .tv-partes li { padding: 4px 10px; border-radius: 8px; border: 1px solid var(--borde); font-size: 12px; color: var(--suave); cursor: pointer; }
+  .tv-partes li.cur { border-color: var(--oro); background: var(--oro-suave); color: var(--titulo); font-weight: 700; }
+  @media (max-width: 1180px) { .cantos { grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); } .vista-tv { position: static; grid-column: 1 / -1; max-width: 640px; } }
   .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
   .lista { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; max-height: 62vh; overflow: auto; }
   .lista li { display: flex; gap: 10px; align-items: center; padding: 9px 10px; border-radius: 10px; cursor: pointer; border: 1px solid transparent; }
@@ -143,6 +153,12 @@
           <button type="button" id="btnDelete" class="btn btn-peligro" hidden>Borrar</button>
         </div>
       </form>
+    </section>
+    <section class="tarjeta vista-tv" id="vistaTv">
+      <div class="tarjeta-cabeza"><h2>Así se ve en las TVs</h2><span class="chico" id="tvParte"></span></div>
+      <div class="tv-caja" id="tvCaja"><div class="tv" id="tvStage"></div></div>
+      <ol class="tv-partes" id="tvPartes"></ol>
+      <p class="chico">Se arma mientras escribes: revisa que cada estrofa quepa antes del culto. Si una parte trae muchos renglones, se parte sola.</p>
     </section>
   </div>
 </main>

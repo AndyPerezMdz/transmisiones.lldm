@@ -743,20 +743,7 @@ function activarSoloVer(inicial) {
   subscribe(room, s => { remoto = s; aplicarRemoto(s); });
 }
 
-// ---------- menús ⋯ (lo que se usa de vez en cuando) ----------
-function cerrarMenus(excepto) {
-  for (const m of document.querySelectorAll('.menu')) {
-    if (m === excepto) continue;
-    m.querySelector('.menu-pop').hidden = true; m.querySelector('.menu-boton').setAttribute('aria-expanded', 'false');
-  }
-}
-for (const m of document.querySelectorAll('.menu')) {
-  const b = m.querySelector('.menu-boton'), pop = m.querySelector('.menu-pop');
-  b.onclick = e => { e.stopPropagation(); cerrarMenus(m); pop.hidden = !pop.hidden; b.setAttribute('aria-expanded', String(!pop.hidden)); };
-  pop.addEventListener('click', e => { if (e.target.closest('button, a')) cerrarMenus(); });
-}
-document.addEventListener('click', e => { if (!e.target.closest('.menu')) cerrarMenus(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarMenus(); });
+// Los menús ⋯ los abre y cierra ui.js (en todas las páginas).
 $('abrirOido').onclick = () => $('oidoDlg').showModal();
 $('abrirRegistro').onclick = () => $('registroDlg').showModal();
 for (const b of document.querySelectorAll('dialog [data-cerrar]')) b.onclick = () => b.closest('dialog').close();
@@ -1271,9 +1258,10 @@ if (practica) { $('practicaBar').hidden = false; document.body.classList.add('pr
   const nav = mountNav('cabina');
   // Barra de arriba de la cabina: el semáforo y un menú ⋯ con lo que se usa poco.
   const der = nav.querySelector('.nav-der'), extra = $('navExtra');
-  $('cabMenuNav').after(...[...der.querySelectorAll('button.nav-boton')]);
+  // Lo de la cabina va arriba en el menú ⋯ de la barra (debajo quedan manual, guía, tema y salir).
+  const sep = document.createElement('div'); sep.className = 'menu-sep';
+  nav.querySelector('.nav-menu .menu-pop')?.prepend($('btnSettings'), $('obsConfig'), $('previoToggle'), sep);
   der.prepend($('reloj'), $('semaforo'));
-  der.append($('cabMenu'));
   extra.remove();
   document.body.classList.add('con-barra-cabina');
   pintaSemaforo();

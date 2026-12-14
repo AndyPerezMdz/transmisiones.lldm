@@ -52,7 +52,7 @@ async function load() {
   if (demo) {
     $('teamName').textContent = 'Equipo de prueba';
     $('members').replaceChildren(person({ name: 'Tú', email: 'demo', role: 'admin', you: true }), person({ name: 'Hno. de ejemplo', email: 'ejemplo@correo.com', role: 'miembro', actions: el('span', { class: 'acc' }, editorPapeles({ role: 'miembro', permisos: ['cabina'] }, v => toast('Modo de prueba: ' + papelesTexto(v.role, v.permisos) + ' (no se guarda).', 'info')).nodo) }));
-    $('count').textContent = '2 personas';
+    $('count').textContent = '2 personas'; $('countTab').textContent = 2;
     $('inviteBox').hidden = false;
     setupTheme(await currentTeam());
     return;
@@ -71,6 +71,7 @@ async function load() {
   $('invPapeles').hidden = !conPapeles;
   const admins = members.filter(m => m.role === 'admin').length;
   $('count').textContent = members.length === 1 ? '1 persona' : members.length + ' personas';
+  $('countTab').textContent = members.length;
   $('members').replaceChildren(...members.map(m => {
     const you = m.user_id === me.id;
     let actions = null;
@@ -304,6 +305,13 @@ async function cargarBitacora(reiniciar = true) {
   bitPagina++;
 }
 $('bitFiltro').onchange = () => cargarBitacora();
+// Pestañas de la página: Personas · Bitácora · Apariencia · Respaldos
+function verSub(n) {
+  for (const b of $('subtabs').children) { b.classList.toggle('activo', b.dataset.sub === n); b.setAttribute('aria-selected', String(b.dataset.sub === n)); }
+  for (const d of document.querySelectorAll('.sub')) d.hidden = d.dataset.sub !== n;
+}
+$('subtabs').addEventListener('click', e => { const b = e.target.closest('[data-sub]'); if (b) verSub(b.dataset.sub); });
+const syncBitTab = () => { $('tabBitacora').hidden = $('bitacoraBox').hidden; };
 $('bitMas').onclick = () => cargarBitacora(false);
 
 $('inviteForm').addEventListener('submit', async e => {
@@ -329,6 +337,6 @@ $('inviteForm').addEventListener('submit', async e => {
   sb = await supa();
   $('siteUrl').textContent = location.host;
   try { await load(); } catch (err) { toast(err.message); }
-  cargarBitacora().catch(() => {});
+  cargarBitacora().catch(() => {}).finally(syncBitTab);
   cargarAutoRespaldos().catch(() => {});
 })();

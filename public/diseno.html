@@ -25,7 +25,7 @@
   <div class="pagina-cabeza">
     <div>
       <h1>Diseño</h1>
-      <p class="ayuda">Así se arman los gráficos que van encima de la transmisión (y que también ven las TVs). Lo ves aquí al momento; se aplica cuando presionas <b>Guardar cambios</b>.</p>
+      <p class="ayuda">Lo que sale encima de la transmisión y en las TVs. Lo ves al momento; se aplica al presionar <b>Guardar cambios</b>.</p>
       <p class="aviso-compu">El diseño se arma mejor en una computadora: aquí la vista previa queda chica y arrastrar con el dedo es incómodo. Sirve para revisar y hacer ajustes pequeños.</p>
     </div>
     <div class="tabs" id="tabs" role="tablist">
@@ -37,6 +37,9 @@
   </div>
 
   <!-- ================= Letrero ================= -->
+  <div class="diseno-layout">
+  <nav class="panel tarjeta menu-diseno" id="menuDiseno" aria-label="Qué editar"></nav>
+  <div class="diseno-main">
   <section class="editor-grid" id="tab-tx">
     <div class="vista">
       <div class="lienzo" id="bannerBox"><div class="lienzo-stage" id="bannerStage"></div>
@@ -206,6 +209,8 @@
       <button type="button" class="btn btn-mini" id="resetScreen">Volver al diseño original</button>
     </aside>
   </section>
+  </div>
+  </div>
 </main>
 
 <div class="barra-guardar" id="saveBar">

@@ -133,6 +133,10 @@ export function mountNav(active, { roomName = '' } = {}) {
   const perfil = el('a', { class: 'nav-boton nav-perfil' + (active === 'perfil' ? ' activo' : ''), href: withDemo('/perfil'), title: 'Mi perfil', 'aria-label': 'Mi perfil' },
     el('span', { class: 'nav-avatar', text: '·' }));
   pintarAvatar(perfil.firstChild);
+  // Lo que se usa poco va en el menú ⋯: manual, guía, tema claro u oscuro y salir.
+  const menu = el('div', { class: 'menu nav-menu' },
+    el('button', { type: 'button', class: 'menu-boton', 'aria-haspopup': 'true', 'aria-expanded': 'false', 'aria-label': 'Más opciones', title: 'Más opciones', 'data-icon': 'mas-opciones', 'data-icon-size': 18 }),
+    el('div', { class: 'menu-pop', role: 'menu', hidden: true }, manual, help, themeButton(), demo ? null : salir));
   const sala_ = sala ? el('span', { class: 'nav-sala', id: 'navSala', text: roomName || '…' }) : el('span', { class: 'nav-sala', id: 'navSala', hidden: true });
   const linkList = () => el('nav', { class: 'nav-links' }, links.map(l => el('a', { href: l.href, class: l.id === active ? 'activo' : null },
     icon(l.icon, { size: 16 }), el('span', { text: l.n }))));
@@ -142,8 +146,8 @@ export function mountNav(active, { roomName = '' } = {}) {
         el('img', { src: '/img/antorcha-clara.png', alt: '' }),
         el('span', {}, el('b', { text: 'Cabina en Vivo' }), el('small', { text: 'La Luz del Mundo' }))),
       linkList(),
-      el('div', { class: 'nav-der' }, sala_, perfil, manual, help, themeButton(),
-        demo ? el('span', { class: 'nav-boton', title: 'Sin base de datos', text: 'Demo' }) : salir)));
+      el('div', { class: 'nav-der' }, sala_, perfil,
+        demo ? el('span', { class: 'nav-boton', title: 'Sin base de datos', text: 'Demo' }) : null, menu)));
   document.body.prepend(header);
   iniciarPreferencias();
   marcarDesliz(header.querySelector('.nav-links'));
@@ -168,6 +172,25 @@ export async function pintarAvatar(nodo, p) {
   if (p.fotoUrl) { nodo.textContent = ''; nodo.style.backgroundImage = `url("${p.fotoUrl}")`; nodo.classList.add('con-foto'); }
   else { nodo.style.backgroundImage = ''; nodo.classList.remove('con-foto'); nodo.textContent = (nombre.trim().charAt(0) || '?').toUpperCase(); }
 }
+
+// ---------- Menús ⋯ ----------
+export function cerrarMenus(excepto) {
+  for (const m of document.querySelectorAll('.menu')) {
+    if (m === excepto) continue;
+    const pop = m.querySelector('.menu-pop'), b = m.querySelector('.menu-boton');
+    if (pop) pop.hidden = true; b?.setAttribute('aria-expanded', 'false');
+  }
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest?.('.menu-boton');
+  if (b) {
+    const m = b.closest('.menu'), pop = m.querySelector('.menu-pop'), abrir = pop.hidden;
+    cerrarMenus(m); pop.hidden = !abrir; b.setAttribute('aria-expanded', String(abrir));
+    return;
+  }
+  if (e.target.closest?.('.menu-pop button, .menu-pop a') || !e.target.closest?.('.menu')) cerrarMenus();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarMenus(); });
 
 // Evita que Enter o Espacio repitan el último botón que se presionó con el mouse.
 document.addEventListener('click', e => { const b = e.target.closest?.('button'); if (b && e.detail > 0) b.blur(); });

@@ -42,7 +42,7 @@ function dibujaLetreros() {
 }
 function dibuja() {
   const a = vista === 'acomodo' ? ac() : null;
-  capa.pintar(a || null, cam, { foto, sel });
+  capa.pintar(a || null, cam, { foto, sel, contorno: $('fondoObs').checked });
   guiaCapa.pintar({ ...(a || acomodoLimpio({}, cam.fuentes)), ranuras: [] }, { ...cam, guia: { ...cam.guia, seguro: $('verSeguro').checked, centro: $('verSeguro').checked, imagen: null } });
   colocaTirador();
 }
@@ -180,7 +180,7 @@ $('probar').onclick = async () => {
       try {
         const e = await preguntar(room, 'estado');
         const u = e.ultimo;
-        if (!e.conectado) msg.textContent = 'La fuente “Cámaras” no está conectada a OBS: ' + (e.error || 'revisa el servidor WebSocket.');
+        if (!e.conectado) msg.textContent = explicaEstado(e);
         else if (u?.error) msg.textContent = 'OBS respondió con un error: ' + u.error;
         else if (u?.faltan?.length) msg.textContent = `Se acomodó, pero no encontré en la escena “${u.escena}”: ${u.faltan.join(', ')}. Revisa los nombres en Cámaras de OBS.`;
         else if (u) msg.textContent = `Listo: ${u.movidas} ${u.movidas === 1 ? 'cámara acomodada' : 'cámaras acomodadas'} en “${u.escena}”.`;
@@ -242,6 +242,15 @@ document.querySelectorAll('input[name=anim]').forEach(r => r.onchange = () => { 
 $('duracion').oninput = e => { cam.duracion = Number(e.target.value); $('durVal').textContent = (cam.duracion / 1000).toFixed(2).replace(/0$/, '') + ' s'; changed(); };
 $('escena').oninput = e => { cam.escena = e.target.value.trim(); changed(); };
 
+// ---------- Qué decir según lo que contestó la fuente "Cámaras" de OBS ----------
+function explicaEstado(e) {
+  if (e.conectado) return '';
+  if (e.codigo === 'sin-clave') return 'OBS pide contraseña y el enlace que tiene la fuente “Cámaras” no la trae. Seguramente lo copiaste antes de escribirla: escribe la contraseña en Conexión y guía, presiona Copiar otra vez y reemplaza la URL en la fuente de OBS (doble clic en la fuente → URL).';
+  if (e.codigo === 'clave-mala') return 'La contraseña del enlace no es la de OBS. En OBS presiona Mostrar información de conexión, cópiala de ahí, pégala en Conexión y guía, presiona Copiar y reemplaza la URL de la fuente.';
+  if (e.codigo === 'sin-obs') return 'La fuente “Cámaras” está en OBS, pero no encuentra el servidor WebSocket. Actívalo en Herramientas → Configuración del servidor WebSocket (puerto 4455).';
+  return 'La fuente “Cámaras” está en OBS, pero no se pudo conectar: ' + (e.error || 'revisa el servidor WebSocket.');
+}
+
 // ---------- Panel: conexión y guía ----------
 const CLAVE_KEY = 'camaras-obs-clave';
 try { const c = localStorage.getItem(CLAVE_KEY); if (c) { $('clave').value = c; $('recordarClave').checked = true; } } catch {}
@@ -250,11 +259,17 @@ function enlaces() {
   $('urlCamaras').value = absolute('/overlay', { sala: room, capa: 'camaras', clave });
   $('urlGuia').value = absolute('/overlay', { sala: room, guia: '1' });
 }
-$('clave').oninput = () => { enlaces(); if ($('recordarClave').checked) try { localStorage.setItem(CLAVE_KEY, $('clave').value); } catch {} };
+// Huella (no la contraseña) de lo que traía el enlace la última vez que se copió.
+const huella = t => { let h = 5381; for (const c of t) h = (h * 33 + c.codePointAt(0)) >>> 0; return t ? h.toString(36) : '-'; };
+let copiadoCon = null;
+try { copiadoCon = localStorage.getItem('camaras-obs-copiado:' + room); } catch {}
+const revisaCopia = () => { $('avisoClave').hidden = copiadoCon === null || copiadoCon === huella($('clave').value); };
+$('clave').oninput = () => { enlaces(); revisaCopia(); if ($('recordarClave').checked) try { localStorage.setItem(CLAVE_KEY, $('clave').value); } catch {} };
 $('recordarClave').onchange = e => { try { if (e.target.checked) localStorage.setItem(CLAVE_KEY, $('clave').value); else localStorage.removeItem(CLAVE_KEY); } catch {} };
 document.querySelectorAll('[data-copiar]').forEach(b => b.onclick = async () => {
   const v = $(b.dataset.copiar).value;
   if (b.dataset.copiar === 'urlCamaras' && !$('clave').value && !(await modal({ title: 'Sin contraseña', text: 'Si en OBS tienes activada la autenticación del servidor WebSocket (viene así de fábrica), el enlace necesita la contraseña. ¿Copiarlo así de todos modos?', ok: 'Copiar así' }))) return;
+  if (b.dataset.copiar === 'urlCamaras') { copiadoCon = huella($('clave').value); try { localStorage.setItem('camaras-obs-copiado:' + room, copiadoCon); } catch {} revisaCopia(); }
   try { await navigator.clipboard.writeText(v); toast('Enlace copiado', 'ok'); } catch { $(b.dataset.copiar).select(); toast('Cópialo con Ctrl+C', 'info'); }
 });
 $('revisar').onclick = async () => {
@@ -263,11 +278,11 @@ $('revisar').onclick = async () => {
     const e = await preguntar(room, 'estado');
     p.dataset.ok = e.conectado ? 'si' : 'no';
     p.textContent = e.conectado ? `Conectado a OBS. Escena al aire: “${e.escena}”${e.lienzo ? ` · lienzo ${e.lienzo.w} × ${e.lienzo.h}` : ''}.`
-      : 'La fuente “Cámaras” está en OBS, pero no se pudo conectar: ' + (e.error || 'revisa el servidor WebSocket.');
+      : explicaEstado(e);
   } catch (err) { p.dataset.ok = 'no'; p.textContent = err.message; }
 };
 function pintaConexion() {
-  enlaces();
+  enlaces(); revisaCopia();
   for (const i of document.querySelectorAll('[data-g]')) { const v = cam.guia[i.dataset.g]; if (i.type === 'checkbox') i.checked = !!v; else i.value = v; }
   for (const s of document.querySelectorAll('[data-gshow]')) s.textContent = cam.guia[s.dataset.gshow] + '%';
   $('guiaQuitar').hidden = !cam.guia.imagen?.url;
@@ -373,6 +388,10 @@ function fondoObs(on) {
   if (on && !fr) { fr = el('iframe', { class: 'fondo-obs', title: 'OBS en vivo', tabindex: '-1', allow: 'autoplay', src: obsViewUrl(room) }); box.prepend(fr); }
   else if (!on && fr) fr.remove();
   box.classList.toggle('obs', on);
+  $('obsHint').hidden = !on;
+  // Los letreros ya vienen en la imagen de OBS: se verían dobles.
+  if (on && $('verLetreros').checked) { $('verLetreros').checked = false; dibujaLetreros(); }
+  dibuja();
 }
 $('fondoObs').onchange = e => fondoObs(e.target.checked);
 if (!qs.get('sala')) $('fondoObs').disabled = true;

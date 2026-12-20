@@ -7,7 +7,7 @@ async function sha256b64(texto) {
 }
 
 export function conectarObs({ puerto = 4455, clave = '', host = '127.0.0.1', onEstado = () => {} } = {}) {
-  let ws = null, listo = false, n = 0, reintento = null, cerrado = false, ultimoError = '';
+  let ws = null, listo = false, n = 0, reintento = null, cerrado = false, ultimoError = '', codigo = '';
   const pendientes = new Map();
   const estado = (e, extra) => { onEstado(e, extra); };
 
@@ -19,12 +19,12 @@ export function conectarObs({ puerto = 4455, clave = '', host = '127.0.0.1', onE
       if (m.op === 0) { // Hello
         const ident = { rpcVersion: 1, eventSubscriptions: 0 };
         if (m.d.authentication) {
-          if (!clave) { ultimoError = 'OBS pide contraseña y el enlace no la trae'; estado('sin-clave'); ws.close(); return; }
+          if (!clave) { ultimoError = 'OBS pide contraseña y el enlace no la trae'; codigo = 'sin-clave'; estado('sin-clave'); ws.close(); return; }
           const { challenge, salt } = m.d.authentication;
           ident.authentication = await sha256b64(await sha256b64(clave + salt) + challenge);
         }
         ws.send(JSON.stringify({ op: 1, d: ident }));
-      } else if (m.op === 2) { listo = true; ultimoError = ''; estado('conectado'); }
+      } else if (m.op === 2) { listo = true; ultimoError = ''; codigo = ''; estado('conectado'); }
       else if (m.op === 7) {
         const p = pendientes.get(m.d.requestId); if (!p) return;
         pendientes.delete(m.d.requestId);
@@ -39,8 +39,8 @@ export function conectarObs({ puerto = 4455, clave = '', host = '127.0.0.1', onE
       listo = false;
       for (const p of pendientes.values()) p.rej(new Error('Se cerró la conexión con OBS'));
       pendientes.clear();
-      if (ev.code === 4009) { ultimoError = 'La contraseña del servidor WebSocket no coincide'; estado('clave-mala'); }
-      else if (!ultimoError) ultimoError = 'No se pudo conectar con OBS (¿está activado el servidor WebSocket?)';
+      if (ev.code === 4009) { ultimoError = 'La contraseña del servidor WebSocket no coincide'; codigo = 'clave-mala'; estado('clave-mala'); }
+      else if (codigo !== 'sin-clave') { ultimoError = 'No se pudo conectar con OBS (¿está activado el servidor WebSocket?)'; codigo = 'sin-obs'; }
       if (ev.code !== 4009) estado('desconectado');
       programar();
     };
@@ -60,6 +60,8 @@ export function conectarObs({ puerto = 4455, clave = '', host = '127.0.0.1', onE
   return {
     get listo() { return listo; },
     get error() { return ultimoError; },
+    get codigo() { return codigo; },
+    conClave: !!clave,
     pedir(requestType, requestData = {}) { const id = 'r' + ++n; return enviar(6, { requestType, requestId: id, requestData }, id); },
     // Varias órdenes de un jalón (más rápido para animar).
     lote(reqs) {

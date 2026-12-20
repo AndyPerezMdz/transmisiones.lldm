@@ -164,28 +164,29 @@ export function crearCapa(stage, modo) {
   const capa = div('cam-capa cam-' + modo);
   stage.append(capa);
   let firma = '';
-  function pintar(acomodo, camaras, { foto = '/img/ejemplo-camara.jpg', sel = -1, letreros = null } = {}) {
-    const f = JSON.stringify([acomodo, camaras?.fuentes, camaras?.guia, sel, modo === 'guia' ? 0 : 1]);
+  function pintar(acomodo, camaras, { foto = '/img/ejemplo-camara.jpg', sel = -1, letreros = null, contorno = false } = {}) {
+    // contorno: solo la orilla de cada cámara (con OBS en vivo de fondo se ven las cámaras de verdad).
+    const f = JSON.stringify([acomodo, camaras?.fuentes, camaras?.guia, sel, modo === 'guia' ? 0 : 1, foto, contorno]);
     if (f === firma) return; firma = f;
     capa.replaceChildren();
     capa.classList.toggle('vacia', !acomodo);
     if (!acomodo) return;
     const { marco, fondo, ranuras } = acomodo;
-    if (modo === 'fondo' || modo === 'editor') {
+    if (modo === 'fondo' || (modo === 'editor' && !contorno)) {
       if (fondo.tipo !== 'ninguno') pintaFondo(capa.appendChild(div('cam-fondo', { position: 'absolute', inset: 0 })), fondo);
     }
     if (modo === 'editor') {
       ranuras.forEach((r, i) => {
         const nombre = camaras.fuentes.find(c => c.id === r.fuente)?.nombre || 'Sin cámara';
         const s = vista(r, { w: 1600, h: 900 }), k = r.w / s.vw;
-        const cam = div('cam-ejemplo' + (i === sel ? ' sel' : ''), { position: 'absolute', left: r.x, top: r.y, width: r.w, height: r.h,
-          background: `#222 url("${foto}") ${-s.left * k}px ${-s.top * k}px / ${1600 * k}px ${900 * k}px no-repeat` });
+        const cam = div('cam-ejemplo' + (i === sel ? ' sel' : '') + (contorno ? ' contorno' : ''), { position: 'absolute', left: r.x, top: r.y, width: r.w, height: r.h,
+          background: contorno ? 'transparent' : `#222 url("${foto}") ${-s.left * k}px ${-s.top * k}px / ${1600 * k}px ${900 * k}px no-repeat` });
         cam.dataset.ranura = i;
         cam.append(Object.assign(document.createElement('span'), { className: 'cam-nombre', textContent: nombre }));
         capa.append(cam);
       });
     }
-    if (modo === 'marco' || modo === 'editor') {
+    if (modo === 'marco' || (modo === 'editor' && !contorno)) {
       if (marco.tipo === 'linea') for (const r of ranuras) {
         const g = num(marco.grosor, 6), rad = clamp(num(marco.radio, 0), 0, Math.min(r.w, r.h) / 2);
         if (rad > 0) {

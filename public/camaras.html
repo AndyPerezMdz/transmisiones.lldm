@@ -45,6 +45,7 @@
         <input type="file" id="fotoPrueba" accept="image/*" hidden>
         <label class="fila chico" title="Pone de fondo lo que está saliendo en OBS (se conecta en la cabina: Cómo conectar OBS)"><input type="checkbox" id="fondoObs"> OBS en vivo de fondo</label>
       </div>
+ <p class="chico aviso-obs" id="obsHint" hidden>Con OBS de fondo ves las cámaras de verdad: las cajas son solo la orilla de dónde irá cada una. Presiona <b>Probar en OBS</b> y en un par de segundos aquí ves cómo quedó. El marco y los letreros ya vienen en la imagen de OBS.</p>
       <p class="chico con-icono" id="camHint" data-icon="mover" data-icon-size="15">Arrastra cada cámara para moverla y jala el círculo dorado para cambiar su tamaño (guarda la forma; con Shift la cambias libre). Con las flechas del teclado la mueves de a poquito.</p>
     </div>
 
@@ -131,7 +132,8 @@
         <li>En OBS: <b>Herramientas → Configuración del servidor WebSocket</b>. Marca <b>Activar servidor WebSocket</b> y presiona <b>Mostrar información de conexión</b> para ver la contraseña.</li>
         <li>Pega aquí la contraseña. <span class="chico">No se sube a internet: solo sirve para armar el enlace.</span>
           <input class="campo" id="clave" type="password" autocomplete="off" placeholder="Contraseña del servidor WebSocket">
-          <label class="fila chico"><input type="checkbox" id="recordarClave"> Recordarla en esta computadora</label></li>
+          <label class="fila chico"><input type="checkbox" id="recordarClave"> Recordarla en esta computadora</label>
+          <p class="aviso-clave" id="avisoClave" hidden>Cambiaste la contraseña después de copiar el enlace. Presiona <b>Copiar</b> otra vez y reemplaza la URL en la fuente “Cámaras” de OBS (doble clic en la fuente → URL).</p></li>
         <li>En OBS: Fuentes → <b>+</b> → <b>Navegador</b> → pega este enlace, 1920 × 1080, y ponla <b>hasta abajo</b>, debajo de las cámaras:
           <div class="copiar-fila"><input class="campo" id="urlCamaras" readonly><button type="button" class="btn btn-sec" data-copiar="urlCamaras" data-icon="copiar" data-icon-size="15">Copiar</button></div></li>
         <li>Revisa que la conexión esté bien:

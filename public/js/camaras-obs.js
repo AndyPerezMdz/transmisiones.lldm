@@ -81,7 +81,7 @@ export function crearControlObs({ clave, puerto, onEstado }) {
     // Contesta a la página de Cámaras.
     async responder(tipo, datos, camaras) {
       if (tipo === 'estado') {
-        const out = { conectado: obs.listo, error: obs.listo ? '' : obs.error };
+        const out = { conectado: obs.listo, error: obs.listo ? '' : obs.error, codigo: obs.listo ? '' : obs.codigo, conClave: obs.conClave };
         if (obs.listo) { out.escena = await escena(camaras).catch(() => ''); const c = await lienzo().catch(() => null); if (c) out.lienzo = c; }
         return out;
       }

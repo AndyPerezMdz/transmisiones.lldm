@@ -57,3 +57,10 @@
   .fuente-fila > .etiqueta { grid-column: 2; }
   .fuente-fila > .btn { grid-column: 2; justify-self: start; }
 }
+
+/* Con OBS en vivo de fondo: solo la orilla de cada cámara */
+.cam-ejemplo.contorno { box-shadow: inset 0 0 0 4px rgb(255 255 255 / .55); }
+.cam-ejemplo.contorno.sel { box-shadow: inset 0 0 0 6px #e6c77d; }
+.aviso-clave { margin: 8px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--rojo-suave, rgb(229 72 77 / .12)); color: var(--titulo);
+  border: 1px solid var(--rojo-borde, rgb(229 72 77 / .4)); font-size: 13px; }
+.aviso-clave[hidden] { display: none; }

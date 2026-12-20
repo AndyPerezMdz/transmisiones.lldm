@@ -105,6 +105,10 @@ Toda la app tiene dos modos, iguales en todas las páginas. La primera vez (en c
 - **Completo**: todo, con menos explicaciones (lo que antes era "modo experto").
 - Se guarda en `cabina-experto` (`{ on: true }` = Completo). En el HTML, lo que lleva `data-completo` solo se ve en Completo y lo que lleva `data-sencillo` solo en Sencillo (`js/modo.js`).
 
+### Botones de vidrio líquido
+
+Todos los botones son "de vidrio": un brillo arriba, una orilla de luz y un reflejo que sigue al mouse. Todo lo que se toca (botones, pestañas, fichas, opciones, partes del canto, pasos del orden) crece y brilla desde el dedo al apretarlo y rebota como gota al soltarlo, así siempre se nota que se tocó. Está en `public/js/vidrio.js` (lo carga `ui.js`) y al final de `base.css`; si la computadora tiene apagadas las animaciones, no se mueve nada. Para que algo no rebote: `data-sin-gota`.
+
 ### Cámaras: acomodos, marco, fondo y guía
 
 En **Diseño → Cámaras** (`/camaras?sala=…`) en modo **Sencillo** es un paso a paso (conectar OBS, elegir las cámaras, elegir cómo se ven, ajustar y guardar, todo explicado) y en **Completo** es la página completa. Ahí se arman los **acomodos**: dónde va cada cámara en la transmisión (una sola, lado a lado, con recuadro, una grande y dos chicas, cuatro cuadros…), con su **marco** y su **fondo**. Se empieza con una plantilla base y se ajusta arrastrando cada cámara en la vista previa (con imán al centro, al margen seguro y a las demás), con números exactos, **acercar** y **enfoque** (qué parte de la cámara queda al centro). Se ven los letreros de Diseño encima, tenues, para no encuadrar a nadie donde salen.

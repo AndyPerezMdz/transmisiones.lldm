@@ -13,6 +13,7 @@ import { PIEZAS_OBS } from './render.js';
 import { armarMensaje, MAX_TEXTO } from './mensaje.js';
 import { detectarPuntos, juntarPropuesta, propuestaVacia, puntosDePropuesta } from './puntos.js';
 import { obsPushUrl, obsViewUrl } from './obs-vista.js';
+import { normalizar as normalizarCamaras } from './camaras.js';
 import { createOidoLink } from './oido-link.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -30,6 +31,8 @@ let results = [], sel = 0;
 let state = { rev: 0, item: null, index: 0, blank: false, theme: '', tema: { subtema: '', puntos: [], punto: -1 }, letreros: {}, cola: [],
   speaker: { visible: false, tag: '', title: '', seq: 0, until: 0 }, speakers: [], cargos: [], avisos: [], orden: { pasos: [] },
   settings: { ...DEFAULT_SETTINGS }, history: [] };
+
+let camCfg = normalizarCamaras(null), fuentesCam = 0; // acomodos de cámara (ver más abajo)
 
 // ---------- utilidades ----------
 const ago = t => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? 'ahora' : 'hace ' + Math.round(s / 60) + ' min'; };
@@ -204,6 +207,7 @@ function render() {
   }
   pintaTema();
   pintaOrden();
+  pintaCamaras();
 
   renderCola();
   try { pintaGrande(); } catch {}
@@ -702,7 +706,7 @@ pintaRegistro();
 
 // ---------- Semáforo de conexiones ----------
 let fuentesObs = 0;
-vigilar(practica ? 'practica:' + room : room, lista => { fuentesObs = lista.filter(x => x.tipo === 'obs').length; pintaSemaforo(); });
+vigilar(practica ? 'practica:' + room : room, lista => { fuentesObs = lista.filter(x => x.tipo === 'obs').length; fuentesCam = lista.filter(x => x.tipo === 'camaras').length; pintaSemaforo(); pintaCamaras(); });
 function pintaSemaforo() {
   const set = (k, ok, txt, title) => { const n = document.querySelector(`#semaforo [data-s="${k}"]`); if (!n) return; n.dataset.ok = ok; n.textContent = txt; n.title = title; };
   const sync = $('navSala')?.dataset.sync;
@@ -1304,6 +1308,7 @@ if (practica) { $('practicaBar').hidden = false; document.body.classList.add('pr
     document.title = (saved?.name ? saved.name + ' · ' : '') + 'Cabina en Vivo';
     if ($('navSala')) $('navSala').textContent = saved?.name || 'Sala de prueba';
     conectarRegistroNube(saved?.team_id).catch(() => {});
+    cargarCamaras();
     const [songs, bible] = await Promise.all([loadSongs(saved?.team_id), loadBible()]);
     catalog = createCatalog({ songs, bible });
     setTimeout(() => catalog.warmUp(), 300); // arma el índice de versículos antes de que se necesite
@@ -1414,6 +1419,39 @@ ordenDlg.addEventListener('close', () => {
 const PREVIO_KEY = 'cabina-previo';
 function previoOn() { try { return localStorage.getItem(PREVIO_KEY) !== '0'; } catch { return true; } }
 let previoFijo = null, previoRef = null, previoEstado = null, previoFirma = '', previoTimer;
+// ---------- Cámaras: acomodos (se diseñan en la página Cámaras) ----------
+// Elegir uno lo pone en state.camaras; la fuente "Cámaras" de OBS mueve las cámaras y el overlay cambia marco y fondo.
+async function cargarCamaras() {
+  try { const r = await loadRoom(room); camCfg = normalizarCamaras(r?.design?.camaras); pintaCamaras(); } catch {}
+}
+function pintaCamaras() {
+  const fila = $('camFila'); if (!fila) return;
+  fila.hidden = !camCfg.acomodos.length;
+  $('camAjustar').href = withDemo('/camaras', { sala: room });
+  const act = state.camaras?.acomodo;
+  const firma = JSON.stringify([camCfg.acomodos.map(a => [a.id, a.nombre]), act, fuentesCam]);
+  if (fila.dataset.firma === firma) return;
+  fila.dataset.firma = firma;
+  fila.classList.toggle('sin-obs', !fuentesCam && !practica && !demo);
+  fila.title = !fuentesCam && !practica && !demo ? 'La fuente “Cámaras” no está abierta en OBS: el marco y el fondo cambian, pero las cámaras no se mueven solas.' : '';
+  $('camBotones').replaceChildren(...camCfg.acomodos.map(a => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.setAttribute('role', 'radio'); b.textContent = a.nombre; b.dataset.acomodo = a.id;
+    b.setAttribute('aria-checked', String(a.id === act));
+    b.onclick = () => ponerAcomodo(a);
+    return b;
+  }));
+}
+function ponerAcomodo(a) {
+  state.camaras = { acomodo: a.id, at: Date.now() };
+  commit();
+}
+addEventListener('focus', cargarCamaras);
+setInterval(cargarCamaras, 30000);
+if ('BroadcastChannel' in window) new BroadcastChannel('cabina-en-vivo:' + room).addEventListener('message', e => {
+  if (e.data?.type === 'design') { camCfg = normalizarCamaras(e.data.design?.camaras); pintaCamaras(); }
+});
+
 const bcPrevio = 'BroadcastChannel' in window ? new BroadcastChannel('cabina-en-vivo:previo:' + room) : null;
 bcPrevio?.addEventListener('message', e => { if (e.data?.type === 'hello' && previoEstado) bcPrevio.postMessage({ type: 'state', state: previoEstado }); });
 function refPrevio() {

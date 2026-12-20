@@ -527,3 +527,71 @@ test('orden del culto: se arma, "Poner lo que sigue" avanza, se palomea solo y e
   assert.deepEqual(errores, []);
   await ctx.close();
 });
+
+test('cámaras: se arma un acomodo, la cabina lo elige y OBS acomoda las cámaras (con marco, guía, probar y copiar)', async () => {
+  const { obsFalso } = await import('./obs-falso.mjs');
+  const obs = obsFalso({ puerto: 4467, clave: 'secreto' });
+  try {
+    const { ctx, abrir, errores } = await nuevo();
+    const fuente = await abrir('/overlay?sala=demo&demo&capa=camaras&clave=secreto&puerto=4467');
+    const graficos = await abrir('/overlay?sala=demo&demo');
+    const ed = await abrir('/camaras?sala=demo&demo');
+    // Sin acomodos, ofrece las plantillas base
+    await ed.waitForSelector('#plantillasDlg[open] .plantilla');
+    await ed.locator('.plantilla', { hasText: 'Lado a lado con marco' }).click();
+    assert.equal(await ed.locator('#ranuras .ranura').count(), 2);
+    await ed.click('#menuCam >> text=Cámaras de OBS');
+    const enObs = ed.locator('#fuentes input[list=nombresObs]');
+    await enObs.nth(0).fill('Iriun 1'); await enObs.nth(1).fill('Iriun 2');
+    // La fuente "Cámaras" contesta qué hay en OBS
+    await ed.click('#traerNombres');
+    await ed.waitForFunction(() => /Iriun 1, Iriun 2/.test(document.querySelector('#nombresMsg').textContent));
+    await ed.click('#menuCam >> text=Conexión y guía');
+    await ed.fill('#clave', 'secreto');
+    assert.match(await ed.inputValue('#urlCamaras'), /capa=camaras.*clave=secreto/);
+    await ed.click('#revisar');
+    await ed.waitForFunction(() => /Conectado a OBS.*Culto/.test(document.querySelector('#estadoObs').textContent));
+    await ed.click('#btnSave');
+    await ed.waitForFunction(() => document.querySelector('#btnSave').disabled);
+
+    // La cabina tiene su botón; al elegirlo, OBS mueve y prende las cámaras
+    const cab = await abrir(sala());
+    await cab.waitForSelector('#camFila:not([hidden]) #camBotones button');
+    await cab.click('#camBotones button');
+    const it = n => obs.items.find(i => i.sourceName === n);
+    await cab.waitForFunction(() => document.querySelector('#camBotones button').getAttribute('aria-checked') === 'true');
+    for (let i = 0; i < 40 && !(it('Iriun 2').sceneItemEnabled && it('Iriun 2').t.positionX === 980 && it('Iriun 1').t.positionX === 60); i++) await cab.waitForTimeout(100);
+    assert.deepEqual([it('Iriun 1').t.positionX, it('Iriun 1').t.positionY, it('Iriun 1').t.boundsWidth, it('Iriun 1').t.boundsHeight], [60, 292, 880, 495]);
+    assert.equal(it('Iriun 1').t.cropLeft, 0, 'una cámara 16:9 en una ranura 16:9 no se recorta');
+    assert.equal(it('Iriun 2').sceneItemEnabled, true, 'la cámara que estaba apagada se prende');
+    assert.equal(it('Iriun 2').t.positionX, 980);
+    assert.equal(it('Gráficos').t.boundsWidth, undefined, 'lo que no es cámara no se toca');
+    // El marco sale en los gráficos de siempre
+    await graficos.waitForFunction(() => document.querySelectorAll('.cam-marco .cam-linea').length === 2);
+
+    // Probar en OBS (sin guardar): una sola cámara con acercamiento
+    await ed.click('#menuCam >> text=Lado a lado con marco');
+    await ed.locator('#ranuras .ranura').nth(1).getByRole('button', { name: 'Quitar' }).click();
+    await ed.locator('#ranuras .ranura').first().getByRole('button', { name: 'Pantalla completa' }).click();
+    const zoom = ed.locator('#ranuras .ranura').first().locator('input[type=range]').first();
+    await zoom.fill('2'); await zoom.dispatchEvent('input');
+    await ed.click('#probar');
+    for (let i = 0; i < 40 && (it('Iriun 2').sceneItemEnabled || it('Iriun 1').t.boundsWidth !== 1920); i++) await ed.waitForTimeout(100);
+    assert.equal(it('Iriun 2').sceneItemEnabled, false, 'la que no está en el acomodo se apaga');
+    assert.deepEqual([it('Iriun 1').t.boundsWidth, it('Iriun 1').t.cropLeft, it('Iriun 1').t.cropRight], [1920, 320, 320]);
+
+    // Copiar de como está en OBS
+    await ed.click('#leerObs');
+    await ed.waitForSelector('dialog[open]');
+    assert.match(await ed.textContent('dialog[open]'), /1 cámara en “Culto”/);
+    await ed.click('dialog[open] button[value=ok]');
+    assert.equal(await ed.inputValue('#ranuras .ranura >> nth=0 >> input[type=number] >> nth=2'), '1920');
+
+    // Guía de encuadre: una caja por cámara del acomodo
+    const guia = await abrir('/overlay?sala=demo&demo&guia=1');
+    await guia.waitForFunction(() => document.querySelectorAll('.guia-ranura').length >= 1);
+    assert.ok(await guia.locator('.guia-seguro').count());
+    assert.deepEqual(errores, []);
+    await fuente.close(); await ctx.close();
+  } finally { await obs.cerrar(); }
+});

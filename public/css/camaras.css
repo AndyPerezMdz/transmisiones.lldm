@@ -1,0 +1,59 @@
+/* Página Cámaras (usa también diseno.css) */
+.cam-lienzo { background: repeating-conic-gradient(#2a2f38 0 25%, #20242b 0 50%) 0 0 / 24px 24px; }
+
+.cam-ejemplo { pointer-events: auto; cursor: move; touch-action: none; box-shadow: inset 0 0 0 3px rgb(255 255 255 / .18); }
+.cam-ejemplo.sel { box-shadow: inset 0 0 0 6px #e6c77d; z-index: 1; }
+.solo-lectura .cam-ejemplo { cursor: default; }
+.cam-nombre { position: absolute; left: 18px; top: 16px; padding: 6px 16px; border-radius: 999px; background: rgb(10 10 12 / .72); color: #fff;
+  font: 700 30px/1.2 var(--sans); pointer-events: none; }
+.cam-letreros { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.cam-letreros .lt.on { opacity: .5 !important; }
+.cam-letreros * { pointer-events: none !important; }
+.cam-guia { z-index: 3; pointer-events: none; }
+.cam-editor .cam-linea, .cam-editor .cam-esquinas, .cam-editor .cam-marco-img { pointer-events: none; }
+.cam-lienzo .tirador { z-index: 6; }
+
+/* Panel */
+.ranura { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--borde); border-radius: 12px; cursor: pointer; }
+.ranura.sel { border-color: var(--oro); box-shadow: inset 0 0 0 1px var(--oro); background: var(--oro-suave); }
+.ranura-cab { display: flex; align-items: center; gap: 10px; }
+.ranura-cab b, .fuente-fila > b { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--oro-vivo); color: #17140d; font-size: 13px; }
+.ranura-cab select { flex: 1; min-width: 0; }
+.cuatro { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.etiqueta.mini { font-size: 11.5px; gap: 3px; }
+.etiqueta.mini .campo { padding: 6px 8px; min-height: 34px; font-size: 13.5px; }
+.fuente-fila { display: grid; grid-template-columns: 26px minmax(0, 1fr) minmax(0, 1.3fr) auto; gap: 8px; align-items: end; }
+.fuente-fila > b { margin-bottom: 4px; }
+.acciones-acomodo { padding-top: 4px; }
+.pasos-obs { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 12px; font-size: 14px; color: var(--tinta); }
+.pasos-obs li > .campo, .pasos-obs .copiar-fila, .pasos-obs label { margin-top: 6px; }
+.copiar-fila { display: flex; gap: 6px; }
+.copiar-fila .campo { flex: 1; min-width: 0; font-size: 12.5px; }
+#estadoObs[data-ok="si"] { color: var(--verde-texto, #3fb27f); font-weight: 600; }
+#estadoObs[data-ok="no"] { color: var(--rojo-texto); font-weight: 600; }
+.menu-diseno .menu-nuevo { color: var(--oro); }
+.menu-diseno .menu-link { padding: 10px 10px 4px; font-size: 12.5px; color: var(--suave); text-decoration: none; }
+.menu-diseno .menu-link:hover { color: var(--titulo); }
+.menu-vacio { padding: 4px 10px; margin: 0; }
+
+/* Plantillas base */
+#plantillasDlg { width: min(820px, calc(100vw - 24px)); overflow-y: auto; }
+.plantillas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 640px) { .plantillas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.plantilla { display: flex; flex-direction: column; gap: 4px; padding: 10px; border-radius: 12px; border: 1px solid var(--borde); background: var(--superficie);
+  cursor: pointer; text-align: left; color: var(--tinta); }
+.plantilla:hover { border-color: var(--oro); background: var(--oro-suave); }
+.plantilla b { font-size: 13.5px; color: var(--titulo); margin-top: 4px; }
+.plantilla small { font-size: 11.5px; color: var(--suave); }
+.mini-plantilla { position: relative; aspect-ratio: 16 / 9; border-radius: 6px; background: #1b1d22; overflow: hidden; }
+.mini-plantilla.con-fondo { background: #2b2620; }
+.mini-plantilla i { position: absolute; display: grid; place-items: center; background: #3d4250; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .25);
+  font: 700 11px var(--sans); font-style: normal; color: #fff; }
+.mini-plantilla.con-fondo i { box-shadow: 0 0 0 2px #e6c77d; }
+
+@media (max-width: 640px) {
+  .cuatro { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fuente-fila { grid-template-columns: 26px minmax(0, 1fr); }
+  .fuente-fila > .etiqueta { grid-column: 2; }
+  .fuente-fila > .btn { grid-column: 2; justify-self: start; }
+}

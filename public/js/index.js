@@ -61,6 +61,8 @@ function enlacesObs(room) {
     fila('Gráficos (todo junto)', absolute('/overlay', { sala: room.id }), 'logos, letreros y nombre'),
     fila('Letra completa (opcional)', absolute('/pantalla', { sala: room.id }), 'otra fuente de Navegador, por ejemplo en una escena “Letra”'),
     fila('Oído', absolute('/oido', { sala: room.id }), 'ábrelo en la laptop que tiene el micrófono'),
+    el('p', { class: 'ayuda', text: 'Cámaras: para que la cabina acomode las cámaras (y ponga fondo y marco), el enlace con la contraseña de OBS se arma en Diseño → Cámaras → Conexión y guía.' }),
+    fila('Guía de encuadre (opcional)', absolute('/overlay', { sala: room.id, guia: '1' }), 'hasta arriba en OBS; apágala al terminar de acomodar'),
     el('details', { class: 'opcional piezas' },
       el('summary', { text: 'O cada letrero por separado' }),
       el('p', { class: 'ayuda', text: 'Una fuente de Navegador por cada uno, para ordenarlos u ocultarlos por separado. Usa estos o el de “todo junto”, no los dos, o se verán doble.' }),

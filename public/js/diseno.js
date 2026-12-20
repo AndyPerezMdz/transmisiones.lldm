@@ -5,7 +5,7 @@ import { armarMensaje } from './mensaje.js';
 import { obsViewUrl } from './obs-vista.js';
 import { loadRoom, saveDesign, subscribe } from './live.js';
 import { createTurno } from './turno.js';
-import { $, el, toast, mountNav, modal, themeColors } from './ui.js';
+import { $, el, toast, mountNav, modal, themeColors, withDemo } from './ui.js';
 import { FONTS, POSITIONS, LADOS, ANIMS, SALIDAS, STYLES, LAYER_SLOTS, LETREROS, DEFAULT_DESIGN, mergeDesign, placeLayer, apilar,
   createBanner, createLayers, createScreen, applyScreenDesign, fitStage } from './render.js';
 
@@ -63,6 +63,8 @@ function pintaMenuDiseno() {
   m.append(el('small', { text: 'Pantalla' }));
   m.append(item('Logos fijos', tab === 'layers', () => { irTab('layers'); pintaMenuDiseno(); }));
   m.append(item('Letra completa', tab === 'screen', () => { irTab('screen'); pintaMenuDiseno(); }, 'TVs'));
+  m.append(el('small', { text: 'Cámaras' }));
+  m.append(el('a', { class: 'menu-item-link', href: withDemo('/camaras', { sala: qs.get('sala') }) }, el('span', { text: 'Acomodos y marcos' }), el('em', { text: 'OBS' })));
 }
 
 // ---------- Opciones de los selects ----------

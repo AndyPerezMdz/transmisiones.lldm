@@ -97,6 +97,18 @@ Cada tipo de letrero (cita, himno, coro, tema, ubicación y letrero libre) es in
 - No lleva letrero. Queda en *Lo último que pusiste* y se puede apartar *Para después*.
 - La lógica está en `public/js/mensaje.js`, que tiene pruebas.
 
+### Cámaras: acomodos, marco, fondo y guía
+
+En **Diseño → Cámaras** (`/camaras?sala=…`) se arman los **acomodos**: dónde va cada cámara en la transmisión (una sola, lado a lado, con recuadro, una grande y dos chicas, cuatro cuadros…), con su **marco** y su **fondo**. Se empieza con una plantilla base y se ajusta arrastrando cada cámara en la vista previa (con imán al centro, al margen seguro y a las demás), con números exactos, **acercar** y **enfoque** (qué parte de la cámara queda al centro). Se ven los letreros de Diseño encima, tenues, para no encuadrar a nadie donde salen.
+
+- **Marco:** sin marco, *Línea* (color, grosor, esquinas redondas y sombra) o *su propio marco* (un PNG de 1920 × 1080 con huecos). Sale en la fuente de Gráficos de siempre, encima de las cámaras (pieza `?solo=marco`). Las esquinas redondas tapan las esquinas de la cámara con el fondo.
+- **Fondo:** ninguno, un color o una imagen propia; va en la fuente **Cámaras**, debajo de las cámaras.
+- **Cámaras de OBS:** el nombre de cada fuente en OBS (con *Traer los nombres de OBS*), si se deslizan o cambian de golpe, y la escena (vacío = la que esté al aire).
+- **En la cabina**, la fila **Cámaras** (debajo de Tema) tiene un botón por acomodo. Elegir uno lo guarda en el estado de la sala (papel Cabina) y la fuente Cámaras mueve, recorta, prende y apaga las cámaras en OBS. **Probar en OBS** (papel Diseño) manda el acomodo que estás editando, sin guardarlo. **Copiar de como está en OBS** toma lo que ya acomodaron a mano.
+- **Conexión:** en OBS, *Herramientas → Configuración del servidor WebSocket* (OBS 28 o más nuevo). La página arma el enlace `/overlay?sala=…&capa=camaras&clave=…` con la contraseña; la contraseña no se sube a Supabase, solo va en la URL de esa fuente dentro de OBS. Esa fuente habla con OBS por `ws://127.0.0.1:4455` (`&puerto=` si es otro); como corre dentro de OBS, es la misma computadora. Mover cámaras siempre pasa por la base (estado o diseño de la sala, con sus papeles); por el canal en vivo solo viajan preguntas de lectura (estado, nombres, posiciones). Al abrir OBS no se mueve nada: solo lo que se elija después.
+- **Guía de encuadre** (`/overlay?sala=…&guia=1`): otra fuente, hasta arriba, para acomodar a mano: una caja por cámara con su nombre y tercios, el margen seguro, la cruz del centro, los letreros de muestra y, si quieren, su propia imagen de guía. Se apaga (el ojito) al terminar.
+- La lógica (recortes, zoom, animación) está en `public/js/camaras.js` (con pruebas); el cliente de obs-websocket en `obs-ws.js`; lo que hace la fuente en `camaras-obs.js`. Las pruebas de punta a punta usan un OBS de mentira (`tests/e2e/obs-falso.mjs`).
+
 ### Ver la imagen real de OBS en la cabina
 
 Arriba de la vista previa de la cabina se elige **Simulada** (el overlay sobre una foto de ejemplo) u **OBS en vivo**. Para OBS en vivo: en OBS, *Iniciar cámara virtual*; en esa laptop abre el enlace de *Cómo conectar OBS* (también está en el Oído) y déjalo abierto. En Diseño también se puede poner de fondo con *OBS en vivo de fondo*. La imagen viaja por [VDO.Ninja](https://vdo.ninja) de laptop a laptop, sin audio y en calidad baja; no pasa por Supabase.

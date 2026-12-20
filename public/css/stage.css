@@ -318,3 +318,20 @@
 .lt.sin-anim .lt-card { transition: none; }
 /* Libre a la derecha: anclado por su orilla derecha */
 .pos-libre.con-fr[data-lado="der"] .lt-card { left: auto; right: calc(1920px - var(--fr)); transform-origin: right top; }
+
+/* Acomodos de cámara: marco, fondo y guía de encuadre (overlay, Diseño → Cámaras) */
+.cam-capa { position: absolute; inset: 0; pointer-events: none; }
+/* Guía: también la usa el overlay (?guia=1) */
+.guia-seguro { border: 4px dashed rgb(230 199 125 / .8); border-radius: 6px; pointer-events: none; }
+.guia-centro { position: absolute; left: 50%; top: 50%; width: 80px; height: 80px; margin: -40px 0 0 -40px; pointer-events: none;
+  background: linear-gradient(rgb(255 255 255 / .8), rgb(255 255 255 / .8)) center / 4px 100% no-repeat,
+    linear-gradient(rgb(255 255 255 / .8), rgb(255 255 255 / .8)) center / 100% 4px no-repeat; }
+.guia-ranura { border: 5px solid #e6c77d; background: rgb(230 199 125 / .08); box-sizing: border-box; pointer-events: none; }
+.guia-ranura b { position: absolute; left: 14px; top: 12px; padding: 6px 16px; border-radius: 999px; background: #e6c77d; color: #15120a; font: 800 32px/1.2 system-ui, sans-serif; }
+.guia-ranura small { position: absolute; left: 16px; top: 66px; color: #fff; font: 600 24px/1.2 system-ui, sans-serif; text-shadow: 0 2px 6px rgb(0 0 0 / .8); }
+.guia-ranura i { position: absolute; inset: 0; background:
+  linear-gradient(rgb(230 199 125 / .45), rgb(230 199 125 / .45)) 33.33% 0 / 2px 100% no-repeat,
+  linear-gradient(rgb(230 199 125 / .45), rgb(230 199 125 / .45)) 66.66% 0 / 2px 100% no-repeat,
+  linear-gradient(rgb(230 199 125 / .45), rgb(230 199 125 / .45)) 0 33.33% / 100% 2px no-repeat,
+  linear-gradient(rgb(230 199 125 / .45), rgb(230 199 125 / .45)) 0 66.66% / 100% 2px no-repeat; }
+

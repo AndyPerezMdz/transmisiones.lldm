@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e0e11">
+<title>Cámaras · Cabina en Vivo</title>
+<link rel="icon" href="/img/icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/img/icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<script>try{var d=document.documentElement,t=localStorage.getItem('tema');if(!t)t='oscuro';if(t==='oscuro')d.classList.add('dark');var c=JSON.parse(localStorage.getItem('cabina-colores')||'null');if(c&&c.p&&c.a){d.style.setProperty('--p',c.p);d.style.setProperty('--a',c.a)}}catch(e){}</script>
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/stage.css">
+<link rel="stylesheet" href="/css/diseno.css">
+<link rel="stylesheet" href="/css/camaras.css">
+</head>
+<body>
+<div class="turno" id="turnoBar" hidden>
+  <span class="turno-icono" data-icon="candado" data-icon-size="20"></span>
+  <span id="turnoTxt"></span>
+  <span class="crece"></span>
+  <button type="button" class="btn btn-mini" id="turnoTomar">Entrar de todos modos</button>
+</div>
+<main class="pagina">
+  <div class="pagina-cabeza">
+    <div>
+      <h1>Cámaras</h1>
+      <p class="ayuda">Arma los <b>acomodos</b> de cámaras (una sola, lado a lado, con recuadro…) con su marco y su fondo. Desde la cabina eliges cuál sale, y OBS acomoda las cámaras solo.</p>
+      <p class="aviso-compu">Los acomodos se arman mejor en una computadora: aquí la vista previa queda chica. Sirve para revisar y hacer ajustes pequeños.</p>
+    </div>
+  </div>
+
+  <div class="diseno-layout">
+  <nav class="panel tarjeta menu-diseno" id="menuCam" aria-label="Qué editar"></nav>
+  <div class="diseno-main">
+  <section class="editor-grid">
+    <div class="vista">
+      <div class="lienzo cam-lienzo" id="camBox"><div class="lienzo-stage" id="camStage"></div></div>
+      <div class="vista-pie">
+        <label class="fila chico" title="Los letreros de Diseño, tenues, para no encuadrar a nadie donde salen"><input type="checkbox" id="verLetreros" checked> Letreros</label>
+        <label class="fila chico" title="Margen seguro y el centro de la pantalla"><input type="checkbox" id="verSeguro" checked> Margen seguro</label>
+        <label class="fila chico" title="Al arrastrar, se pega al centro, al margen y a las demás cámaras (Shift para soltarlo)"><input type="checkbox" id="iman" checked> Imán</label>
+        <label class="btn btn-mini" for="fotoPrueba" title="Solo para ver cómo queda; no se guarda" data-icon="camara" data-icon-size="15">Probar con una foto de tu templo</label>
+        <input type="file" id="fotoPrueba" accept="image/*" hidden>
+        <label class="fila chico" title="Pone de fondo lo que está saliendo en OBS (se conecta en la cabina: Cómo conectar OBS)"><input type="checkbox" id="fondoObs"> OBS en vivo de fondo</label>
+      </div>
+      <p class="chico con-icono" id="camHint" data-icon="mover" data-icon-size="15">Arrastra cada cámara para moverla y jala el círculo dorado para cambiar su tamaño (guarda la forma; con Shift la cambias libre). Con las flechas del teclado la mueves de a poquito.</p>
+    </div>
+
+    <!-- Un acomodo -->
+    <aside class="panel tarjeta" id="pAcomodo" hidden>
+      <label class="etiqueta">Nombre del acomodo <span class="chico">(así sale el botón en la cabina)</span>
+        <input class="campo" id="acNombre" maxlength="40"></label>
+
+      <h2>Cámaras en este acomodo</h2>
+      <div id="ranuras" class="grupo"></div>
+      <button type="button" class="btn btn-mini" id="masRanura" data-icon="mas" data-icon-size="14">Agregar otra cámara</button>
+
+      <h2>Marco</h2>
+      <div class="opciones" id="marcoTipo">
+        <label class="opcion"><input type="radio" name="marco" value="ninguno"><span><b>Sin marco</b><small>Las cámaras tal cual.</small></span></label>
+        <label class="opcion"><input type="radio" name="marco" value="linea"><span><b>Línea</b><small>Una orilla de color alrededor de cada cámara.</small></span></label>
+        <label class="opcion"><input type="radio" name="marco" value="imagen"><span><b>Su propio marco</b><small>Una imagen de 1920 × 1080 con huecos transparentes.</small></span></label>
+      </div>
+      <div class="grupo" id="marcoLinea">
+        <div class="dos">
+          <label class="etiqueta">Color <input class="campo" type="color" data-m="color"></label>
+          <label class="etiqueta">Grosor <span class="valor" data-mshow="grosor"></span><input type="range" min="0" max="30" step="1" data-m="grosor"></label>
+        </div>
+        <label class="etiqueta">Esquinas redondas <span class="valor" data-mshow="radio"></span><input type="range" min="0" max="120" step="2" data-m="radio"></label>
+        <label class="fila etiqueta"><input type="checkbox" data-m="sombra"> Sombra alrededor</label>
+      </div>
+      <div class="grupo" id="marcoImagen">
+        <label class="btn btn-oro btn-bloque" for="marcoFile" data-icon="subir">Subir imagen del marco</label>
+        <input type="file" id="marcoFile" accept="image/png,image/webp" hidden>
+        <p class="chico">PNG de <b>1920 × 1080</b> con transparencia donde van las cámaras. Va encima de las cámaras y debajo de los letreros.</p>
+      </div>
+
+      <h2>Fondo</h2>
+      <p class="chico">Lo que se ve <b>detrás</b> de las cámaras (en los espacios libres).</p>
+      <div class="opciones" id="fondoTipo">
+        <label class="opcion"><input type="radio" name="fondo" value="ninguno"><span><b>Ninguno</b><small>Lo que tengas en OBS.</small></span></label>
+        <label class="opcion"><input type="radio" name="fondo" value="color"><span><b>Un color</b><small>Liso.</small></span></label>
+        <label class="opcion"><input type="radio" name="fondo" value="imagen"><span><b>Imagen propia</b><small>Una foto o diseño que ya tengan.</small></span></label>
+      </div>
+      <label class="etiqueta" id="fondoColor">Color del fondo <input class="campo" type="color" data-f="color"></label>
+      <div class="grupo" id="fondoImagen">
+        <label class="btn btn-oro btn-bloque" for="fondoFile" data-icon="subir">Subir imagen de fondo</label>
+        <input type="file" id="fondoFile" accept="image/png,image/jpeg,image/webp" hidden>
+      </div>
+
+      <label class="fila etiqueta"><input type="checkbox" id="acOcultar"> Apagar en OBS las cámaras que no están en este acomodo</label>
+
+      <div class="fila envuelve acciones-acomodo">
+        <button type="button" class="btn btn-oro" id="probar" data-icon="play" data-icon-size="15">Probar en OBS</button>
+        <button type="button" class="btn btn-sec" id="leerObs" data-icon="bajar" data-icon-size="15">Copiar de como está en OBS</button>
+      </div>
+      <p class="chico" id="probarMsg"></p>
+      <div class="fila envuelve">
+        <button type="button" class="btn btn-mini" id="duplicar">Duplicar</button>
+        <button type="button" class="btn btn-mini" id="subir">Mover antes</button>
+        <button type="button" class="btn btn-mini btn-peligro" id="borrar" data-icon="basura" data-icon-size="14">Borrar acomodo</button>
+      </div>
+    </aside>
+
+    <!-- Cámaras de OBS -->
+    <aside class="panel tarjeta" id="pFuentes" hidden>
+      <p class="ayuda">Dile a la cabina cómo se llama <b>en OBS</b> cada cámara (el nombre de la fuente, tal cual). Así sabe cuál mover.</p>
+      <div id="fuentes" class="grupo"></div>
+      <datalist id="nombresObs"></datalist>
+      <div class="fila envuelve">
+        <button type="button" class="btn btn-mini" id="masFuente" data-icon="mas" data-icon-size="14">Agregar cámara</button>
+        <button type="button" class="btn btn-sec" id="traerNombres" data-icon="bajar" data-icon-size="15">Traer los nombres de OBS</button>
+      </div>
+      <p class="chico" id="nombresMsg"></p>
+      <h2>Al cambiar de acomodo</h2>
+      <div class="opciones" id="animTipo">
+        <label class="opcion"><input type="radio" name="anim" value="suave"><span><b>Se deslizan</b><small>Las cámaras viajan a su nuevo lugar.</small></span></label>
+        <label class="opcion"><input type="radio" name="anim" value="corte"><span><b>Corte</b><small>Cambian de golpe.</small></span></label>
+      </div>
+      <label class="etiqueta" id="durBox">Duración <span class="valor" id="durVal"></span><input type="range" id="duracion" min="200" max="1500" step="50"></label>
+      <label class="etiqueta">Escena de OBS <span class="chico">(vacío = la que esté al aire)</span>
+        <input class="campo" id="escena" maxlength="120" placeholder="Por ejemplo: Culto"></label>
+    </aside>
+
+    <!-- Guía y conexión -->
+    <aside class="panel tarjeta" id="pConexion" hidden>
+      <h2>Conectar con OBS</h2>
+      <ol class="pasos-obs">
+        <li>En OBS: <b>Herramientas → Configuración del servidor WebSocket</b>. Marca <b>Activar servidor WebSocket</b> y presiona <b>Mostrar información de conexión</b> para ver la contraseña.</li>
+        <li>Pega aquí la contraseña. <span class="chico">No se sube a internet: solo sirve para armar el enlace.</span>
+          <input class="campo" id="clave" type="password" autocomplete="off" placeholder="Contraseña del servidor WebSocket">
+          <label class="fila chico"><input type="checkbox" id="recordarClave"> Recordarla en esta computadora</label></li>
+        <li>En OBS: Fuentes → <b>+</b> → <b>Navegador</b> → pega este enlace, 1920 × 1080, y ponla <b>hasta abajo</b>, debajo de las cámaras:
+          <div class="copiar-fila"><input class="campo" id="urlCamaras" readonly><button type="button" class="btn btn-sec" data-copiar="urlCamaras" data-icon="copiar" data-icon-size="15">Copiar</button></div></li>
+        <li>Revisa que la conexión esté bien:
+          <button type="button" class="btn btn-mini" id="revisar">Revisar conexión</button>
+          <p class="chico" id="estadoObs"></p></li>
+      </ol>
+      <p class="chico">El <b>marco</b> ya sale en la fuente de Gráficos de siempre. Si usas una escena distinta para cada cosa, agrega la fuente “Cámaras” en la escena donde están las cámaras.</p>
+
+      <h2>Guía de encuadre</h2>
+      <p class="chico">Una fuente aparte para acomodar a mano: enseña dónde va cada cámara, el margen seguro y dónde salen los letreros. Ponla <b>hasta arriba</b> en OBS y apágala (el ojito) al terminar.</p>
+      <div class="copiar-fila"><input class="campo" id="urlGuia" readonly><button type="button" class="btn btn-sec" data-copiar="urlGuia" data-icon="copiar" data-icon-size="15">Copiar</button></div>
+      <label class="fila etiqueta"><input type="checkbox" data-g="seguro"> Margen seguro</label>
+      <label class="fila etiqueta"><input type="checkbox" data-g="centro"> Cruz al centro</label>
+      <label class="fila etiqueta"><input type="checkbox" data-g="letreros"> Letreros de muestra</label>
+      <span class="etiqueta">Su propia guía <span class="chico">(opcional: una imagen de 1920 × 1080 que encima)</span></span>
+      <div class="fila envuelve">
+        <label class="btn btn-sec" for="guiaFile" data-icon="subir">Subir imagen</label>
+        <input type="file" id="guiaFile" accept="image/png,image/webp,image/jpeg" hidden>
+        <button type="button" class="btn btn-mini" id="guiaQuitar">Quitar imagen</button>
+      </div>
+      <label class="etiqueta" id="guiaOpac">Transparencia de la imagen <span class="valor" data-gshow="opacidad"></span><input type="range" min="10" max="100" step="5" data-g="opacidad"></label>
+    </aside>
+  </section>
+  </div>
+  </div>
+</main>
+
+<dialog id="plantillasDlg"><form method="dialog" class="dialogo dialogo-ancho">
+  <h2 class="titulo" style="font-size:21px">Nuevo acomodo</h2>
+  <p class="ayuda">Empieza con uno de base y luego lo ajustas como quieras.</p>
+  <div class="plantillas" id="plantillas"></div>
+  <div class="dialogo-pie"><button class="btn btn-sec" value="cancel">Cancelar</button></div>
+</form></dialog>
+
+<div class="barra-guardar" id="saveBar">
+  <span id="saveMsg" class="chico">Sin cambios</span>
+  <span class="crece"></span>
+  <button type="button" class="btn btn-sec" id="btnDiscard" disabled>Descartar</button>
+  <button type="button" class="btn btn-primario" id="btnSave" disabled>Guardar cambios</button>
+</div>
+<script type="module" src="/js/camaras-editor.js"></script>
+</body>
+</html>

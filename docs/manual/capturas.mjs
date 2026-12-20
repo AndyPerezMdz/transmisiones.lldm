@@ -64,5 +64,26 @@ await p.click('#subtabs [data-sub="bitacora"]'); await p.waitForTimeout(300);
 await foto(p, 'bitacora', { clip: { x: 0, y: 40, width: 1366, height: 380 } });
 await p.goto(B + '/perfil?demo'); await p.waitForTimeout(1200); await quitarDemo(p);
 await foto(p, 'perfil');
+
+// Cámaras: un acomodo con marco, la conexión, la fila de la cabina y la guía de encuadre
+await p.goto(B + '/camaras?sala=demo&demo'); await p.waitForSelector('#plantillasDlg[open] .plantilla'); await quitarDemo(p);
+await p.locator('.plantilla', { hasText: 'Una grande y dos chicas' }).click(); await p.waitForTimeout(300);
+await p.click('#menuCam >> text=Cámaras de OBS');
+const nombres = ['Púlpito', 'General', 'Coro'], enObs = ['Iriun 1', 'Iriun 2', 'Celular coro'];
+for (let i = 0; i < 3; i++) { await p.locator('#fuentes .campo:not([list])').nth(i).fill(nombres[i]); await p.locator('#fuentes input[list]').nth(i).fill(enObs[i]); }
+await p.click('#menuCam button:has-text("Una grande")'); await p.waitForTimeout(400);
+await p.evaluate(() => scrollTo(0, 0));
+await foto(p, 'camaras');
+await p.click('#btnSave'); await p.waitForTimeout(400);
+await p.click('#menuCam >> text=Conexión y guía'); await p.waitForTimeout(300);
+await p.evaluate(() => { for (const n of document.querySelectorAll('body > header, .nav, #saveBar, .aviso-demo')) n.style.display = 'none'; scrollTo(0, 0); });
+{ const r = await p.locator('#pConexion').boundingBox(); await foto(p, 'camaras-conexion', { clip: { x: r.x, y: r.y, width: r.width, height: Math.min(r.height, 470) } }); }
+const g = await ctx.newPage(); await g.setViewportSize({ width: 1280, height: 720 });
+await g.goto(B + '/overlay?sala=demo&demo&guia=1&preview=cam'); await g.waitForTimeout(1200);
+await foto(g, 'guia');
+await p.goto(B + '/control?sala=demo&demo'); await p.waitForFunction(() => window.simularVoz); await quitarDemo(p);
+await p.waitForSelector('#camFila:not([hidden])'); await p.click('#camBotones button'); await p.waitForTimeout(300);
+await p.evaluate(() => document.querySelectorAll('.toast, #toast').forEach(t => t.remove()));
+{ const r = await p.locator('#camFila').boundingBox(); await foto(p, 'camaras-cabina', { clip: { x: r.x - 10, y: r.y - 50, width: r.width + 20, height: r.height + 100 } }); }
 await b.close();
 console.log('Capturas listas en', DIR);

@@ -152,6 +152,8 @@ input[type=range] { width: 100%; margin-top: 8px; }
   background: transparent; color: var(--suave); font: 600 13px var(--sans); text-align: left; cursor: pointer; }
 .menu-diseno button:hover { color: var(--titulo); background: var(--campo); }
 .menu-diseno button.activo { background: var(--oro-suave); color: var(--titulo); box-shadow: inset 2px 0 0 var(--oro-vivo); }
+.menu-diseno .menu-item-link { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 7px 10px; border-radius: 8px; color: var(--suave); font: 600 13px var(--sans); text-decoration: none; }
+.menu-diseno .menu-item-link:hover { color: var(--titulo); background: var(--campo); }
 .menu-diseno em { font-style: normal; font-size: 10.5px; color: var(--suave); font-weight: 500; white-space: nowrap; }
 #tabs, #samples > .chip, #samples > .chico:first-child { display: none !important; }
 @media (min-width: 1001px) { .editor-grid { grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; } }

@@ -1,0 +1,109 @@
+// Lo que hace la fuente "Cámaras" dentro de OBS: mover cada cámara a su ranura (con animación),
+// prender las que se usan y apagar las demás; y contestar qué hay en OBS para la página de Cámaras.
+import { conectarObs } from './obs-ws.js';
+import { transformar, desdeTransform, mezclar } from './camaras.js';
+
+const ease = u => u * u * (3 - 2 * u);
+// Dónde está ahora la cámara, como caja de arriba a la izquierda (aunque la hayan acomodado a mano, sin "bounds"),
+// para que la animación salga de su lugar real.
+function cajaActual(t) {
+  const conBounds = t.boundsType && t.boundsType !== 'OBS_BOUNDS_NONE' && t.boundsWidth > 0;
+  const w = conBounds ? t.boundsWidth : t.width, h = conBounds ? t.boundsHeight : t.height;
+  const al = t.alignment ?? 5;
+  return {
+    positionX: al & 1 ? t.positionX : al & 2 ? t.positionX - w : t.positionX - w / 2,
+    positionY: al & 4 ? t.positionY : al & 8 ? t.positionY - h : t.positionY - h / 2,
+    boundsWidth: w, boundsHeight: h,
+    cropLeft: t.cropLeft || 0, cropTop: t.cropTop || 0, cropRight: t.cropRight || 0, cropBottom: t.cropBottom || 0
+  };
+}
+const espera = ms => new Promise(r => setTimeout(r, ms));
+
+export function crearControlObs({ clave, puerto, onEstado }) {
+  const obs = conectarObs({ clave, puerto, onEstado });
+  let turno = Promise.resolve(); // un acomodo a la vez
+
+  async function escena(camaras) {
+    if (camaras.escena) return camaras.escena;
+    const r = await obs.pedir('GetCurrentProgramScene');
+    return r.sceneName || r.currentProgramSceneName;
+  }
+  async function lienzo() {
+    const v = await obs.pedir('GetVideoSettings');
+    return { w: v.baseWidth || 1920, h: v.baseHeight || 1080 };
+  }
+  async function itemsDe(sceneName) {
+    const { sceneItems = [] } = await obs.pedir('GetSceneItemList', { sceneName });
+    return sceneItems;
+  }
+
+  async function aplicarYa(acomodo, camaras) {
+    const sceneName = await escena(camaras);
+    const [items, canvas] = await Promise.all([itemsDe(sceneName), lienzo()]);
+    const porNombre = new Map(items.map(i => [i.sourceName, i]));
+    const usadas = new Set(), faltan = [], movs = [];
+    for (const r of acomodo.ranuras) {
+      const f = camaras.fuentes.find(x => x.id === r.fuente);
+      const it = f?.obs && porNombre.get(f.obs);
+      if (!it) { faltan.push(f?.obs || f?.nombre || 'cámara sin nombre'); continue; }
+      usadas.add(it.sceneItemId);
+      const { sceneItemTransform: t } = await obs.pedir('GetSceneItemTransform', { sceneName, sceneItemId: it.sceneItemId });
+      const src = { w: t.sourceWidth || 1920, h: t.sourceHeight || 1080 };
+      movs.push({ it, desde: cajaActual(t), hacia: transformar(r, src, canvas), estaba: it.sceneItemEnabled });
+    }
+    const otras = [];
+    if (acomodo.ocultarOtras) for (const f of camaras.fuentes) {
+      const it = f.obs && porNombre.get(f.obs);
+      if (it && !usadas.has(it.sceneItemId) && it.sceneItemEnabled) otras.push(it);
+    }
+    const poner = (m, t) => ({ requestType: 'SetSceneItemTransform', requestData: { sceneName, sceneItemId: m.it.sceneItemId, sceneItemTransform: t } });
+    const prender = (it, on) => ({ requestType: 'SetSceneItemEnabled', requestData: { sceneName, sceneItemId: it.sceneItemId, sceneItemEnabled: on } });
+    // Las que estaban apagadas aparecen ya en su lugar; las que estaban prendidas se deslizan.
+    const nuevas = movs.filter(m => !m.estaba), visibles = movs.filter(m => m.estaba);
+    if (nuevas.length) { await obs.lote(nuevas.map(m => poner(m, m.hacia))); await obs.lote(nuevas.map(m => prender(m.it, true))); }
+    const pasos = camaras.anim === 'corte' ? 1 : Math.max(1, Math.round((camaras.duracion || 0) / 33));
+    for (let i = 1; i <= pasos; i++) {
+      const t0 = performance.now();
+      if (visibles.length) await obs.lote(visibles.map(m => poner(m, i === pasos ? m.hacia : mezclar(m.desde, m.hacia, ease(i / pasos)))));
+      if (i < pasos) await espera(Math.max(0, 33 - (performance.now() - t0)));
+    }
+    if (otras.length) await obs.lote(otras.map(it => prender(it, false)));
+    return { escena: sceneName, movidas: movs.length, faltan };
+  }
+
+  return {
+    obs,
+    aplicar(acomodo, camaras) {
+      const p = turno.then(() => aplicarYa(acomodo, camaras));
+      turno = p.catch(() => {});
+      return p;
+    },
+    // Contesta a la página de Cámaras.
+    async responder(tipo, datos, camaras) {
+      if (tipo === 'estado') {
+        const out = { conectado: obs.listo, error: obs.listo ? '' : obs.error };
+        if (obs.listo) { out.escena = await escena(camaras).catch(() => ''); const c = await lienzo().catch(() => null); if (c) out.lienzo = c; }
+        return out;
+      }
+      if (!obs.listo) throw new Error(obs.error || 'La fuente “Cámaras” no está conectada a OBS.');
+      if (tipo === 'fuentes') {
+        const sceneName = await escena(camaras);
+        const items = await itemsDe(sceneName);
+        return { escena: sceneName, nombres: items.filter(i => !i.isGroup).map(i => i.sourceName) };
+      }
+      if (tipo === 'leer') {
+        const sceneName = await escena(camaras);
+        const [items, canvas] = await Promise.all([itemsDe(sceneName), lienzo()]);
+        const ranuras = [];
+        for (const f of camaras.fuentes) {
+          const it = f.obs && items.find(i => i.sourceName === f.obs);
+          if (!it || !it.sceneItemEnabled) continue;
+          const { sceneItemTransform: t } = await obs.pedir('GetSceneItemTransform', { sceneName, sceneItemId: it.sceneItemId });
+          ranuras.push({ fuente: f.id, ...desdeTransform(t, canvas) });
+        }
+        return { escena: sceneName, ranuras };
+      }
+      throw new Error('Pregunta desconocida: ' + tipo);
+    }
+  };
+}

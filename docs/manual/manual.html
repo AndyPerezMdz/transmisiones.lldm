@@ -59,6 +59,7 @@
     <li>Equipo: papeles, bitácora y respaldos</li>
     <li>Mi perfil</li>
     <li>OBS, TVs y el Oído</li>
+    <li>Cámaras: acomodos, marcos y guía</li>
     <li>Si algo falla</li>
     <li>Teclas rápidas</li>
   </ol>
@@ -238,7 +239,40 @@
 </section>
 
 <section class="seccion">
-  <h2>13. Si algo falla</h2>
+  <h2>13. Cámaras: acomodos, marcos y guía</h2>
+  <p>En <b>Diseño → Cámaras</b> se arman los <b>acomodos</b>: dónde va cada cámara (una sola, lado a lado, con recuadro…), con su marco y su fondo. En la cabina, cada acomodo es un botón, y OBS acomoda las cámaras solo.</p>
+  <figure><img src="img/camaras.png"><figcaption>Un acomodo: arrastra cada cámara, jala el círculo dorado para el tamaño. Los letreros se ven tenues para no encuadrar a nadie debajo.</figcaption></figure>
+  <ul>
+    <li><b>+ Nuevo acomodo</b> empieza con una base: <i>Una cámara, Con recuadro, Lado a lado, Lado a lado con marco, Una grande y dos chicas, Cuatro cuadros, Cámara y espacio para texto</i>.</li>
+    <li>Cada cámara tiene <b>Acercar</b> y <b>Enfoque</b>: qué tanto se acerca y qué parte queda al centro. La cámara nunca se deforma: se recorta lo que sobra.</li>
+    <li><b>Marco:</b> sin marco, una <b>línea</b> (color, grosor, esquinas redondas y sombra) o <b>su propio marco</b>: un PNG de 1920 × 1080 con huecos transparentes.</li>
+    <li><b>Fondo:</b> lo que se ve detrás de las cámaras: ninguno, un color o una imagen suya.</li>
+    <li><b>Probar en OBS</b> manda a OBS lo que estás editando sin guardarlo. <b>Copiar de como está en OBS</b> toma lo que ya acomodaron a mano.</li>
+  </ul>
+  <div class="dos">
+    <div>
+      <h3>Conectar con OBS (una vez)</h3>
+      <ol>
+        <li>En <b>Cámaras de OBS</b>, escribe cómo se llama cada cámara en OBS (o <b>Traer los nombres de OBS</b>).</li>
+        <li>En OBS: <b>Herramientas → Configuración del servidor WebSocket</b> → <b>Activar</b> → <b>Mostrar información de conexión</b> y copia la contraseña.</li>
+        <li>En <b>Conexión y guía</b>, pega la contraseña y copia el enlace <b>Cámaras</b>.</li>
+        <li>En OBS: fuente de <b>Navegador</b>, 1920 × 1080, <b>hasta abajo</b> (debajo de las cámaras).</li>
+        <li><b>Revisar conexión</b> debe decir “Conectado a OBS”.</li>
+      </ol>
+      <div class="nota"><b>La contraseña no se sube a internet.</b> Solo va en el enlace de esa fuente, dentro de OBS.</div>
+    </div>
+    <figure><img src="img/camaras-conexion.png"><figcaption>Conexión y guía.</figcaption></figure>
+  </div>
+  <h3>En la cabina</h3>
+  <figure class="media"><img src="img/camaras-cabina.png"><figcaption>La fila Cámaras: el acomodo al aire va en dorado.</figcaption></figure>
+  <p>Un clic y las cámaras se deslizan a su lugar (o cambian de golpe, según lo elijas); las que no están en el acomodo se apagan. El marco sale en la fuente de Gráficos de siempre. Al abrir OBS no se mueve nada hasta que alguien elija un acomodo.</p>
+  <h3>Guía de encuadre</h3>
+  <figure class="media"><img src="img/guia.png"><figcaption>La guía: dónde va cada cámara, el margen seguro y dónde salen los letreros.</figcaption></figure>
+  <p>Para acomodar a mano: agrega el enlace de la <b>Guía</b> como otra fuente de Navegador, <b>hasta arriba</b>, y apágala (el ojito) al terminar. Puede llevar su propia imagen de guía.</p>
+</section>
+
+<section class="seccion">
+  <h2>14. Si algo falla</h2>
   <table>
     <tr><th style="width:36%">Pasa esto</th><th>Haz esto</th></tr>
     <tr><td>En OBS no se ven los cambios nuevos (animaciones, diseño)</td><td>Clic derecho en la fuente de Navegador → Propiedades → <b>Actualizar caché de la página actual</b>. En la cabina, <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd>.</td></tr>
@@ -246,10 +280,11 @@
     <tr><td>El punto <b>Red</b> está rojo</td><td>Sin internet: las TVs de esta laptop siguen, pero OBS no recibe cambios. Al volver el internet se manda solo lo pendiente.</td></tr>
     <tr><td>El micrófono no entiende o no oye</td><td>⋯ de Sugerencias → <b>Probar el micrófono</b>. Si grita y no entiende, baja la ganancia (que no llegue a lo rojo).</td></tr>
     <tr><td>Sale “Solo ver” o un botón no hace nada</td><td>Tu papel no lo permite: pídele a un administrador el papel en Equipo.</td></tr>
+    <tr><td>Las cámaras no se mueven al elegir un acomodo</td><td>Diseño → Cámaras → <b>Revisar conexión</b>. Si no contesta, falta la fuente “Cámaras” en OBS; si dice que no se pudo conectar, revisa el servidor WebSocket y la contraseña del enlace. Revisa también que los nombres en <b>Cámaras de OBS</b> sean iguales a los de OBS.</td></tr>
     <tr><td>El tema no sale</td><td>Revisa que esté escrito en la pestaña Tema y confirma la pregunta “¿Poner el tema…?”.</td></tr>
   </table>
 
-  <h2 style="margin-top:8mm">14. Teclas rápidas</h2>
+  <h2 style="margin-top:8mm">15. Teclas rápidas</h2>
   <table>
     <tr><th style="width:40%">Tecla</th><th>Qué hace</th></tr>
     <tr><td><kbd>→</kbd> <kbd>↓</kbd> <kbd>AvPág</kbd></td><td>Siguiente parte</td></tr>

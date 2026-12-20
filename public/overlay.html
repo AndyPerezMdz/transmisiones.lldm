@@ -10,6 +10,9 @@
   #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
   body.preview { background: repeating-conic-gradient(#2a2f38 0 25%, #20242b 0 50%) 0 0 / 40px 40px; }
   body.camara { background: #000 url(/img/ejemplo-camara.jpg) center / cover; }
+  .cam-capa { transition: opacity .35s; }
+  .cam-capa.vacia { opacity: 0; }
+  body.guia #stage .lt { opacity: .45; }
 </style>
 </head>
 <body>
@@ -20,23 +23,36 @@ import { roomId, qs } from '/js/db.js';
 import { anunciar } from '/js/presencia.js';
 import '/js/errores.js';
 import { createBanner, createLayers, createScreen, applyScreenDesign, fitStage, LETREROS, mergeDesign, apilar } from '/js/render.js';
+import { crearCapa, normalizar, acomodoActivo } from '/js/camaras.js';
+import { crearControlObs } from '/js/camaras-obs.js';
+import { atender } from '/js/obs-puente.js';
 
 if (qs.has('preview')) document.body.classList.add(qs.get('preview') === 'cam' ? 'camara' : 'preview');
 const stage = document.getElementById('stage');
 fitStage(stage, document.documentElement, { center: qs.get('preview') === 'cam' });
+// Modos de esta página (cada uno es una fuente de Navegador distinta en OBS):
+//   (sin nada)      → logos, letreros, nombre y el marco del acomodo de cámaras (encima de las cámaras)
+//   ?capa=camaras   → el fondo del acomodo (debajo de las cámaras) y quien mueve las cámaras en OBS
+//   ?guia=1         → guía de encuadre: dónde va cada cámara, margen seguro y dónde salen los letreros
 // ?solo=himno (o varios: ?solo=lectura,tema) muestra solo esas piezas, para tener una fuente
-// de OBS por letrero. Piezas: los tipos de letrero, "expositor" y "logos". Sin ?solo sale todo.
+// de OBS por letrero. Piezas: los tipos de letrero, "expositor", "logos" y "marco". Sin ?solo sale todo.
+const modoCam = qs.get('capa') === 'camaras', modoGuia = qs.has('guia');
+if (modoGuia) document.body.classList.add('guia');
 const solo = qs.get('solo') ? new Set(qs.get('solo').split(',').map(s => s.trim())) : null;
-const quiero = k => !solo || solo.has(k);
-const layers = quiero('logos') ? createLayers(stage) : null;
+const quiero = k => !modoCam && (!solo || solo.has(k));
+const layers = quiero('logos') && !modoGuia ? createLayers(stage) : null;
 // Un letrero por tipo (cita, himno, coro, tema, ubicación, libre), cada uno con su diseño, su lugar y su propio estado.
 const tipos = Object.fromEntries(Object.keys(LETREROS).filter(quiero).map(k => [k, createBanner(stage, { kind: 'banner', path: 'letreros.' + k })]));
 const speaker = quiero('expositor') ? createBanner(stage, { kind: 'speaker' }) : null;
 // Mensaje en pantalla completa: tapa la cámara con el fondo de "Letra completa". Va hasta abajo,
 // así los logos y los letreros siguen saliendo encima.
-const capa = quiero('mensaje') ? Object.assign(document.createElement('div'), { className: 'tv capa-mensaje' }) : null;
+const capa = quiero('mensaje') && !modoGuia ? Object.assign(document.createElement('div'), { className: 'tv capa-mensaje' }) : null;
 const pantalla = capa ? createScreen(capa) : null;
 if (capa) stage.prepend(capa);
+// Cámaras: el marco va encima de las cámaras pero debajo de todo lo demás; el fondo, en su propia fuente.
+const capaCam = modoCam ? crearCapa(stage, 'fondo') : modoGuia ? crearCapa(stage, 'guia') : quiero('marco') ? crearCapa(stage, 'marco') : null;
+if (capaCam) stage.prepend(capaCam.capa);
+let camaras = normalizar(null);
 function mensaje(state) {
   if (!capa) return;
   const on = state.item?.kind === 'mensaje' && !state.blank;
@@ -62,7 +78,14 @@ function pinta(key, b, o = {}) {
 let apilarTimer;
 const todos = () => [...Object.values(tipos), ...(speaker ? [speaker] : [])].map(b => b.root);
 function reacomodar() { clearTimeout(apilarTimer); apilarTimer = setTimeout(() => apilar(todos()), 60); }
+// En la guía, los letreros salen de muestra (tenues) en su lugar, para no encuadrar a nadie debajo.
+function muestraGuia() {
+  const ver = camaras.guia.letreros;
+  for (const [k, b] of Object.entries(tipos)) { if (ver && k !== 'coro') b.show(...LETREROS[k].sample, { instant: true, ...LETREROS[k].extra }); else b.hide(); }
+  if (speaker) { if (ver) speaker.show('Ministro', 'Hno. Juan Pérez', { instant: true }); else speaker.hide(); }
+}
 function show(state) {
+  if (modoGuia) return muestraGuia();
   const ls = letreros(state);
   for (const [k, b] of Object.entries(tipos)) pinta(k, b, ls[k]);
   if (speaker) pinta('speaker', speaker, state.speaker);
@@ -71,15 +94,45 @@ function show(state) {
   setTimeout(reacomodar, 1200); // por si cambió el texto tras la animación de salida/entrada
 }
 document.fonts?.ready.then(reacomodar);
+
+// ---------- Cámaras: qué acomodo está al aire ----------
+const control = modoCam && !qs.has('preview') ? crearControlObs({ clave: qs.get('clave') || '', puerto: Number(qs.get('puerto')) || 4455, onEstado: avisoObs }) : null;
+let aplicado = null, ultimoReporte = null;
+const cargadaEn = Date.now();
+// El estado de la conexión no se dibuja (saldría en la transmisión): lo pregunta la página de Cámaras.
+function avisoObs(e) { document.body.dataset.obs = e; }
+function camarasAlAire() {
+  if (!capaCam) return;
+  const act = modoGuia && qs.get('acomodo') ? { acomodo: camaras.acomodos.find(a => a.id === qs.get('acomodo')) } : acomodoActivo(last, camaras);
+  const acomodo = act?.acomodo || (modoGuia ? camaras.acomodos[0] : null) || null;
+  const cfg = act?.fuentes ? { ...camaras, fuentes: act.fuentes } : camaras;
+  capaCam.pintar(acomodo, cfg);
+  if (!control) return;
+  if (!act) return;
+  // Solo se mueve cuando alguien elige un acomodo (o lo cambia); al abrir OBS no se toca nada:
+  // lo que ya estaba elegido desde antes de abrir esta fuente se toma como "ya aplicado".
+  const firma = act.seq + JSON.stringify(acomodo) + JSON.stringify(cfg.fuentes);
+  if (aplicado === null) { aplicado = firma; if (act.at < cargadaEn) return; }
+  else if (firma === aplicado) return;
+  aplicado = firma;
+  control.aplicar(acomodo, cfg).then(r => { ultimoReporte = r; }, err => { ultimoReporte = { error: err.message }; console.warn('Cámaras:', err.message); });
+}
+if (control) atender(roomId(), async (tipo, datos) => {
+  const r = await control.responder(tipo, datos, camaras);
+  return tipo === 'estado' ? { ...r, ultimo: ultimoReporte } : r;
+});
+
 // La vista previa de la cabina no cuenta como OBS.
-if (!qs.has('preview') && !qs.has('practica')) anunciar(roomId(), { tipo: 'obs', solo: qs.get('solo') || '' });
-subscribe(roomId(), state => { last = state; show(state); }, design => {
+if (!qs.has('preview') && !qs.has('practica') && !modoGuia) anunciar(roomId(), { tipo: modoCam ? 'camaras' : 'obs', solo: qs.get('solo') || '' });
+subscribe(roomId(), state => { last = state; show(state); camarasAlAire(); }, design => {
+  camaras = normalizar(design.camaras);
   layers?.setDesign(design.layers || {});
   const merged = mergeDesign(design);
   for (const [k, b] of Object.entries(tipos)) b.setDesign(merged.letreros[k]);
   speaker?.setDesign(merged.speaker);
   if (capa) { applyScreenDesign(capa, merged.screen); pantalla.refit(); }
-  if (last) { for (const k of Object.keys(seq)) seq[k] = -1; show(last); }
+  if (last || modoGuia) { for (const k of Object.keys(seq)) seq[k] = -1; show(last || {}); }
+  camarasAlAire();
   reacomodar();
 }, { practica: qs.has('practica'), previo: qs.has('previo') });
 

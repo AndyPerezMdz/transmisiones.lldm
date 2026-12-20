@@ -8,6 +8,8 @@ import { $, el, toast, mountNav, modal, absolute, withDemo } from './ui.js';
 import { createBanner, fitStage, LETREROS, mergeDesign } from './render.js';
 import { PLANTILLAS, W, H, normalizar, desdePlantilla, acomodoLimpio, ranuraLimpia, nuevoId, crearCapa } from './camaras.js';
 import { preguntar } from './obs-puente.js';
+import { VERSION_CAMARAS } from './camaras-obs.js';
+const VIEJA = 'La fuente “Cámaras” de OBS tiene una versión anterior de la página. En OBS: clic derecho en la fuente “Cámaras” → Propiedades → Actualizar caché de la página actual.';
 
 const room = roomId();
 let cam = normalizar(null);
@@ -286,7 +288,9 @@ $('revisar').onclick = async () => {
   const p = $('estadoObs'); p.textContent = 'Preguntando…'; p.dataset.ok = '';
   try {
     const e = await preguntar(room, 'estado');
-    p.dataset.ok = e.conectado ? 'si' : 'no';
+    const vieja = e.conectado && (e.version || 1) < VERSION_CAMARAS;
+    p.dataset.ok = e.conectado && !vieja ? 'si' : 'no';
+    if (vieja) { p.textContent = 'Conectado, pero ' + VIEJA.charAt(0).toLowerCase() + VIEJA.slice(1); return; }
     p.textContent = e.conectado ? `Conectado a OBS. Escena al aire: “${e.escena}”${e.lienzo ? ` · lienzo ${e.lienzo.w} × ${e.lienzo.h}` : ''}.`
       : explicaEstado(e);
   } catch (err) { p.dataset.ok = 'no'; p.textContent = err.message; }
@@ -421,9 +425,10 @@ async function pedirFotos() {
   const malas = res.filter(r => r.status === 'rejected');
   fallos = malas.length === res.length ? fallos + 1 : 0;
   $('vivoMsg').hidden = !malas.length || fallos < 2 && malas.length === res.length;
+  const motivo = m => /desconocida/i.test(m) ? VIEJA : /No contestó/.test(m) ? 'No contestó la fuente “Cámaras” de OBS (revisa en Conexión y guía que esté en OBS y conectada).' : 'OBS dice: ' + m;
   if (malas.length) $('vivoMsg').textContent = malas.length === res.length
-    ? 'No llegan las cámaras: revisa en Conexión y guía que la fuente “Cámaras” esté en OBS y conectada.'
-    : `No llega la imagen de ${quiero.filter((f, i) => res[i].status === 'rejected').map(f => '“' + f.obs + '”').join(', ')}: revisa que el nombre sea igual al de OBS.`;
+    ? 'No llegan las cámaras. ' + motivo(malas[0].reason?.message || '')
+    : `No llega la imagen de ${quiero.filter((f, i) => res[i].status === 'rejected').map(f => '“' + f.obs + '”').join(', ')}: revisa que el nombre sea igual al de OBS. ${motivo(malas[0].reason?.message || '')}`;
   if (!malas.length || malas.length < res.length) capa.fotos(a, fotosVivo);
 }
 setInterval(pedirFotos, 1500);

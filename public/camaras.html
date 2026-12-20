@@ -43,9 +43,11 @@
         <label class="fila chico" title="Al arrastrar, se pega al centro, al margen y a las demás cámaras (Shift para soltarlo)"><input type="checkbox" id="iman" checked> Imán</label>
         <label class="btn btn-mini" for="fotoPrueba" title="Solo para ver cómo queda; no se guarda" data-icon="camara" data-icon-size="15">Probar con una foto de tu templo</label>
         <input type="file" id="fotoPrueba" accept="image/*" hidden>
+        <label class="fila chico" title="Cada caja enseña su cámara de verdad (OBS la manda cada segundo por la fuente “Cámaras”)"><input type="checkbox" id="camVivo" checked> Cámaras en vivo</label>
         <label class="fila chico" title="Pone de fondo lo que está saliendo en OBS (se conecta en la cabina: Cómo conectar OBS)"><input type="checkbox" id="fondoObs"> OBS en vivo de fondo</label>
       </div>
  <p class="chico aviso-obs" id="obsHint" hidden>Con OBS de fondo ves las cámaras de verdad: las cajas son solo la orilla de dónde irá cada una. Presiona <b>Probar en OBS</b> y en un par de segundos aquí ves cómo quedó. El marco y los letreros ya vienen en la imagen de OBS.</p>
+      <p class="chico" id="vivoMsg" hidden></p>
       <p class="chico con-icono" id="camHint" data-icon="mover" data-icon-size="15">Arrastra cada cámara para moverla y jala el círculo dorado para cambiar su tamaño (guarda la forma; con Shift la cambias libre). Con las flechas del teclado la mueves de a poquito.</p>
     </div>
 

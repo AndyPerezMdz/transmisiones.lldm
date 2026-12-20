@@ -43,6 +43,7 @@ function dibujaLetreros() {
 function dibuja() {
   const a = vista === 'acomodo' ? ac() : null;
   capa.pintar(a || null, cam, { foto, sel, contorno: $('fondoObs').checked });
+  capa.fotos(a, fotosVivo);
   guiaCapa.pintar({ ...(a || acomodoLimpio({}, cam.fuentes)), ranuras: [] }, { ...cam, guia: { ...cam.guia, seguro: $('verSeguro').checked, centro: $('verSeguro').checked, imagen: null } });
   colocaTirador();
 }
@@ -182,7 +183,12 @@ $('probar').onclick = async () => {
         const u = e.ultimo;
         if (!e.conectado) msg.textContent = explicaEstado(e);
         else if (u?.error) msg.textContent = 'OBS respondió con un error: ' + u.error;
-        else if (u?.faltan?.length) msg.textContent = `Se acomodó, pero no encontré en la escena “${u.escena}”: ${u.faltan.join(', ')}. Revisa los nombres en Cámaras de OBS.`;
+        else if (u?.sinNombre?.length || u?.faltan?.length) {
+          const partes = [];
+          if (u.sinNombre?.length) partes.push(`${u.sinNombre.join(' y ')} no ${u.sinNombre.length > 1 ? 'tienen' : 'tiene'} escrito su nombre de OBS (en Cámaras de OBS)`);
+          if (u.faltan?.length) partes.push(`en la escena “${u.escena}” no está ${u.faltan.map(n => '“' + n + '”').join(' ni ')}${u.enEscena?.length ? ` (ahí hay: ${u.enEscena.join(', ')})` : ''}`);
+          msg.textContent = (u.movidas ? `Acomodé ${u.movidas}, pero ` : 'No se movió nada: ') + partes.join('; y ') + '. Todas las cámaras del acomodo deben estar en la misma escena.';
+        }
         else if (u) msg.textContent = `Listo: ${u.movidas} ${u.movidas === 1 ? 'cámara acomodada' : 'cámaras acomodadas'} en “${u.escena}”.`;
       } catch (err) { msg.textContent = err.message; }
     }, 2500);
@@ -234,8 +240,12 @@ $('traerNombres').onclick = async () => {
   $('nombresMsg').textContent = 'Preguntando a OBS…';
   try {
     const r = await preguntar(room, 'fuentes');
-    $('nombresObs').replaceChildren(...r.nombres.map(n => new Option(n, n)));
-    $('nombresMsg').textContent = `En “${r.escena}” hay: ${r.nombres.join(', ') || 'nada'}. Ya aparecen como sugerencia al escribir el nombre en OBS.`;
+    const todas = [...new Set([...r.nombres, ...(r.todas || [])])];
+    $('nombresObs').replaceChildren(...todas.map(n => new Option(n, n)));
+    const fuera = (r.todas || []).filter(n => !r.nombres.includes(n));
+    $('nombresMsg').textContent = `En la escena al aire (“${r.escena}”) hay: ${r.nombres.join(', ') || 'nada'}.`
+      + (fuera.length ? ` En otras escenas: ${fuera.join(', ')}. Para acomodarlas, tienen que estar en la misma escena (en OBS: + → la cámara → Agregar existente).` : '')
+      + ' Ya aparecen como sugerencia al escribir el nombre en OBS.';
   } catch (err) { $('nombresMsg').textContent = err.message; }
 };
 document.querySelectorAll('input[name=anim]').forEach(r => r.onchange = () => { cam.anim = r.value; pintaFuentes(); changed(); });
@@ -395,6 +405,29 @@ function fondoObs(on) {
 }
 $('fondoObs').onchange = e => fondoObs(e.target.checked);
 if (!qs.get('sala')) $('fondoObs').disabled = true;
+
+// ---------- Cámaras en vivo: OBS manda una imagen chica de cada cámara ----------
+const fotosVivo = {}; // id de la cámara → { url, w, h }
+let pidiendo = false, fallos = 0;
+const cargar = url => new Promise((res, rej) => { const i = new Image(); i.onload = () => res({ url, w: i.naturalWidth, h: i.naturalHeight }); i.onerror = rej; i.src = url; });
+async function pedirFotos() {
+  const a = vista === 'acomodo' && ac();
+  if (pidiendo || !a || !$('camVivo').checked || document.visibilityState !== 'visible') return;
+  const quiero = [...new Set(a.ranuras.map(r => r.fuente))].map(id => cam.fuentes.find(f => f.id === id)).filter(f => f?.obs);
+  if (!quiero.length) { $('vivoMsg').hidden = false; $('vivoMsg').textContent = 'Para ver las cámaras en vivo, escribe su nombre de OBS en Cámaras de OBS.'; return; }
+  pidiendo = true;
+  const res = await Promise.allSettled(quiero.map(async f => { const r = await preguntar(room, 'foto', { nombre: f.obs }, 4000); fotosVivo[f.id] = await cargar(r.url); }));
+  pidiendo = false;
+  const malas = res.filter(r => r.status === 'rejected');
+  fallos = malas.length === res.length ? fallos + 1 : 0;
+  $('vivoMsg').hidden = !malas.length || fallos < 2 && malas.length === res.length;
+  if (malas.length) $('vivoMsg').textContent = malas.length === res.length
+    ? 'No llegan las cámaras: revisa en Conexión y guía que la fuente “Cámaras” esté en OBS y conectada.'
+    : `No llega la imagen de ${quiero.filter((f, i) => res[i].status === 'rejected').map(f => '“' + f.obs + '”').join(', ')}: revisa que el nombre sea igual al de OBS.`;
+  if (!malas.length || malas.length < res.length) capa.fotos(a, fotosVivo);
+}
+setInterval(pedirFotos, 1500);
+$('camVivo').onchange = () => { if (!$('camVivo').checked) { for (const k of Object.keys(fotosVivo)) delete fotosVivo[k]; $('vivoMsg').hidden = true; capa.pintar(null, cam); dibuja(); } else pedirFotos(); };
 
 // ---------- Todo junto ----------
 function todo() {

@@ -546,6 +546,10 @@ test('cámaras: se arma un acomodo, la cabina lo elige y OBS acomoda las cámara
     // La fuente "Cámaras" contesta qué hay en OBS
     await ed.click('#traerNombres');
     await ed.waitForFunction(() => /Iriun 1, Iriun 2/.test(document.querySelector('#nombresMsg').textContent));
+    // Las de otras escenas también salen (sin las de audio), con el aviso de que tienen que estar en la misma escena
+    assert.match(await ed.textContent('#nombresMsg'), /otras escenas: Cámara del coro\./);
+    assert.ok(await ed.locator('#nombresObs option[value="Cámara del coro"]').count());
+    assert.equal(await ed.locator('#nombresObs option[value="Mic/Aux"]').count(), 0);
     await ed.click('#menuCam >> text=Conexión y guía');
     await ed.fill('#clave', 'secreto');
     assert.match(await ed.inputValue('#urlCamaras'), /capa=camaras.*clave=secreto/);
@@ -560,6 +564,10 @@ test('cámaras: se arma un acomodo, la cabina lo elige y OBS acomoda las cámara
     await cab.click('#camBotones button');
     const it = n => obs.items.find(i => i.sourceName === n);
     await cab.waitForFunction(() => document.querySelector('#camBotones button').getAttribute('aria-checked') === 'true');
+    // En la página de Cámaras, cada caja enseña su cámara de verdad (la imagen que manda OBS)
+    await ed.click('#menuCam >> text=Lado a lado con marco');
+    await ed.waitForFunction(() => document.querySelectorAll('.cam-ejemplo.en-vivo').length === 2, null, { timeout: 8000 });
+    assert.match(await ed.locator('.cam-ejemplo').first().evaluate(n => n.style.backgroundImage), /data:image\/png/);
     for (let i = 0; i < 40 && !(it('Iriun 2').sceneItemEnabled && it('Iriun 2').t.positionX === 980 && it('Iriun 1').t.positionX === 60); i++) await cab.waitForTimeout(100);
     assert.deepEqual([it('Iriun 1').t.positionX, it('Iriun 1').t.positionY, it('Iriun 1').t.boundsWidth, it('Iriun 1').t.boundsHeight], [60, 292, 880, 495]);
     assert.equal(it('Iriun 1').t.cropLeft, 0, 'una cámara 16:9 en una ranura 16:9 no se recorta');

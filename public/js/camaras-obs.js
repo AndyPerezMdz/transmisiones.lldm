@@ -41,11 +41,12 @@ export function crearControlObs({ clave, puerto, onEstado }) {
     const sceneName = await escena(camaras);
     const [items, canvas] = await Promise.all([itemsDe(sceneName), lienzo()]);
     const porNombre = new Map(items.map(i => [i.sourceName, i]));
-    const usadas = new Set(), faltan = [], movs = [];
+    const usadas = new Set(), faltan = [], sinNombre = [], movs = [];
     for (const r of acomodo.ranuras) {
       const f = camaras.fuentes.find(x => x.id === r.fuente);
       const it = f?.obs && porNombre.get(f.obs);
-      if (!it) { faltan.push(f?.obs || f?.nombre || 'cámara sin nombre'); continue; }
+      if (!f?.obs) { sinNombre.push(f?.nombre || 'Cámara'); continue; }
+      if (!it) { faltan.push(f.obs); continue; }
       usadas.add(it.sceneItemId);
       const { sceneItemTransform: t } = await obs.pedir('GetSceneItemTransform', { sceneName, sceneItemId: it.sceneItemId });
       const src = { w: t.sourceWidth || 1920, h: t.sourceHeight || 1080 };
@@ -68,7 +69,7 @@ export function crearControlObs({ clave, puerto, onEstado }) {
       if (i < pasos) await espera(Math.max(0, 33 - (performance.now() - t0)));
     }
     if (otras.length) await obs.lote(otras.map(it => prender(it, false)));
-    return { escena: sceneName, movidas: movs.length, faltan };
+    return { escena: sceneName, movidas: movs.length, faltan, sinNombre, enEscena: items.filter(i => !i.isGroup).map(i => i.sourceName) };
   }
 
   return {
@@ -89,7 +90,16 @@ export function crearControlObs({ clave, puerto, onEstado }) {
       if (tipo === 'fuentes') {
         const sceneName = await escena(camaras);
         const items = await itemsDe(sceneName);
-        return { escena: sceneName, nombres: items.filter(i => !i.isGroup).map(i => i.sourceName) };
+        // Todas las fuentes de OBS (aunque estén en otra escena), sin las de puro audio.
+        const { inputs = [] } = await obs.pedir('GetInputList').catch(() => ({}));
+        const audio = /wasapi|coreaudio|pulse|alsa|jack|audio_line|sck_audio/i;
+        return { escena: sceneName, nombres: items.filter(i => !i.isGroup).map(i => i.sourceName),
+          todas: inputs.filter(i => !audio.test(i.inputKind || '')).map(i => i.inputName) };
+      }
+      if (tipo === 'foto') {
+        // Una imagen chica de la cámara, para verla en la página de Cámaras mientras se acomoda.
+        const r = await obs.pedir('GetSourceScreenshot', { sourceName: datos.nombre, imageFormat: 'jpg', imageWidth: 480, imageCompressionQuality: 55 });
+        return { url: r.imageData };
       }
       if (tipo === 'leer') {
         const sceneName = await escena(camaras);

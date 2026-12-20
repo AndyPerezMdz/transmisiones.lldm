@@ -19,6 +19,8 @@ export function obsFalso({ puerto, clave }) {
     switch (type) {
       case 'GetCurrentProgramScene': return { sceneName: 'Culto', currentProgramSceneName: 'Culto' };
       case 'GetVideoSettings': return { baseWidth: 1920, baseHeight: 1080, outputWidth: 1280, outputHeight: 720 };
+      case 'GetSourceScreenshot': return { imageData: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAASCAIAAAC1qksFAAAALElEQVR4XmM8YWPDQEvAREvDQWDUAoJgNIgIgtEgIghGg4ggGA0igoDmQQQABqkBZPnMcr4AAAAASUVORK5CYII=' };
+      case 'GetInputList': return { inputs: [...items.filter(i => i.sourceName !== 'Gráficos').map(i => ({ inputName: i.sourceName, inputKind: 'dshow_input' })), { inputName: 'Cámara del coro', inputKind: 'dshow_input' }, { inputName: 'Mic/Aux', inputKind: 'wasapi_input_capture' }] };
       case 'GetSceneItemList': return { sceneItems: items.map(({ t, ...i }) => ({ ...i })) };
       case 'GetSceneItemTransform': return { sceneItemTransform: { ...it.t } };
       case 'SetSceneItemTransform': Object.assign(it.t, data.sceneItemTransform); return {};

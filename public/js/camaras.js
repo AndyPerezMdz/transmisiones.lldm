@@ -178,9 +178,8 @@ export function crearCapa(stage, modo) {
     if (modo === 'editor') {
       ranuras.forEach((r, i) => {
         const nombre = camaras.fuentes.find(c => c.id === r.fuente)?.nombre || 'Sin cámara';
-        const s = vista(r, { w: 1600, h: 900 }), k = r.w / s.vw;
-        const cam = div('cam-ejemplo' + (i === sel ? ' sel' : '') + (contorno ? ' contorno' : ''), { position: 'absolute', left: r.x, top: r.y, width: r.w, height: r.h,
-          background: contorno ? 'transparent' : `#222 url("${foto}") ${-s.left * k}px ${-s.top * k}px / ${1600 * k}px ${900 * k}px no-repeat` });
+        const cam = div('cam-ejemplo' + (i === sel ? ' sel' : '') + (contorno ? ' contorno' : ''), { position: 'absolute', left: r.x, top: r.y, width: r.w, height: r.h });
+        ponerImagen(cam, r, contorno ? null : { url: foto, w: 1600, h: 900 });
         cam.dataset.ranura = i;
         cam.append(Object.assign(document.createElement('span'), { className: 'cam-nombre', textContent: nombre }));
         capa.append(cam);
@@ -218,5 +217,19 @@ export function crearCapa(stage, modo) {
       });
     }
   }
-  return { capa, pintar };
+  // Imagen en vivo de cada cámara (la manda OBS): se pone dentro de su caja con su acercamiento y enfoque.
+  function fotos(acomodo, porFuente) {
+    if (!acomodo) return;
+    acomodo.ranuras.forEach((r, i) => {
+      const f = porFuente[r.fuente]; if (!f) return;
+      const cam = capa.querySelector(`.cam-ejemplo[data-ranura="${i}"]`);
+      if (cam) { ponerImagen(cam, r, f); cam.classList.add('en-vivo'); }
+    });
+  }
+  return { capa, pintar, fotos };
+}
+function ponerImagen(cam, r, img) {
+  if (!img) { cam.style.background = 'transparent'; return; }
+  const s = vista(r, { w: img.w, h: img.h }), k = r.w / s.vw;
+  cam.style.background = `#222 url("${img.url}") ${-s.left * k}px ${-s.top * k}px / ${img.w * k}px ${img.h * k}px no-repeat`;
 }

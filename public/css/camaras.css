@@ -64,3 +64,4 @@
 .aviso-clave { margin: 8px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--rojo-suave, rgb(229 72 77 / .12)); color: var(--titulo);
   border: 1px solid var(--rojo-borde, rgb(229 72 77 / .4)); font-size: 13px; }
 .aviso-clave[hidden] { display: none; }
+.cam-ejemplo.en-vivo .cam-nombre::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; background: #e5484d; vertical-align: 3px; }

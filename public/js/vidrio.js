@@ -44,7 +44,21 @@ addEventListener('pointerdown', e => {
   apretado = el;
   luz(el, e.clientX, e.clientY, r);
 }, { capture: true, passive: true });
-const fin = () => { if (apretado) { soltar(apretado); apretado = null; } };
+// Si lo jalas sin soltar, el botón se estira hacia el dedo (como goma) y al soltar regresa rebotando.
+// En los grupos con burbuja no: ahí la que se mueve es la burbuja (burbuja.js).
+let x0 = 0, y0 = 0;
+addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; }, { capture: true, passive: true });
+addEventListener('pointermove', e => {
+  const el = apretado; if (!el || el.closest('.con-burbuja') || quieto()) return;
+  const r = el.getBoundingClientRect(), dx = e.clientX - x0, dy = e.clientY - y0;
+  const jalon = (v, tam) => Math.sign(v) * Math.min(1, Math.abs(v) / (tam * 1.5)); // de -1 a 1, se va frenando
+  const jx = jalon(dx, Math.max(r.width, 40)), jy = jalon(dy, Math.max(r.height, 30));
+  const amp = parseFloat(el.style.getPropertyValue('--amp')) || 0.04;
+  el.classList.add('jalando');
+  el.style.translate = `${(jx * Math.min(18, r.width * 0.12)).toFixed(1)}px ${(jy * Math.min(12, r.height * 0.25)).toFixed(1)}px`;
+  el.style.scale = `${(1 + amp + Math.abs(jx) * 0.12 - Math.abs(jy) * 0.04).toFixed(3)} ${(1 + amp + Math.abs(jy) * 0.12 - Math.abs(jx) * 0.04).toFixed(3)}`;
+}, { passive: true });
+const fin = () => { if (apretado) { apretado.classList.remove('jalando'); apretado.style.translate = ''; apretado.style.scale = ''; soltar(apretado); apretado = null; } };
 addEventListener('pointerup', fin, { capture: true, passive: true });
 addEventListener('pointercancel', fin, { capture: true, passive: true });
 addEventListener('animationend', e => { if (e.animationName === 'gota') e.target.classList.remove('gota'); }, true);

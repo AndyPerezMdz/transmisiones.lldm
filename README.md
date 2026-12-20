@@ -150,6 +150,9 @@ Si el receptor (DJI) va a la laptop de la transmisión y la cabina se maneja en 
 - **Respaldo automático**: cada domingo Supabase guarda una copia de cantos y diseños de cada equipo (tabla `respaldos`, últimas 8). Se descargan en *Equipo → Copias automáticas*. Usa la extensión `pg_cron`, que el SQL activa.
 - **Oído privado**: el canal del Oído es privado; solo los miembros del equipo de la sala pueden mandar o recibir texto.
 
+
+En los grupos donde se elige uno (pestañas, segmentos, modos del tema, acomodos de cámara, menús) hay **una sola burbuja** que se desliza al botón elegido y se estira en el camino (`js/burbuja.js`). Si aprietas y arrastras sobre el grupo, la burbuja te sigue y elige el botón donde la sueltas. Un botón suelto, si lo jalas sin soltar, se estira hacia el dedo y regresa rebotando. La burbuja es el `::before` del grupo, así que no estorba a quien recorra los botones con `.children`.
+
 ## Uso
 
 **Voz:** presiona **Escuchar**. Lo que se detecta aparece como tarjeta: **Poner en pantalla** la manda al aire y la ✕ la descarta. Si el expositor dice "versículo 18" sin repetir el libro, se usa el último libro y capítulo que mencionó.

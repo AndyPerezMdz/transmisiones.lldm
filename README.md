@@ -105,9 +105,9 @@ Toda la app tiene dos modos, iguales en todas las páginas. La primera vez (en c
 - **Completo**: todo, con menos explicaciones (lo que antes era "modo experto").
 - Se guarda en `cabina-experto` (`{ on: true }` = Completo). En el HTML, lo que lleva `data-completo` solo se ve en Completo y lo que lleva `data-sencillo` solo en Sencillo (`js/modo.js`).
 
-### Botones de vidrio líquido
+### Animación al tocar
 
-Todos los botones son "de vidrio": un brillo arriba, una orilla de luz y un reflejo que sigue al mouse. Todo lo que se toca (botones, pestañas, fichas, opciones, partes del canto, pasos del orden) crece y brilla desde el dedo al apretarlo y rebota como gota al soltarlo, así siempre se nota que se tocó. Está en `public/js/vidrio.js` (lo carga `ui.js`) y al final de `base.css`; si la computadora tiene apagadas las animaciones, no se mueve nada. Para que algo no rebote: `data-sin-gota`.
+Los botones se ven como siempre; lo que cambió es cómo responden. Todo lo que se toca (botones, pestañas, fichas, opciones, partes del canto, pasos del orden) se hunde un poquito al apretarlo, suelta una onda suave desde el dedo y regresa con un rebote de resorte, así siempre se nota que se tocó. Está en `public/js/toque.js` (lo carga `ui.js`) y al final de `base.css`; si la computadora tiene apagadas las animaciones, no se mueve nada. Para que algo no se anime: `data-sin-gota`.
 
 ### Cámaras: acomodos, marco, fondo y guía
 
@@ -149,9 +149,6 @@ Si el receptor (DJI) va a la laptop de la transmisión y la cabina se maneja en 
 - **Errores**: lo que truene en el navegador (cabina, overlay, etc.) queda en la tabla `errores` de Supabase (*Table Editor → errores*). Se borran solos a los 90 días.
 - **Respaldo automático**: cada domingo Supabase guarda una copia de cantos y diseños de cada equipo (tabla `respaldos`, últimas 8). Se descargan en *Equipo → Copias automáticas*. Usa la extensión `pg_cron`, que el SQL activa.
 - **Oído privado**: el canal del Oído es privado; solo los miembros del equipo de la sala pueden mandar o recibir texto.
-
-
-En los grupos donde se elige uno (pestañas, segmentos, modos del tema, acomodos de cámara, menús) hay **una sola burbuja** que se desliza al botón elegido y se estira en el camino (`js/burbuja.js`). Si aprietas y arrastras sobre el grupo, la burbuja te sigue y elige el botón donde la sueltas. Un botón suelto, si lo jalas sin soltar, se estira hacia el dedo y regresa rebotando. La burbuja es el `::before` del grupo, así que no estorba a quien recorra los botones con `.children`.
 
 ## Uso
 

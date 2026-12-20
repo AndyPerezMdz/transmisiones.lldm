@@ -2,8 +2,7 @@
 import { demo, supa, qs, myTeams, pickTeam, manualUrl } from './db.js';
 import { SUPABASE_URL } from '../config.js';
 import './errores.js';
-import './vidrio.js';
-import './burbuja.js';
+import './toque.js';
 import { icon, hydrateIcons } from './icons.js';
 import { miPerfil, iniciarPreferencias } from './perfil-datos.js';
 import { esCompleto, yaEligio, ponerModo, aplicarModo, escucharModo } from './modo.js';

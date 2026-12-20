@@ -104,7 +104,7 @@ function roomCard(room, sb, registros) {
       el('div', { class: 'sala-pie' },
         el('a', { class: 'btn btn-mini', href: withDemo('/control', { sala: room.id, practica: '1' }), 'data-icon': 'ojo', 'data-icon-size': 14, text: 'Practicar' }),
         el('button', { class: 'btn btn-mini', type: 'button', 'data-icon': 'tv', 'data-icon-size': 14, text: 'Enlaces para OBS', onclick: () => enlacesObs(room) }),
-        demo ? null : el('button', { class: 'btn btn-mini', type: 'button', 'data-icon': 'texto', 'data-icon-size': 14, text: `Registros${registros?.length ? ' (' + registros.length + ')' : ''}`, onclick: () => verRegistros(room, sb, registros) }))));
+        demo ? null : el('button', { class: 'btn btn-mini', type: 'button', 'data-completo': true, 'data-icon': 'texto', 'data-icon-size': 14, text: `Registros${registros?.length ? ' (' + registros.length + ')' : ''}`, onclick: () => verRegistros(room, sb, registros) }))));
 }
 function nuevaSalaCard(sb) {
   return el('button', { type: 'button', class: 'tarjeta sala sala-nueva', onclick: async () => {

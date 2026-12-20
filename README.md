@@ -66,7 +66,7 @@ Cada tipo de letrero (cita, himno, coro, tema, ubicación y letrero libre) es in
 
 **Acomodo de la cabina** (como OBS): a la izquierda, solo *Sugerencias* (lo que escucha la voz; su menú ⋯ tiene Probar el micrófono, Oído en otra laptop y Registro del culto); al centro, la vista de la transmisión (lo más grande), el título con sus botones, las partes, la fila *Tema* y los letreros *Al aire*; a la derecha, *Poner* en pestañas (Buscar · Tema · Expositor · Libre · Mensaje), con *Para después* y *Lo último que pusiste* plegados al fondo. Arriba, una barra delgada con el semáforo (OBS, Mic, Red) y un menú ⋯ con Ajustes, Cómo conectar OBS, el manual y la guía. En tableta y celular va todo en una columna.
 
-**Mi perfil** (la inicial o foto arriba a la derecha): nombre y foto (solo los ve tu equipo; también salen en Equipo), cambiar contraseña, cerrar sesión en las demás computadoras y tus preferencias. El tema claro u oscuro, el modo experto, los paneles plegados y la vista previa de cada sala te siguen a cualquier computadora donde entres (se puede apagar para dejarlas solo en una). Necesita la tabla `perfiles` y el bucket privado `avatares` (al final de `supabase/todo.sql`); sin eso todo funciona como antes y las preferencias se quedan en la computadora.
+**Mi perfil** (la inicial o foto arriba a la derecha): nombre y foto (solo los ve tu equipo; también salen en Equipo), cambiar contraseña, cerrar sesión en las demás computadoras y tus preferencias. El tema claro u oscuro, el modo (Sencillo o Completo), los paneles plegados y la vista previa de cada sala te siguen a cualquier computadora donde entres (se puede apagar para dejarlas solo en una). Necesita la tabla `perfiles` y el bucket privado `avatares` (al final de `supabase/todo.sql`); sin eso todo funciona como antes y las preferencias se quedan en la computadora.
 
 **Orden del culto y lo que sigue:** arriba de la cabina, una tira con el orden (se arma en *Armar el orden*, un paso por renglón: lo que tiene número —Himno 25, Coro 7, Juan 3:16— se pone con un clic; lo demás solo se marca). Lo que ya pasó lleva ✓, lo que está al aire ● y el siguiente dice *Sigue*; se palomea solo aunque lo pongas desde el buscador. Debajo de las partes, **Poner lo que sigue** (o Ctrl + Enter) y **Saltar**. Sin orden, "lo que sigue" es lo primero de Para después.
 
@@ -97,9 +97,17 @@ Cada tipo de letrero (cita, himno, coro, tema, ubicación y letrero libre) es in
 - No lleva letrero. Queda en *Lo último que pusiste* y se puede apartar *Para después*.
 - La lógica está en `public/js/mensaje.js`, que tiene pruebas.
 
+### Modo Sencillo y modo Completo
+
+Toda la app tiene dos modos, iguales en todas las páginas. La primera vez (en cada cuenta) se pregunta cuál quieren, y se cambia cuando sea en el menú ⋯ (*Cambiar a modo…*), en Ajustes de la cabina o en Mi perfil. Sigue a la persona a otras computadoras.
+
+- **Sencillo**: lo necesario, con todo explicado (cada página trae arriba un recuadro *Cómo se usa*). En la cabina quedan Escuchar, Buscar, Tema, Nombre, Siguiente, Cámaras y Lo último que pusiste; se esconden el orden del culto, el Previo, Libre, Mensaje y Para después. En Diseño, estilo, colores, lugar, tamaño y animación de entrada (sin letras, márgenes, franja, salida ni velocidad). En Cantos, sin importar archivos. En Equipo, solo Personas. En Salas, sin Registros. Cámaras es un paso a paso.
+- **Completo**: todo, con menos explicaciones (lo que antes era "modo experto").
+- Se guarda en `cabina-experto` (`{ on: true }` = Completo). En el HTML, lo que lleva `data-completo` solo se ve en Completo y lo que lleva `data-sencillo` solo en Sencillo (`js/modo.js`).
+
 ### Cámaras: acomodos, marco, fondo y guía
 
-En **Diseño → Cámaras** (`/camaras?sala=…`) hay dos modos: **Paso a paso** (conectar OBS, elegir las cámaras, elegir cómo se ven, ajustar y guardar, todo explicado) y **Experto** (la página completa). Se recuerda cuál usas y te sigue a otras computadoras. Ahí se arman los **acomodos**: dónde va cada cámara en la transmisión (una sola, lado a lado, con recuadro, una grande y dos chicas, cuatro cuadros…), con su **marco** y su **fondo**. Se empieza con una plantilla base y se ajusta arrastrando cada cámara en la vista previa (con imán al centro, al margen seguro y a las demás), con números exactos, **acercar** y **enfoque** (qué parte de la cámara queda al centro). Se ven los letreros de Diseño encima, tenues, para no encuadrar a nadie donde salen.
+En **Diseño → Cámaras** (`/camaras?sala=…`) en modo **Sencillo** es un paso a paso (conectar OBS, elegir las cámaras, elegir cómo se ven, ajustar y guardar, todo explicado) y en **Completo** es la página completa. Ahí se arman los **acomodos**: dónde va cada cámara en la transmisión (una sola, lado a lado, con recuadro, una grande y dos chicas, cuatro cuadros…), con su **marco** y su **fondo**. Se empieza con una plantilla base y se ajusta arrastrando cada cámara en la vista previa (con imán al centro, al margen seguro y a las demás), con números exactos, **acercar** y **enfoque** (qué parte de la cámara queda al centro). Se ven los letreros de Diseño encima, tenues, para no encuadrar a nadie donde salen.
 
 - **Marco:** sin marco, *Línea* (color, grosor, esquinas redondas y sombra) o *su propio marco* (un PNG de 1920 × 1080 con huecos). Sale en la fuente de Gráficos de siempre, encima de las cámaras (pieza `?solo=marco`). Las esquinas redondas tapan las esquinas de la cámara con el fondo.
 - **Fondo:** ninguno, un color o una imagen propia; va en la fuente **Cámaras**, debajo de las cámaras.
@@ -125,7 +133,7 @@ Si el receptor (DJI) va a la laptop de la transmisión y la cabina se maneja en 
 - **Eliminar sala** (solo administradores): en la tarjeta de la sala; pide escribir el nombre para confirmar. Borra también su diseño y sus registros.
 - **Cantos sin número en la transmisión**: el letrero dice “Himno” o “Coro” y el título, sin número, porque el del himnario de la app no siempre es el del libro físico (ediciones, cantos importados). El número solo se usa en la cabina para buscar.
 - **Celular**: la cabina queda como control remoto (vista chica junto al título, barra de abajo, Escuchar plegado con el número de sugerencias). En teléfonos se ofrece el Oído en una laptop en vez de la voz del celular, con opción de forzarla.
-- **Modo experto**: después de 3 días de uso real se ofrece una vez esconder las explicaciones; si dicen que no, queda en Ajustes.
+- **Modo Completo**: después de 3 días de uso real en modo Sencillo, se ofrece una vez pasarse a Completo; si dicen que no, queda en el menú ⋯.
 - **Modo práctica** (`/control?sala=…&practica=1`, o desde Salas y Ajustes): la cabina funciona igual pero nada sale a OBS ni a las TVs.
 - **Manual**: el botón *Manual* de la barra abre el PDF del bucket `manual` de Supabase (archivo `manual-cabina-en-vivo.pdf`; se sube desde Storage).
 - **Teclado**: no hay atajos de letras (escribir fuera de un campo ponía cosas al aire); lo que se teclee fuera de un campo va al buscador. Quedan las flechas y `AvPág`/`RePág` (control de presentaciones) y `F13`–`F16` para Stream Deck (siguiente, anterior, quitar, ocultar).

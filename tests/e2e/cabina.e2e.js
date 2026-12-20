@@ -19,9 +19,13 @@ before(async () => {
 after(async () => { await browser?.close(); server?.kill(); });
 
 // Contexto nuevo por prueba, con la guía de "primera vez" ya vista.
-async function nuevo(viewport = { width: 1366, height: 768 }) {
+// completo: con qué modo arranca (Sencillo o Completo); elegido: si ya se respondió la pregunta de la primera vez.
+async function nuevo(viewport = { width: 1366, height: 768 }, { completo = true, elegido = true } = {}) {
   const ctx = await browser.newContext({ viewport, acceptDownloads: true });
-  await ctx.addInitScript(() => { try { localStorage.setItem('cabina-guia-vista', '1'); } catch {} });
+  await ctx.addInitScript(([completo, elegido]) => { try {
+    localStorage.setItem('cabina-guia-vista', '1');
+    if (elegido) { localStorage.setItem('cabina-modo-elegido', '1'); if (!localStorage.getItem('cabina-experto')) localStorage.setItem('cabina-experto', JSON.stringify({ on: completo })); }
+  } catch {} }, [completo, elegido]);
   const errores = [];
   const abrir = async ruta => {
     const p = await ctx.newPage();
@@ -188,7 +192,7 @@ test('los letreros que se enciman se acomodan en escalera', async () => {
 test('en el celular: escenario compacto, Escuchar plegado y aviso de usar el Oído', async () => {
   const { devices } = createRequire(import.meta.url)('playwright');
   const ctx = await browser.newContext({ ...devices['iPhone 13'] });
-  await ctx.addInitScript(() => { try { localStorage.setItem('cabina-guia-vista', '1'); } catch {} });
+  await ctx.addInitScript(() => { try { localStorage.setItem('cabina-guia-vista', '1'); localStorage.setItem('cabina-modo-elegido', '1'); localStorage.setItem('cabina-experto', '{"on":true}'); } catch {} });
   const p = await ctx.newPage();
   const errores = []; p.on('pageerror', e => errores.push(e.message));
   await p.goto(BASE + sala());
@@ -269,7 +273,8 @@ test('mensaje en pantalla completa: formato de WhatsApp, partes y ocultar', asyn
 test('en un celular angosto nada se sale de su caja (pestañas, Ajustes, Ver en grande)', async () => {
   const { devices } = createRequire(import.meta.url)('playwright');
   const ctx = await browser.newContext({ ...devices['iPhone SE'] });
-  await ctx.addInitScript(() => { try { localStorage.setItem('cabina-guia-vista', '1'); localStorage.setItem('cabina-voz-plegada', '0'); } catch {} });
+  await ctx.addInitScript(() => { try { localStorage.setItem('cabina-guia-vista', '1'); localStorage.setItem('cabina-voz-plegada', '0');
+    localStorage.setItem('cabina-modo-elegido', '1'); localStorage.setItem('cabina-experto', '{"on":true}'); } catch {} });
   const p = await ctx.newPage();
   await p.goto(BASE + sala());
   await p.waitForFunction(() => window.simularVoz);
@@ -532,7 +537,7 @@ test('cámaras: se arma un acomodo, la cabina lo elige y OBS acomoda las cámara
   const { obsFalso } = await import('./obs-falso.mjs');
   const obs = obsFalso({ puerto: 4467, clave: 'secreto' });
   try {
-    const { ctx, abrir, errores } = await nuevo();
+    const { ctx, abrir, errores } = await nuevo(undefined, { completo: false });
     const fuente = await abrir('/overlay?sala=demo&demo&capa=camaras&clave=secreto&puerto=4467');
     const graficos = await abrir('/overlay?sala=demo&demo');
     const ed = await abrir('/camaras?sala=demo&demo');
@@ -622,7 +627,7 @@ test('cámaras paso a paso: conectar, elegir cámaras y acomodos, guardar, y la 
   const { obsFalso } = await import('./obs-falso.mjs');
   const obs = obsFalso({ puerto: 4468, clave: 'secreto' });
   try {
-    const { ctx, abrir, errores } = await nuevo();
+    const { ctx, abrir, errores } = await nuevo(undefined, { completo: false });
     await abrir('/overlay?sala=demo&demo&capa=camaras&clave=secreto&puerto=4468');
     const ed = await abrir('/camaras?sala=demo&demo');
     await ed.waitForSelector('#pPasos:not([hidden]) #pasoCuerpo input[type=password]');
@@ -659,4 +664,30 @@ test('cámaras paso a paso: conectar, elegir cámaras y acomodos, guardar, y la 
     assert.deepEqual(errores, []);
     await ctx.close();
   } finally { await obs.cerrar(); }
+});
+
+test('modo Sencillo y Completo: se pregunta la primera vez y cada página enseña lo suyo', async () => {
+  const { ctx, abrir, errores } = await nuevo(undefined, { elegido: false });
+  const cab = await abrir(sala());
+  await cab.waitForSelector('dialog.dialogo-modo[open]');
+  await cab.click('dialog.dialogo-modo button[value=sencillo]');
+  await cab.waitForFunction(() => document.documentElement.classList.contains('modo-sencillo'));
+  // Sencillo: sin orden del culto, sin Libre ni Mensaje
+  assert.equal(await cab.isVisible('#orden'), false);
+  assert.equal(await cab.isVisible('.tab[data-tab="mensaje"]'), false);
+  assert.equal(await cab.isVisible('.tab[data-tab="buscar"]'), true);
+  // Se cambia desde el menú ⋯ y aparece todo, sin recargar
+  await cab.click('.nav-menu .menu-boton'); await cab.click('.nav-modo');
+  await cab.waitForFunction(() => document.documentElement.classList.contains('modo-completo'));
+  assert.equal(await cab.isVisible('#orden'), true);
+  assert.equal(await cab.isVisible('.tab[data-tab="mensaje"]'), true);
+  // No vuelve a preguntar; y otra página toma el mismo modo (Equipo: en Sencillo solo Personas)
+  await cab.click('.nav-menu .menu-boton'); await cab.click('.nav-modo');
+  const eq = await abrir('/equipo?demo');
+  await eq.waitForTimeout(1000);
+  assert.equal(await eq.locator('dialog.dialogo-modo[open]').count(), 0);
+  assert.equal(await eq.isVisible('#subtabs'), false);
+  assert.ok(await eq.isVisible('.como-se-usa'));
+  assert.deepEqual(errores, []);
+  await ctx.close();
 });

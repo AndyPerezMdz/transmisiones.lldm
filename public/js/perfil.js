@@ -1,6 +1,7 @@
 // Mi perfil: nombre, foto, contraseña, sesiones y preferencias que siguen a la persona.
 import { demo, supa, requireSession } from './db.js';
 import { $, toast, mountNav, modal, pintarAvatar } from './ui.js';
+import { ponerModo } from './modo.js';
 import { miPerfil, guardarPerfil, subirFoto, borrarFoto, prefsSoloAqui, setPrefsSoloAqui } from './perfil-datos.js';
 
 let perfil = null;
@@ -114,10 +115,10 @@ for (const b of $('temaSel').children) b.onclick = () => {
   pintarPrefs();
 };
 $('experto').onchange = e => {
-  let x = {}; try { x = JSON.parse(localStorage.getItem('cabina-experto') || '{}') || {}; } catch {}
-  try { localStorage.setItem('cabina-experto', JSON.stringify({ ...x, on: e.target.checked })); } catch {}
-  toast(e.target.checked ? 'Modo experto prendido.' : 'Modo experto apagado.', 'ok');
+  ponerModo(e.target.checked);
+  toast(e.target.checked ? 'Modo Completo: ya ves todas las herramientas.' : 'Modo Sencillo: lo necesario, con todo explicado.', 'ok');
 };
+addEventListener('modo', e => { $('experto').checked = e.detail.completo; });
 $('sinc').onchange = e => {
   setPrefsSoloAqui(!e.target.checked);
   toast(e.target.checked ? 'Tus preferencias te siguen a todas tus computadoras.' : 'Tus preferencias se quedan solo en esta computadora.', 'ok');

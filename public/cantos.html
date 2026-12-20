@@ -9,7 +9,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/img/icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<script>try{var d=document.documentElement,t=localStorage.getItem('tema');if(!t)t='oscuro';if(t==='oscuro')d.classList.add('dark');var c=JSON.parse(localStorage.getItem('cabina-colores')||'null');if(c&&c.p&&c.a){d.style.setProperty('--p',c.p);d.style.setProperty('--a',c.a)}}catch(e){}</script>
+<script>try{var d=document.documentElement,t=localStorage.getItem('tema');if(!t)t='oscuro';if(t==='oscuro')d.classList.add('dark');var c=JSON.parse(localStorage.getItem('cabina-colores')||'null');if(c&&c.p&&c.a){d.style.setProperty('--p',c.p);d.style.setProperty('--a',c.a)};var x=JSON.parse(localStorage.getItem('cabina-experto')||'{}');d.classList.add(x&&x.on?'modo-completo':'modo-sencillo')}catch(e){}</script>
 <link rel="stylesheet" href="/css/base.css">
 <link rel="stylesheet" href="/css/fuentes.css">
 <link rel="stylesheet" href="/css/stage.css">
@@ -91,7 +91,7 @@
         <p class="chico">676 himnos y 386 coros listos para usar. Vienen de los recursos de <a href="https://github.com/HuriTolentino/ProyectorLLDM" target="_blank" rel="noopener">Proyector LLDM</a>, de <b>Huri Tolentino</b>, que los comparte sin fines de lucro.</p>
         <div class="fila"><button type="button" class="btn btn-oro" data-base data-icon="himno">Agregar himnario y coros</button></div>
       </div>
-      <div class="opcion-inicio">
+      <div class="opcion-inicio" data-completo>
         <b>Importar los que ya tienen</b>
         <p class="chico">Un archivo .txt o .json con muchos cantos. Primero elige abajo si son del <b>Himnario</b> o <b>Coros</b>.</p>
         <div class="fila envuelve">
@@ -106,6 +106,15 @@
       </div>
     </div>
   </section>
+  <div class="como-se-usa" data-sencillo id="comoCantos">
+    <b class="tit">Así se corrige o agrega un canto</b>
+    <ol>
+      <li>Arriba a la izquierda elige <b>Himnario</b> o <b>Coros</b> y búscalo por número, título o un pedazo de la letra.</li>
+      <li>Tócalo: su letra aparece en el centro. Corrígela ahí. Deja <b>una línea en blanco</b> entre estrofas.</li>
+      <li>Para uno nuevo, presiona <b>+ Canto nuevo</b> (o <b>Leer de una foto</b> para sacar la letra de una foto del himnario).</li>
+      <li>A la derecha ves cómo quedará en las TVs. Presiona <b>Guardar</b>: aparece al instante en la cabina.</li>
+    </ol>
+  </div>
   <div class="cantos">
     <section class="tarjeta">
       <div class="tabs" id="tabs">
@@ -116,9 +125,9 @@
       <p class="chico" id="count" style="margin-top:8px"></p>
       <ol class="lista" id="list"></ol>
       <div class="importar">
-        <label class="btn btn-sec btn-bloque" for="importFile" data-icon="subir">Importar muchos cantos (archivo)</label>
+        <label class="btn btn-sec btn-bloque" for="importFile" data-icon="subir" data-completo>Importar muchos cantos (archivo)</label>
         <input id="importFile" type="file" accept=".json,.txt,application/json,text/plain" hidden>
-        <p class="chico" style="margin-top:6px">Acepta .txt o .json. Se agregan a la pestaña que tengas abierta.</p>
+        <p class="chico" style="margin-top:6px" data-completo>Acepta .txt o .json. Se agregan a la pestaña que tengas abierta.</p>
         <button type="button" class="btn btn-mini" data-base data-icon="himno" data-icon-size="15" style="margin-top:4px">Agregar el himnario y coros base</button>
         <p class="credito">Himnario y coros base: de los recursos de <a href="https://github.com/HuriTolentino/ProyectorLLDM" target="_blank" rel="noopener">Proyector LLDM</a>, por Huri Tolentino · licencia PolyForm Noncommercial.</p>
       </div>

@@ -4,6 +4,7 @@ import { SUPABASE_URL } from '../config.js';
 import './errores.js';
 import { icon, hydrateIcons } from './icons.js';
 import { miPerfil, iniciarPreferencias } from './perfil-datos.js';
+import { esCompleto, yaEligio, ponerModo, aplicarModo, escucharModo } from './modo.js';
 export { icon };
 
 export const $ = id => document.getElementById(id);
@@ -33,6 +34,36 @@ export function toast(text, kind = 'error') {
 export const isDark = () => document.documentElement.classList.contains('dark');
 const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
 const MOON = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+// Botón del menú ⋯ para cambiar entre Sencillo y Completo.
+function modoButton() {
+  const b = el('button', { type: 'button', class: 'nav-boton nav-modo' });
+  const paint = () => {
+    const c = esCompleto();
+    b.replaceChildren(icon('capas', { size: 17 }), el('span', { text: c ? 'Cambiar a modo Sencillo' : 'Cambiar a modo Completo' }));
+    b.dataset.tip = c ? 'Sencillo: lo necesario, con todo explicado' : 'Completo: todas las herramientas';
+  };
+  b.onclick = () => { const c = !esCompleto(); ponerModo(c); toast(c ? 'Modo Completo: ya ves todas las herramientas.' : 'Modo Sencillo: solo lo necesario, con todo explicado.', 'ok'); };
+  addEventListener('modo', paint);
+  paint();
+  return b;
+}
+// La primera vez (en cualquier computadora), se pregunta cómo quiere ver la app.
+export function elegirModo({ forzar = false } = {}) {
+  if (!forzar && (yaEligio() || document.querySelector('dialog[open]'))) return;
+  const sugerido = esCompleto();
+  const opcion = (completo, titulo, texto) => el('button', { type: 'button', class: sugerido === completo ? 'sugerido' : '', value: completo ? 'completo' : 'sencillo',
+    onclick: () => { ponerModo(completo); dlg.close(); } }, el('b', { text: titulo }), el('small', { text: texto }));
+  const dlg = el('dialog', { class: 'dialogo-modo' }, el('div', { class: 'dialogo' },
+    el('h2', { class: 'titulo', text: '¿Cómo quieres ver la app?' }),
+    el('p', { class: 'ayuda', text: 'Lo puedes cambiar cuando quieras en el menú ⋯ de arriba a la derecha.' }),
+    el('div', { class: 'modo-elegir' },
+      opcion(false, 'Sencillo', 'Solo lo necesario para el culto, con cada paso explicado. Ideal para empezar o para quien ayuda de vez en cuando.'),
+      opcion(true, 'Completo', 'Todas las herramientas: orden del culto, Previo, mensajes, diseño fino, bitácora, respaldos…'))));
+  dlg.addEventListener('close', () => { if (!yaEligio()) ponerModo(sugerido); dlg.remove(); });
+  document.body.append(dlg);
+  dlg.showModal();
+}
+
 export function themeButton(extraClass = '') {
   const b = el('button', { type: 'button', class: 'nav-boton ' + extraClass });
   const paint = () => {
@@ -136,7 +167,7 @@ export function mountNav(active, { roomName = '' } = {}) {
   // Lo que se usa poco va en el menú ⋯: manual, guía, tema claro u oscuro y salir.
   const menu = el('div', { class: 'menu nav-menu' },
     el('button', { type: 'button', class: 'menu-boton', 'aria-haspopup': 'true', 'aria-expanded': 'false', 'aria-label': 'Más opciones', title: 'Más opciones', 'data-icon': 'mas-opciones', 'data-icon-size': 18 }),
-    el('div', { class: 'menu-pop', role: 'menu', hidden: true }, manual, help, themeButton(), demo ? null : salir));
+    el('div', { class: 'menu-pop', role: 'menu', hidden: true }, manual, help, modoButton(), themeButton(), demo ? null : salir));
   const sala_ = sala ? el('span', { class: 'nav-sala', id: 'navSala', text: roomName || '…' }) : el('span', { class: 'nav-sala', id: 'navSala', hidden: true });
   const linkList = () => el('nav', { class: 'nav-links' }, links.map(l => el('a', { href: l.href, class: l.id === active ? 'activo' : null },
     icon(l.icon, { size: 16 }), el('span', { text: l.n }))));
@@ -150,6 +181,8 @@ export function mountNav(active, { roomName = '' } = {}) {
         demo ? el('span', { class: 'nav-boton', title: 'Sin base de datos', text: 'Demo' }) : null, menu)));
   document.body.prepend(header);
   iniciarPreferencias();
+  aplicarModo(); escucharModo();
+  setTimeout(() => elegirModo(), 700);
   marcarDesliz(header.querySelector('.nav-links'));
   // Modo de prueba: que nadie lo confunda con la cabina real.
   if (demo && SUPABASE_URL) {

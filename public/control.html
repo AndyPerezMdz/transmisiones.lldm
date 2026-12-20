@@ -9,7 +9,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/img/icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<script>try{var d=document.documentElement,t=localStorage.getItem('tema');if(!t)t='oscuro';if(t==='oscuro')d.classList.add('dark');var c=JSON.parse(localStorage.getItem('cabina-colores')||'null');if(c&&c.p&&c.a){d.style.setProperty('--p',c.p);d.style.setProperty('--a',c.a)}}catch(e){}</script>
+<script>try{var d=document.documentElement,t=localStorage.getItem('tema');if(!t)t='oscuro';if(t==='oscuro')d.classList.add('dark');var c=JSON.parse(localStorage.getItem('cabina-colores')||'null');if(c&&c.p&&c.a){d.style.setProperty('--p',c.p);d.style.setProperty('--a',c.a)};var x=JSON.parse(localStorage.getItem('cabina-experto')||'{}');d.classList.add(x&&x.on?'modo-completo':'modo-sencillo')}catch(e){}</script>
 <link rel="stylesheet" href="/css/base.css">
 <link rel="stylesheet" href="/css/control.css">
 </head>
@@ -22,7 +22,7 @@
   </div>
   <button type="button" role="menuitem" id="btnSettings" data-icon="ajustes" data-icon-size="16">Ajustes de la sala</button>
   <button type="button" role="menuitem" id="obsConfig" data-icon="tv" data-icon-size="16">Cómo conectar OBS</button>
-  <button type="button" role="menuitem" id="previoToggle" data-icon="ojo" data-icon-size="16">Vista previa antes del aire</button>
+  <button type="button" role="menuitem" id="previoToggle" data-completo data-icon="ojo" data-icon-size="16">Vista previa antes del aire</button>
 </div>
 <main class="cab">
   <div class="cab-avisos">
@@ -42,7 +42,7 @@
   </div>
   </div>
   <!-- Orden del culto: lo que ya pasó, lo que está al aire y lo que sigue -->
-  <div class="orden" id="orden" aria-label="Orden del culto">
+  <div class="orden" id="orden" aria-label="Orden del culto" data-completo>
     <span class="orden-tit">Orden</span>
     <ol class="orden-pasos" id="ordenPasos"></ol>
     <button type="button" class="btn btn-mini orden-editar" id="ordenEditar">Armar el orden</button>
@@ -110,7 +110,7 @@
           <button type="button" class="ampliar" id="btnAmpliar" title="Ver en grande (o doble clic en la imagen)" aria-label="Ver en grande" data-icon="ampliar" data-icon-size="16"></button>
         </div>
         <!-- Previo: así saldría lo que escogiste, antes de ponerlo (nunca sale al aire) -->
-        <div class="monitor previo" id="previo" hidden>
+        <div class="monitor previo" id="previo" hidden data-completo>
           <span class="previo-tag">Previo</span>
           <div class="previo-pie"><span class="previo-que" id="previoQue"></span><button type="button" class="btn btn-primario" id="previoPoner">Poner</button></div>
         </div>
@@ -132,7 +132,7 @@
         <div class="fila envuelve" id="preguntaOps"></div>
       </div>
       <ol class="partes" id="slides" aria-label="Partes"></ol>
-      <div class="sigue-fila" id="sigueFila" hidden>
+      <div class="sigue-fila" id="sigueFila" hidden data-completo>
         <div class="sigue-que"><small id="sigueDe">Sigue</small><b id="sigueTxt"></b></div>
         <button type="button" class="btn btn-sec" id="sigueSaltar">Saltar</button>
         <button type="button" class="btn btn-primario" id="siguePoner" title="Ctrl + Enter">Poner lo que sigue</button>
@@ -168,8 +168,8 @@
         <button type="button" class="tab activo" data-tab="buscar" role="tab">Buscar</button>
         <button type="button" class="tab" data-tab="tema" role="tab">Tema <i class="tab-on" id="tabTemaOn" hidden></i></button>
         <button type="button" class="tab" data-tab="expositor" role="tab" title="Nombre y cargo de quien sea: el expositor o cualquier otra persona">Nombre <i class="tab-on" id="tabSpOn"></i></button>
-        <button type="button" class="tab" data-tab="aviso" role="tab" title="Letrero libre">Libre <i class="tab-on" id="tabAvOn"></i></button>
-        <button type="button" class="tab" data-tab="mensaje" role="tab">Mensaje <i class="tab-on" id="tabMsgOn"></i></button>
+        <button type="button" class="tab" data-tab="aviso" role="tab" title="Letrero libre" data-completo>Libre <i class="tab-on" id="tabAvOn"></i></button>
+        <button type="button" class="tab" data-tab="mensaje" role="tab" data-completo>Mensaje <i class="tab-on" id="tabMsgOn"></i></button>
       </header>
       <div class="col-cuerpo tab-panel" data-panel="buscar" id="searchPanel">
         <input class="campo buscar" id="search" type="search" autocomplete="off" spellcheck="false" placeholder="Cita, número de himno o un pedazo de letra">
@@ -182,7 +182,7 @@
         </div>
         <ol class="results" id="results"></ol>
         <div class="plegables">
-          <div class="plegable" id="colaBox" hidden>
+          <div class="plegable" id="colaBox" hidden data-completo>
             <div class="hist-cabeza"><button type="button" class="hist-toggle" id="colaToggle" aria-expanded="false"><span>Para después</span><span class="cuenta" id="colaN"></span></button><button type="button" class="btn btn-mini" id="colaVaciar">Vaciar</button></div>
             <ol class="history cola" id="cola"></ol>
           </div>
@@ -325,7 +325,7 @@
         <option value="es-ES">Español de España</option>
       </select>
     </label>
-    <label class="fila etiqueta experto-opcion"><input type="checkbox" id="modoExperto"> Modo experto: esconder explicaciones y ejemplos (solo en esta computadora)</label>
+    <label class="fila etiqueta experto-opcion"><input type="checkbox" id="modoExperto"> Modo Completo: todas las herramientas (orden del culto, Previo, Mensaje, Libre, Para después) y menos explicaciones. Apagado es el modo Sencillo.</label>
     <div class="practica-opcion">
       <b>Modo práctica</b>
       <p class="ayuda">Para aprender o ensayar: la cabina funciona igual, pero nada sale a OBS ni a las TVs.</p>

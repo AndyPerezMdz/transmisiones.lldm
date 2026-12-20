@@ -310,6 +310,8 @@ function verSub(n) {
   for (const b of $('subtabs').children) { b.classList.toggle('activo', b.dataset.sub === n); b.setAttribute('aria-selected', String(b.dataset.sub === n)); }
   for (const d of document.querySelectorAll('.sub')) d.hidden = d.dataset.sub !== n;
 }
+// En el modo Sencillo solo se ve Personas.
+addEventListener('modo', e => { if (!e.detail.completo) verSub('personas'); });
 $('subtabs').addEventListener('click', e => { const b = e.target.closest('[data-sub]'); if (b) verSub(b.dataset.sub); });
 const syncBitTab = () => { $('tabBitacora').hidden = $('bitacoraBox').hidden; };
 $('bitMas').onclick = () => cargarBitacora(false);

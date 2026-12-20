@@ -14,6 +14,7 @@ import { armarMensaje, MAX_TEXTO } from './mensaje.js';
 import { detectarPuntos, juntarPropuesta, propuestaVacia, puntosDePropuesta } from './puntos.js';
 import { obsPushUrl, obsViewUrl } from './obs-vista.js';
 import { normalizar as normalizarCamaras } from './camaras.js';
+import { esCompleto, ponerModo } from './modo.js';
 import { createOidoLink } from './oido-link.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -617,7 +618,7 @@ try { setCola(localStorage.getItem(COLA_KEY) === '1'); } catch {}
 // ---------- Para después (cola) ----------
 // Cuando el expositor anuncia algo que va a leer o cantar más adelante, se aparta aquí.
 function botonDespues(ref, despues = () => {}) {
-  const b = el('button', 'quitar despues'); b.type = 'button'; b.title = 'Apartar para después'; b.setAttribute('aria-label', 'Apartar para después');
+  const b = el('button', 'quitar despues'); b.type = 'button'; b.dataset.completo = ''; b.title = 'Apartar para después'; b.setAttribute('aria-label', 'Apartar para después');
   b.append(icon('mas', { size: 16 }));
   b.onclick = e => {
     e.stopPropagation();
@@ -1220,13 +1221,18 @@ vg.addEventListener('click', e => { if (e.target === vg) cerrarGrande(); });
 const EXP_KEY = 'cabina-experto', USO_KEY = 'cabina-uso';
 const leer = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
-function setExperto(on) { document.body.classList.toggle('experto', on); $('modoExperto').checked = on; const e = leer(EXP_KEY, {}); guardar(EXP_KEY, { ...e, on }); }
+function setExperto(on) { ponerModo(on); }
 $('modoExperto').onchange = e => setExperto(e.target.checked);
-setExperto(!!leer(EXP_KEY, {}).on);
+$('modoExperto').checked = esCompleto();
+// Al cambiar de modo (aquí, en el menú ⋯ o en otra computadora): lo que solo es del modo Completo se va o regresa.
+addEventListener('modo', e => {
+  $('modoExperto').checked = e.detail.completo;
+  if (!e.detail.completo && ['aviso', 'mensaje'].includes(document.querySelector('.tab.activo')?.dataset.tab)) setTab('buscar');
+  pintaPrevio(); render();
+});
 // Preferencias que llegan del perfil (las eligió en otra computadora): se aplican sin recargar.
 addEventListener('preferencias', e => {
   const c = e.detail.cambiadas;
-  if (c.includes(EXP_KEY)) { const on = !!leer(EXP_KEY, {}).on; document.body.classList.toggle('experto', on); $('modoExperto').checked = on; }
   if (c.includes(PLEGAR_KEY)) setVozPlegada(localStorage.getItem(PLEGAR_KEY) === '1', false);
   if (c.includes(HIST_KEY)) setHist(localStorage.getItem(HIST_KEY) !== '0');
   if (c.includes(COLA_KEY)) setCola(localStorage.getItem(COLA_KEY) === '1');
@@ -1242,11 +1248,11 @@ function contarUso() {
   if (diasDeUso >= 3 && !e.on && !e.preguntado && !document.querySelector('dialog[open]')) {
     guardar(EXP_KEY, { ...e, preguntado: true });
     setTimeout(async () => {
-      const si = await modal({ title: '¿Pasarte al modo experto?',
-        text: 'Ya llevas varios cultos con la cabina. En el modo experto se esconden las explicaciones y los ejemplos para dejar más espacio a lo importante. Lo puedes cambiar cuando quieras en Ajustes.',
-        ok: 'Sí, modo experto', cancel: 'No, gracias' });
-      if (si) { setExperto(true); toast('Listo. Si lo quieres quitar, está en Ajustes.', 'ok'); }
-      else toast('Va. Si después lo quieres, está en Ajustes → Modo experto.', 'info');
+      const si = await modal({ title: '¿Pasarte al modo Completo?',
+        text: 'Ya llevas varios cultos con la cabina. En el modo Completo tienes todas las herramientas (orden del culto, Previo, mensajes de WhatsApp, letrero libre, para después) y menos explicaciones. Lo puedes cambiar cuando quieras en el menú ⋯.',
+        ok: 'Sí, modo Completo', cancel: 'No, gracias' });
+      if (si) { setExperto(true); toast('Listo. Si lo quieres quitar, está en el menú ⋯.', 'ok'); }
+      else toast('Va. Si después lo quieres, está en el menú ⋯ → Cambiar a modo Completo.', 'info');
     }, 1500);
   }
 }
@@ -1417,7 +1423,7 @@ ordenDlg.addEventListener('close', () => {
 // Previo (como el modo estudio de OBS): así saldría lo que escogiste en el buscador, en el orden
 // o lo que sigue, antes de ponerlo. Viaja solo a esta computadora; nunca sale a OBS ni a las TVs.
 const PREVIO_KEY = 'cabina-previo';
-function previoOn() { try { return localStorage.getItem(PREVIO_KEY) !== '0'; } catch { return true; } }
+function previoOn() { if (!esCompleto()) return false; try { return localStorage.getItem(PREVIO_KEY) !== '0'; } catch { return true; } }
 let previoFijo = null, previoRef = null, previoEstado = null, previoFirma = '', previoTimer;
 // ---------- Cámaras: acomodos (se diseñan en la página Cámaras) ----------
 // Elegir uno lo pone en state.camaras; la fuente "Cámaras" de OBS mueve las cámaras y el overlay cambia marco y fondo.

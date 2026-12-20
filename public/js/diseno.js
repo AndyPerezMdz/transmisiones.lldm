@@ -215,7 +215,7 @@ for (const [k, info] of Object.entries(LETREROS)) {
   tiposBox.append(el('button', { type: 'button', class: 'chip' + (k === tipo ? ' activo' : ''), 'data-tipo': k, text: info.name, 'data-icon': info.icon,
     onclick: () => { tipo = k; for (const c of tiposBox.querySelectorAll('[data-tipo]')) c.classList.toggle('activo', c.dataset.tipo === k); selected = 'tag'; bindLetrero(); drawTx(); } }));
 }
-tiposBox.append(el('button', { type: 'button', class: 'btn btn-mini', text: 'Copiar este diseño a los demás', onclick: async () => {
+tiposBox.append(el('button', { type: 'button', class: 'btn btn-mini', 'data-completo': true, text: 'Copiar este diseño a los demás', onclick: async () => {
   if (!(await modal({ title: 'Copiar a los demás letreros', text: `Los demás letreros quedarán igual que “${LETREROS[tipo].name}”: diseño, lugar y tamaño.`, ok: 'Copiar' }))) return;
   for (const k of Object.keys(LETREROS)) if (k !== tipo) design.letreros[k] = clone(design.letreros[tipo]);
   changed(); toast('Listo: todos quedaron igual. Ya puedes ajustar cada uno.', 'ok');

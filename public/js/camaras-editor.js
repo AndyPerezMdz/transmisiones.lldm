@@ -5,6 +5,7 @@ import { obsViewUrl } from './obs-vista.js';
 import { loadRoom, saveDesign, subscribe } from './live.js';
 import { createTurno } from './turno.js';
 import { $, el, toast, mountNav, modal, absolute, withDemo } from './ui.js';
+import { esCompleto, ponerModo as ponerModoGlobal } from './modo.js';
 import { createBanner, fitStage, LETREROS, mergeDesign } from './render.js';
 import { PLANTILLAS, W, H, normalizar, desdePlantilla, acomodoLimpio, ranuraLimpia, nuevoId, crearCapa } from './camaras.js';
 import { preguntar, FaltaClave } from './obs-puente.js';
@@ -449,17 +450,16 @@ $('camVivo').onchange = () => { if (!$('camVivo').checked) { for (const k of Obj
 
 
 // ---------- Modo "Paso a paso": lo mínimo, explicado en orden ----------
-// "Experto" es la página completa. La elección se guarda (y sigue a la persona, ver perfil-datos.js).
-const MODO_KEY = 'camaras-modo';
-let modo = (() => { try { const m = localStorage.getItem(MODO_KEY); if (m === 'pasos' || m === 'experto') return m;
-  return JSON.parse(localStorage.getItem('cabina-experto') || '{}')?.on ? 'experto' : 'pasos'; } catch { return 'pasos'; } })();
+// Sigue el modo de toda la app (js/modo.js): Sencillo = paso a paso; Completo = la página completa.
+let modo = esCompleto() ? 'experto' : 'pasos';
 let paso = 1, pasoListo = { 1: false }, fuentesObs = null;
 const PASOS = ['Conectar OBS', 'Tus cámaras', 'Cómo se ven', 'Ajustar', 'Guardar'];
 const h = (tag, attrs, ...hijos) => el(tag, attrs, ...hijos);
 const html = (tag, attrs, texto) => { const n = el(tag, attrs); n.innerHTML = texto; return n; };
-$('modoCam').addEventListener('click', e => { const b = e.target.closest('[data-modo]'); if (b) ponerModo(b.dataset.modo); });
-function ponerModo(m) {
-  modo = m; try { localStorage.setItem(MODO_KEY, m); } catch {}
+$('modoCam').addEventListener('click', e => { const b = e.target.closest('[data-modo]'); if (b) ponerModoGlobal(b.dataset.modo === 'experto'); });
+addEventListener('modo', e => verModo(e.detail.completo ? 'experto' : 'pasos'));
+function verModo(m) {
+  modo = m;
   for (const b of $('modoCam').children) b.classList.toggle('activo', b.dataset.modo === m);
   document.body.classList.toggle('modo-pasos', m === 'pasos');
   if (m === 'pasos') irPaso(cam.acomodos.length ? 4 : 1, true); else { vista = cam.acomodos.length ? 'acomodo' : 'fuentes'; todo(); }
@@ -509,7 +509,7 @@ function paso1(c) {
     enlaces();
     copiadoCon = huella(claveActual()); try { localStorage.setItem('camaras-obs-copiado:' + room, copiadoCon); } catch {}
     try { await navigator.clipboard.writeText($('urlCamaras').value); toast('Enlace copiado. Ahora pégalo en OBS.', 'ok'); }
-    catch { toast('No se pudo copiar solo. Cópialo desde Experto → Conexión y guía.', 'info'); }
+    catch { toast('No se pudo copiar solo. Cópialo desde Completo → Conexión y guía.', 'info'); }
   };
   c.append(
     h('h2', { text: 'Deja que la cabina entre a OBS' }),
@@ -645,7 +645,7 @@ function paso5(c) {
     h('a', { class: 'btn btn-sec', href: withDemo('/control', { sala: qs.get('sala') }), text: 'Ir a la cabina' }));
   c.append(h('button', { type: 'button', class: 'btn btn-primario btn-bloque', text: 'Guardar', disabled: readOnly || JSON.stringify(cam) === savedJson,
     onclick: async () => { await $('btnSave').onclick(); pintaPasos(); } }), listo,
-    html('p', { class: 'chico' }, '¿Quieres algo más fino (números exactos, marcos con esquinas, guía de encuadre)? Cámbiate arriba a <b>Experto</b>.'));
+    html('p', { class: 'chico' }, '¿Quieres algo más fino (números exactos, marcos con esquinas, guía de encuadre)? Cámbiate arriba a <b>Completo</b>.'));
 }
 
 // ---------- Todo junto ----------
@@ -740,7 +740,7 @@ function aplicarRemoto(d) { disenoGuardado = d || {}; dibujaLetreros(); if (read
     if (lugar) LETREROS.ubicacion.sample = ['Transmitiendo desde', lugar];
   } catch (err) { toast(err.message); }
   vista = cam.acomodos.length ? 'acomodo' : 'fuentes';
-  fit(); dibujaLetreros(); ponerModo(modo); changed();
+  fit(); dibujaLetreros(); verModo(modo); changed();
   try { if (qs.get('sala') && localStorage.getItem(OBS_KEY) === '1') fondoObs(true); } catch {}
   subscribe(room, () => {}, aplicarRemoto);
   if (sinPapel) {

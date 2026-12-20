@@ -9,7 +9,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/img/icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<script>try{var d=document.documentElement,t=localStorage.getItem('tema');if(!t)t='oscuro';if(t==='oscuro')d.classList.add('dark');var c=JSON.parse(localStorage.getItem('cabina-colores')||'null');if(c&&c.p&&c.a){d.style.setProperty('--p',c.p);d.style.setProperty('--a',c.a)}}catch(e){}</script>
+<script>try{var d=document.documentElement,t=localStorage.getItem('tema');if(!t)t='oscuro';if(t==='oscuro')d.classList.add('dark');var c=JSON.parse(localStorage.getItem('cabina-colores')||'null');if(c&&c.p&&c.a){d.style.setProperty('--p',c.p);d.style.setProperty('--a',c.a)};var x=JSON.parse(localStorage.getItem('cabina-experto')||'{}');d.classList.add(x&&x.on?'modo-completo':'modo-sencillo')}catch(e){}</script>
 <link rel="stylesheet" href="/css/base.css">
 <link rel="stylesheet" href="/css/stage.css">
 <link rel="stylesheet" href="/css/diseno.css">
@@ -36,6 +36,17 @@
     </div>
   </div>
 
+  <div class="como-se-usa" data-sencillo>
+    <b class="tit">Así se cambia un letrero</b>
+    <ol>
+      <li>A la izquierda, elige qué letrero quieres cambiar (la cita, el himno, el tema…).</li>
+      <li>A la derecha escoge su <b>estilo</b>, sus <b>colores</b> y <b>dónde aparece</b>. También lo puedes arrastrar en el cuadro.</li>
+      <li>Presiona <b>Ver cómo sale y entra</b> para probar la animación.</li>
+      <li>Abajo, presiona <b>Guardar cambios</b>: la transmisión se actualiza sola.</li>
+    </ol>
+    <p class="chico">¿Necesitas letras, márgenes o animaciones de salida? Están en el modo Completo (menú ⋯).</p>
+  </div>
+
   <!-- ================= Letrero ================= -->
   <div class="diseno-layout">
   <nav class="panel tarjeta menu-diseno" id="menuDiseno" aria-label="Qué editar"></nav>
@@ -52,13 +63,13 @@
           <button type="button" class="chip" data-sample="3">Ubicación</button>
         </div>
         <label class="fila chico"><input type="checkbox" id="fakeCam" checked> Ver sobre una imagen de ejemplo</label>
-        <label class="fila chico" title="Líneas cada 120 px, el centro y el margen seguro de la pantalla"><input type="checkbox" id="verCuadricula"> Cuadrícula</label>
-        <label class="fila chico" title="Todos los letreros encendidos a la vez, acomodados en escalera como salen en vivo cuando se enciman"><input type="checkbox" id="comoEnVivo"> Ver como en vivo</label>
-        <label class="fila chico" title="Al arrastrar, se pega al centro, a la cuadrícula y a la orilla de lo demás (mantén Shift para moverlo libre)"><input type="checkbox" id="iman" checked> Imán</label>
+        <label data-completo class="fila chico" title="Líneas cada 120 px, el centro y el margen seguro de la pantalla"><input type="checkbox" id="verCuadricula"> Cuadrícula</label>
+        <label data-completo class="fila chico" title="Todos los letreros encendidos a la vez, acomodados en escalera como salen en vivo cuando se enciman"><input type="checkbox" id="comoEnVivo"> Ver como en vivo</label>
+        <label data-completo class="fila chico" title="Al arrastrar, se pega al centro, a la cuadrícula y a la orilla de lo demás (mantén Shift para moverlo libre)"><input type="checkbox" id="iman" checked> Imán</label>
         <label class="btn btn-mini" for="fotoPrueba" title="Solo para ver cómo queda; no se guarda" data-icon="camara" data-icon-size="15">Probar con una foto de tu templo</label>
         <input type="file" id="fotoPrueba" accept="image/*" hidden>
-        <label class="fila chico" title="Pone de fondo lo que está saliendo en OBS (hay que conectarlo una vez, ver Cómo conectar OBS en la cabina)"><input type="checkbox" id="fondoObs"> OBS en vivo de fondo</label>
-        <p class="chico aviso-obs" id="avisoObs" hidden>La imagen de OBS ya trae los letreros como están guardados, así que los verás dobles: mientras acomodas, oculta en OBS la fuente de los gráficos (el ojito). Si no aparece nada, revisa que la cámara virtual de OBS y el enlace de “Cómo conectar OBS” estén abiertos en la laptop de la transmisión.</p>
+        <label data-completo class="fila chico" title="Pone de fondo lo que está saliendo en OBS (hay que conectarlo una vez, ver Cómo conectar OBS en la cabina)"><input type="checkbox" id="fondoObs"> OBS en vivo de fondo</label>
+        <p class="chico aviso-obs" id="avisoObs" hidden data-completo>La imagen de OBS ya trae los letreros como están guardados, así que los verás dobles: mientras acomodas, oculta en OBS la fuente de los gráficos (el ojito). Si no aparece nada, revisa que la cámara virtual de OBS y el enlace de “Cómo conectar OBS” estén abiertos en la laptop de la transmisión.</p>
       </div>
       <p class="chico con-icono" id="dragHint" hidden data-icon="mover" data-icon-size="15">Arrastra para mover. Jala el círculo dorado de la esquina para cambiar el tamaño. Con las flechas del teclado lo mueves de a poquito (Shift = más rápido). Con el imán se pega al centro y a lo demás; Shift al arrastrar lo suelta.</p>
     </div>
@@ -76,15 +87,15 @@
         <div class="estilos" id="styleChips"></div>
         <label class="etiqueta">Dónde aparece
           <select class="campo" data-b="position"></select></label>
-        <label class="etiqueta">Franja de color
+        <label data-completo class="etiqueta">Franja de color
           <select class="campo" data-b="lado"></select></label>
         <label class="etiqueta">Tamaño <span class="valor" data-show="size"></span>
           <input type="range" min="40" max="250" step="5" data-b="size"></label>
-        <label class="etiqueta">Tamaño de la letra <span class="valor" data-show="textSize"></span>
+        <label data-completo class="etiqueta">Tamaño de la letra <span class="valor" data-show="textSize"></span>
           <input type="range" min="50" max="150" step="5" data-b="textSize"></label>
-        <label class="fila etiqueta"><input type="checkbox" data-b="autoLetra"> Achicar la letra sola si el texto es largo</label>
+        <label data-completo class="fila etiqueta"><input type="checkbox" data-b="autoLetra"> Achicar la letra sola si el texto es largo</label>
         <p class="chico con-icono" data-icon="mover" data-icon-size="15">También puedes <b>arrastrarlo</b> en la vista previa a donde quieras.</p>
-        <div class="dos" id="margins">
+        <div class="dos" id="margins" data-completo>
           <label class="etiqueta">Separación del lado <span class="valor" data-show="margin.x"></span><input type="range" min="0" max="600" step="5" data-b="margin.x"></label>
           <label class="etiqueta">Separación arriba/abajo <span class="valor" data-show="margin.y"></span><input type="range" min="0" max="700" step="5" data-b="margin.y"></label>
         </div>
@@ -95,8 +106,8 @@
           <label class="etiqueta">Texto <input class="campo" type="color" data-b="colors.text"></label>
           <label class="etiqueta">Texto de la etiqueta <input class="campo" type="color" data-b="colors.tagText"></label>
         </div>
-        <label class="etiqueta">Letra del título <select class="campo fuentes" data-b="font"></select></label>
-        <label class="etiqueta">Letra de la etiqueta <select class="campo fuentes" data-b="tagFont"></select></label>
+        <label data-completo class="etiqueta">Letra del título <select class="campo fuentes" data-b="font"></select></label>
+        <label data-completo class="etiqueta">Letra de la etiqueta <select class="campo fuentes" data-b="tagFont"></select></label>
       </div>
 
       <div id="bImage" hidden>
@@ -131,12 +142,12 @@
 
       <label class="etiqueta">Cómo entra
         <select class="campo" data-b="anim"></select></label>
-      <label class="etiqueta">Cómo sale
+      <label data-completo class="etiqueta">Cómo sale
         <select class="campo" data-b="salida"></select></label>
-      <label class="etiqueta">Velocidad
+      <label data-completo class="etiqueta">Velocidad
         <select class="campo" data-b="speed"><option value="rapida">Rápida</option><option value="normal">Normal</option><option value="lenta">Lenta</option></select></label>
       <button type="button" class="btn btn-sec" id="playAnim" data-icon="play">Ver cómo sale y entra</button>
-      <div class="aplicar-anim">
+      <div class="aplicar-anim" data-completo>
         <span class="chico">La animación que elijas es solo para este letrero.</span>
         <div class="fila envuelve">
           <button type="button" class="btn btn-mini" id="animTodos">Aplicar a todos</button>
@@ -183,18 +194,18 @@
       </div>
 
       <h2 style="margin-top:8px">Letra</h2>
-      <label class="etiqueta">Letra de cantos y versículos <select class="campo fuentes" data-s="font"></select></label>
-      <label class="etiqueta">Letra de portadas y tema <select class="campo fuentes" data-s="titleFont"></select></label>
+      <label data-completo class="etiqueta">Letra de cantos y versículos <select class="campo fuentes" data-s="font"></select></label>
+      <label data-completo class="etiqueta">Letra de portadas y tema <select class="campo fuentes" data-s="titleFont"></select></label>
       <div class="dos">
         <label class="etiqueta">Color del texto <input class="campo" type="color" data-s="text"></label>
         <label class="etiqueta">Color de detalles <input class="campo" type="color" data-s="accent"></label>
       </div>
-      <label class="fila etiqueta"><input type="checkbox" data-s="version"> Mostrar “Reina-Valera 1909” abajo de los versículos</label>
+      <label data-completo class="fila etiqueta"><input type="checkbox" data-s="version"> Mostrar “Reina-Valera 1909” abajo de los versículos</label>
 
       <h2 style="margin-top:8px">Logo</h2>
       <label class="fila etiqueta"><input type="checkbox" data-s="logo.show"> Mostrar logo en las TVs</label>
       <div id="sLogoBox">
-        <div class="dos" style="grid-template-columns:1fr">
+        <div class="dos" style="grid-template-columns:1fr" data-completo>
           <label class="etiqueta">Dónde <select class="campo" data-s="logo.position">
             <option value="arriba-der">Arriba a la derecha</option><option value="arriba-izq">Arriba a la izquierda</option>
             <option value="abajo-der">Abajo a la derecha</option><option value="abajo-izq">Abajo a la izquierda</option><option value="abajo-centro">Abajo al centro</option></select></label>

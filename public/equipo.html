@@ -9,7 +9,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/img/icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<script>try{var d=document.documentElement,t=localStorage.getItem('tema');if(!t)t='oscuro';if(t==='oscuro')d.classList.add('dark');var c=JSON.parse(localStorage.getItem('cabina-colores')||'null');if(c&&c.p&&c.a){d.style.setProperty('--p',c.p);d.style.setProperty('--a',c.a)}}catch(e){}</script>
+<script>try{var d=document.documentElement,t=localStorage.getItem('tema');if(!t)t='oscuro';if(t==='oscuro')d.classList.add('dark');var c=JSON.parse(localStorage.getItem('cabina-colores')||'null');if(c&&c.p&&c.a){d.style.setProperty('--p',c.p);d.style.setProperty('--a',c.a)};var x=JSON.parse(localStorage.getItem('cabina-experto')||'{}');d.classList.add(x&&x.on?'modo-completo':'modo-sencillo')}catch(e){}</script>
 <link rel="stylesheet" href="/css/base.css">
 <style>
   .equipo { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 14px; align-items: start; }
@@ -80,7 +80,15 @@
     </div>
     <div class="fila" id="teamActions"></div>
   </div>
-  <nav class="subtabs" id="subtabs" role="tablist">
+  <div class="como-se-usa" data-sencillo>
+    <b class="tit">Así se invita a alguien</b>
+    <ol>
+      <li>En <b>Invitar a alguien</b>, escribe su correo.</li>
+      <li>Marca qué puede hacer: <b>Cabina</b> (poner cosas al aire), <b>Diseño</b> (letreros) o <b>Cantos</b>. Si no marcas nada, solo puede ver.</li>
+      <li>Presiona <b>Invitar</b>. Dile que entre a esta página y se registre con ese mismo correo: al entrar ya queda en el equipo.</li>
+    </ol>
+  </div>
+  <nav class="subtabs" id="subtabs" role="tablist" data-completo>
     <button type="button" role="tab" class="activo" data-sub="personas">Personas <i id="countTab"></i></button>
     <button type="button" role="tab" data-sub="bitacora" id="tabBitacora" hidden>Bitácora</button>
     <button type="button" role="tab" data-sub="apariencia">Apariencia</button>

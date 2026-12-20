@@ -32,6 +32,7 @@
   .portada h1 { font-size: 40pt; margin: 3mm 0 4mm; color: #fff; }
   .portada p { color: rgb(243 240 232 / .8); font-size: 12pt; max-width: 130mm; }
   .indice { columns: 2; column-gap: 10mm; padding-left: 5mm; }
+  .solo-completo { display: inline-block; padding: 0 2mm; border-radius: 2mm; background: #1d1b18; color: #e6c77d; font-size: 8pt; font-weight: 700; vertical-align: 1px; }
   .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
 </style>
 </head>
@@ -73,6 +74,13 @@
     <li><b>Cantos:</b> el himnario y los coros del equipo.</li>
     <li><b>Equipo:</b> quién entra, qué puede hacer cada quien, la bitácora y los respaldos.</li>
   </ul>
+  <h3>Modo Sencillo y modo Completo</h3>
+  <p>La primera vez la app te pregunta cómo quieres verla. Lo cambias cuando quieras en el menú <b>⋯</b> → <b>Cambiar a modo…</b>.</p>
+  <ul>
+    <li><b>Sencillo:</b> lo necesario para el culto, con cada paso explicado. Cada página trae arriba un recuadro <i>Cómo se usa</i>.</li>
+    <li><b>Completo:</b> todas las herramientas: orden del culto, Previo, letrero libre, mensajes, Para después, diseño fino, bitácora y respaldos.</li>
+  </ul>
+  <p>En este manual, lo que solo está en el modo Completo lo encuentras así: <span class="solo-completo">Completo</span>.</p>
   <div class="nota"><b>Nada sale solo.</b> La cabina sugiere, pero siempre eres tú quien pone algo al aire. El tema, además, siempre pregunta antes de salir.</div>
 </section>
 
@@ -103,7 +111,7 @@
 </section>
 
 <section class="seccion">
-  <h2>4. Antes del culto: el orden</h2>
+  <h2>4. Antes del culto: el orden <span class="solo-completo">Completo</span></h2>
   <p>Presiona <b>Armar el orden</b> (o <b>Editar</b>) en la tira de arriba y escribe un paso por renglón.</p>
   <figure class="media"><img src="img/orden-editar.png"><figcaption>Lo que tiene número se reconoce (✓) y se pone con un clic; lo demás solo se marca.</figcaption></figure>
   <ul>
@@ -125,7 +133,7 @@
     <li><b>Ocultar</b> deja solo el fondo en las TVs; <b>Quitar todo</b> quita todo lo que está al aire.</li>
   </ul>
   <figure><img src="img/cabina-centro.png"><figcaption>Al centro: la transmisión, el Previo, las partes, Lo que sigue, la fila Tema y los letreros Al aire.</figcaption></figure>
-  <h3>Previo: verlo antes de ponerlo</h3>
+  <h3>Previo: verlo antes de ponerlo <span class="solo-completo">Completo</span></h3>
   <p>El cuadro chico junto a la transmisión enseña <b>cómo saldría</b> lo que escogiste en el buscador, en el orden o lo que sigue, sin que salga. Su botón <b>Poner</b> lo manda. Se apaga en el menú ⋯ (<i>Vista previa antes del aire</i>).</p>
   <h3>Lo que sigue</h3>
   <p>Debajo de las partes aparece el siguiente paso del orden con <b>Poner lo que sigue</b> (<kbd>Ctrl</kbd> + <kbd>Enter</kbd>) y <b>Saltar</b>. Todo se palomea solo, aunque lo pongas desde el buscador. Sin orden, “lo que sigue” es lo primero de <b>Para después</b>.</p>
@@ -155,9 +163,9 @@
       <h3>Nombre</h3>
       <p>El letrero de nombre y cargo: para quien expone o cualquier persona (<i>Hna. María López · Bautizada</i>). <b>Mostrar nombre</b> lo saca y se queda hasta que lo ocultes.</p>
       <p>Los cargos que usas, o los que guardas con <b>+ Guardar cargo</b>, quedan como fichas para ponerlos con un clic. Los nombres recientes también quedan abajo.</p>
-      <h3>Libre</h3>
+      <h3>Libre <span class="solo-completo">Completo</span></h3>
       <p>Para avisos o lo que quieran mostrar: texto, etiqueta, y si quieres fecha, hora y lugar.</p>
-      <h3>Mensaje</h3>
+      <h3>Mensaje <span class="solo-completo">Completo</span></h3>
       <p>Para un saludo o mensaje de WhatsApp: se pega y sale en <b>pantalla completa</b>; si es largo se parte solo y avanzas con Siguiente. Respeta <i>*negritas*</i> y <i>_cursivas_</i>.</p>
       <h3>Ubicación</h3>
       <p>El botón <b>Ubicación</b> (en Al aire) saca el lugar que pusiste en Ajustes de la sala.</p>
@@ -219,7 +227,7 @@
   <figure><img src="img/perfil.png"><figcaption>Mi perfil.</figcaption></figure>
   <ul>
     <li>Tu <b>nombre</b> y tu <b>foto</b>: así te ve tu equipo (la foto solo la ve tu equipo).</li>
-    <li><b>Tus preferencias</b> te siguen a cualquier computadora: tema claro u oscuro, modo experto, paneles plegados, vista previa y la vista de cada sala.</li>
+    <li><b>Tus preferencias</b> te siguen a cualquier computadora: tema claro u oscuro, el modo (Sencillo o Completo), paneles plegados, vista previa y la vista de cada sala.</li>
     <li><b>Contraseña</b> y <b>Cerrar sesión en las demás computadoras</b>, por si se quedó abierta en el templo.</li>
   </ul>
 </section>
@@ -241,8 +249,8 @@
 <section class="seccion">
   <h2>13. Cámaras: acomodos, marcos y guía</h2>
   <p>En <b>Diseño → Cámaras</b> se arman los <b>acomodos</b>: dónde va cada cámara (una sola, lado a lado, con recuadro…), con su marco y su fondo. En la cabina, cada acomodo es un botón, y OBS acomoda las cámaras solo.</p>
-  <h3>Paso a paso o Experto</h3>
-  <p>Arriba eliges cómo armarlos. <b>Paso a paso</b> te lleva en orden: <i>Conectar OBS → Tus cámaras → Cómo se ven → Ajustar → Guardar</i>, con cada clic explicado. <b>Experto</b> tiene todo: números exactos, marcos con esquinas, guía de encuadre. Se recuerda cuál usas.</p>
+  <h3>Sencillo (paso a paso) o Completo</h3>
+  <p>En modo <b>Sencillo</b> te lleva en orden: <i>Conectar OBS → Tus cámaras → Cómo se ven → Ajustar → Guardar</i>, con cada clic explicado. En <b>Completo</b> tienes todo: números exactos, marcos con esquinas, guía de encuadre.</p>
   <figure><img src="img/camaras-pasos.png"><figcaption>Paso a paso: el primer paso, conectar OBS.</figcaption></figure>
   <figure><img src="img/camaras.png"><figcaption>Un acomodo: arrastra cada cámara, jala el círculo dorado para el tamaño. Los letreros se ven tenues para no encuadrar a nadie debajo.</figcaption></figure>
   <ul>

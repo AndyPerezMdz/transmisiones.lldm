@@ -295,3 +295,20 @@ h3 { font: 800 11px/1.4 var(--sans); letter-spacing: .12em; }
 .subtabs button.activo { color: var(--titulo); border-bottom-color: var(--oro-vivo); }
 .subtabs i { font-style: normal; margin-left: 5px; padding: 0 6px; border-radius: 999px; background: var(--campo); font-size: 11px; }
 @media (max-width: 420px) { .subtabs { gap: 12px; } .subtabs button { font-size: 12.5px; } .subtabs i { margin-left: 3px; padding: 0 5px; } }
+
+/* Modo Sencillo / Completo (ver js/modo.js) */
+.modo-sencillo [data-completo] { display: none !important; }
+.modo-completo [data-sencillo] { display: none !important; }
+.como-se-usa { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: flex-start; margin: 0 0 14px; padding: 12px 16px; border-radius: 12px;
+  background: var(--oro-suave); border: 1px solid color-mix(in srgb, var(--oro) 55%, transparent); color: var(--titulo); font-size: 13.5px; line-height: 1.4; }
+.como-se-usa b.tit { flex-basis: 100%; font-size: 14px; }
+.como-se-usa ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; flex: 1 1 320px; }
+.como-se-usa .chico { flex-basis: 100%; margin: 0; }
+.modo-elegir { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.modo-elegir button { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 16px; border-radius: 14px; border: 1px solid var(--borde);
+  background: var(--superficie); color: var(--tinta); cursor: pointer; font: inherit; }
+.modo-elegir button:hover, .modo-elegir button.sugerido { border-color: var(--oro); background: var(--oro-suave); }
+.modo-elegir b { font-size: 17px; color: var(--titulo); }
+.modo-elegir small { font-size: 13px; color: var(--suave); line-height: 1.4; }
+@media (max-width: 520px) { .modo-elegir { grid-template-columns: 1fr; } }
+.menu-pop .nav-modo::after { content: none; }

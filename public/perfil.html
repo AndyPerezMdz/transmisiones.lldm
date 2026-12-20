@@ -9,7 +9,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/img/icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<script>try{var d=document.documentElement,t=localStorage.getItem('tema');if(!t)t='oscuro';if(t==='oscuro')d.classList.add('dark');var c=JSON.parse(localStorage.getItem('cabina-colores')||'null');if(c&&c.p&&c.a){d.style.setProperty('--p',c.p);d.style.setProperty('--a',c.a)}}catch(e){}</script>
+<script>try{var d=document.documentElement,t=localStorage.getItem('tema');if(!t)t='oscuro';if(t==='oscuro')d.classList.add('dark');var c=JSON.parse(localStorage.getItem('cabina-colores')||'null');if(c&&c.p&&c.a){d.style.setProperty('--p',c.p);d.style.setProperty('--a',c.a)};var x=JSON.parse(localStorage.getItem('cabina-experto')||'{}');d.classList.add(x&&x.on?'modo-completo':'modo-sencillo')}catch(e){}</script>
 <link rel="stylesheet" href="/css/base.css">
 <style>
   .perfil { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; align-items: start; }
@@ -96,13 +96,13 @@
             <button type="button" role="radio" data-tema="claro">Claro</button>
           </div>
           <div class="opciones">
-            <label class="opcion"><input type="checkbox" id="experto"><span>Modo experto<small>Esconde explicaciones y ejemplos en la cabina.</small></span></label>
+            <label class="opcion"><input type="checkbox" id="experto"><span>Modo Completo<small>Todas las herramientas en todas las páginas y menos explicaciones. Apagado es el modo Sencillo: lo necesario, con todo explicado.</small></span></label>
             <label class="opcion"><input type="checkbox" id="sinc"><span>Usar las mismas preferencias en todas mis computadoras
               <small>Lo que cambies aquí o en la cabina te sigue a donde entres con tu cuenta.</small></span></label>
           </div>
           <span class="chico">Lo que te sigue:</span>
           <ul class="que-sigue">
-            <li>El tema claro u oscuro y el modo experto.</li>
+            <li>El tema claro u oscuro y el modo (Sencillo o Completo).</li>
             <li>Si tienes plegados Sugerencias, Para después y Lo último que pusiste.</li>
             <li>La vista previa de cada sala (Simulada u OBS en vivo).</li>
           </ul>

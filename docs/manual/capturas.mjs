@@ -66,7 +66,11 @@ await p.goto(B + '/perfil?demo'); await p.waitForTimeout(1200); await quitarDemo
 await foto(p, 'perfil');
 
 // Cámaras: un acomodo con marco, la conexión, la fila de la cabina y la guía de encuadre
-await p.goto(B + '/camaras?sala=demo&demo'); await p.waitForSelector('#plantillasDlg[open] .plantilla'); await quitarDemo(p);
+await p.goto(B + '/camaras?sala=demo&demo'); await p.waitForSelector('#pPasos:not([hidden])'); await quitarDemo(p); await p.waitForTimeout(800);
+await foto(p, 'camaras-pasos');
+await p.click('#modoCam [data-modo=experto]'); await p.waitForTimeout(500);
+if (!(await p.$('#plantillasDlg[open]'))) await p.click('#nuevoAcomodo');
+await p.waitForSelector('#plantillasDlg[open] .plantilla');
 await p.locator('.plantilla', { hasText: 'Una grande y dos chicas' }).click(); await p.waitForTimeout(300);
 await p.click('#menuCam >> text=Cámaras de OBS');
 const nombres = ['Púlpito', 'General', 'Coro'], enObs = ['Iriun 1', 'Iriun 2', 'Celular coro'];

@@ -24,7 +24,7 @@ import { anunciar } from '/js/presencia.js';
 import '/js/errores.js';
 import { createBanner, createLayers, createScreen, applyScreenDesign, fitStage, LETREROS, mergeDesign, apilar } from '/js/render.js';
 import { crearCapa, normalizar, acomodoActivo } from '/js/camaras.js';
-import { crearControlObs } from '/js/camaras-obs.js';
+import { crearControlObs, VERSION_CAMARAS } from '/js/camaras-obs.js';
 import { atender } from '/js/obs-puente.js';
 
 if (qs.has('preview')) document.body.classList.add(qs.get('preview') === 'cam' ? 'camara' : 'preview');
@@ -117,7 +117,8 @@ function camarasAlAire() {
   aplicado = firma;
   control.aplicar(acomodo, cfg).then(r => { ultimoReporte = r; }, err => { ultimoReporte = { error: err.message }; console.warn('Cámaras:', err.message); });
 }
-if (control) atender(roomId(), async (tipo, datos) => {
+if (control) atender(roomId(), qs.get('clave') || '', async (tipo, datos) => {
+  if (tipo === 'hola') { const o = control.obs; return { version: VERSION_CAMARAS, conectado: o.listo, codigo: o.listo ? '' : o.codigo, conClave: o.conClave }; }
   const r = await control.responder(tipo, datos, camaras);
   return tipo === 'estado' ? { ...r, ultimo: ultimoReporte } : r;
 });

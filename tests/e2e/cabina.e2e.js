@@ -536,10 +536,24 @@ test('cámaras: se arma un acomodo, la cabina lo elige y OBS acomoda las cámara
     const fuente = await abrir('/overlay?sala=demo&demo&capa=camaras&clave=secreto&puerto=4467');
     const graficos = await abrir('/overlay?sala=demo&demo');
     const ed = await abrir('/camaras?sala=demo&demo');
-    // Sin acomodos, ofrece las plantillas base
+    // Arranca en "Paso a paso"; en Experto, sin acomodos, ofrece las plantillas base
+    await ed.waitForSelector('#pPasos:not([hidden])');
+    await ed.click('#modoCam [data-modo=experto]');
+    await ed.waitForFunction(() => !document.querySelector('#nuevoAcomodo').disabled);
+    await ed.waitForTimeout(300);
+    if (!(await ed.$('#plantillasDlg[open]'))) await ed.click('#nuevoAcomodo');
     await ed.waitForSelector('#plantillasDlg[open] .plantilla');
     await ed.locator('.plantilla', { hasText: 'Lado a lado con marco' }).click();
     assert.equal(await ed.locator('#ranuras .ranura').count(), 2);
+    // Sin la contraseña, la página no puede preguntarle nada a OBS (todo va cifrado con ella)
+    await ed.click('#menuCam >> text=Cámaras de OBS');
+    await ed.click('#traerNombres');
+    await ed.waitForFunction(() => /contraseña de OBS/.test(document.querySelector('#nombresMsg').textContent));
+    await ed.click('#menuCam >> text=Conexión y guía');
+    await ed.fill('#clave', 'otra');
+    await ed.click('#revisar');
+    await ed.waitForFunction(() => /no contestó con esa contraseña/.test(document.querySelector('#estadoObs').textContent), null, { timeout: 9000 });
+    await ed.fill('#clave', 'secreto');
     await ed.click('#menuCam >> text=Cámaras de OBS');
     const enObs = ed.locator('#fuentes input[list=nombresObs]');
     await enObs.nth(0).fill('Iriun 1'); await enObs.nth(1).fill('Iriun 2');
@@ -601,5 +615,48 @@ test('cámaras: se arma un acomodo, la cabina lo elige y OBS acomoda las cámara
     assert.ok(await guia.locator('.guia-seguro').count());
     assert.deepEqual(errores, []);
     await fuente.close(); await ctx.close();
+  } finally { await obs.cerrar(); }
+});
+
+test('cámaras paso a paso: conectar, elegir cámaras y acomodos, guardar, y la cabina tiene los botones', async () => {
+  const { obsFalso } = await import('./obs-falso.mjs');
+  const obs = obsFalso({ puerto: 4468, clave: 'secreto' });
+  try {
+    const { ctx, abrir, errores } = await nuevo();
+    await abrir('/overlay?sala=demo&demo&capa=camaras&clave=secreto&puerto=4468');
+    const ed = await abrir('/camaras?sala=demo&demo');
+    await ed.waitForSelector('#pPasos:not([hidden]) #pasoCuerpo input[type=password]');
+    // 1. Conectar
+    await ed.fill('#pasoCuerpo input[type=password]', 'secreto');
+    await ed.click('#pasoCuerpo >> text=Revisar que funcione');
+    await ed.waitForFunction(() => /Listo/.test(document.querySelector('#pEstado').textContent));
+    // 2. Las cámaras: se proponen las que parecen cámara; la de otra escena trae aviso
+    await ed.click('#pasoSigue');
+    await ed.waitForSelector('.cam-opcion');
+    const marcadas = await ed.$$eval('.cam-opcion.marcada b', bs => bs.map(b => b.textContent));
+    assert.deepEqual(marcadas, ['Iriun 1', 'Iriun 2', 'Cámara del coro']);
+    assert.match(await ed.textContent('#avisoEscena'), /Agregar existente/);
+    await ed.locator('.cam-opcion', { hasText: 'Cámara del coro' }).locator('input[type=checkbox]').uncheck();
+    await ed.locator('.cam-opcion', { hasText: 'Iriun 1' }).locator('input.campo').fill('Púlpito');
+    // 3. Cómo se ven (solo las que caben con 2 cámaras)
+    await ed.click('#pasoSigue');
+    assert.equal(await ed.locator('.plantilla', { hasText: 'Cuatro cuadros' }).count(), 0);
+    await ed.locator('.plantilla', { hasText: 'Lado a lado con marco' }).click();
+    await ed.locator('.plantilla', { hasText: 'Una cámara' }).click();
+    // 4. Ajustar y 5. Guardar
+    await ed.click('#pasoSigue');
+    await ed.waitForSelector('#pasoCuerpo >> text=Probar en OBS');
+    await ed.click('#pasoSigue');
+    await ed.click('#pasoCuerpo button:has-text("Guardar")');
+    await ed.waitForSelector('#pasoCuerpo .paso-caja:not([hidden]) >> text=Ir a la cabina');
+    const cab = await abrir(sala());
+    await cab.waitForSelector('#camFila:not([hidden])');
+    assert.deepEqual(await cab.$$eval('#camBotones button', bs => bs.map(b => b.textContent)), ['Lado a lado con marco', 'Una cámara']);
+    await cab.click('#camBotones button:has-text("Una cámara")');
+    const it = n => obs.items.find(i => i.sourceName === n);
+    for (let i = 0; i < 40 && it('Iriun 1').t.boundsWidth !== 1920; i++) await cab.waitForTimeout(100);
+    assert.equal(it('Iriun 1').t.boundsWidth, 1920);
+    assert.deepEqual(errores, []);
+    await ctx.close();
   } finally { await obs.cerrar(); }
 });

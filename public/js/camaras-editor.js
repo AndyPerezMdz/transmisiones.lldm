@@ -7,7 +7,7 @@ import { createTurno } from './turno.js';
 import { $, el, toast, mountNav, modal, absolute, withDemo } from './ui.js';
 import { createBanner, fitStage, LETREROS, mergeDesign } from './render.js';
 import { PLANTILLAS, W, H, normalizar, desdePlantilla, acomodoLimpio, ranuraLimpia, nuevoId, crearCapa } from './camaras.js';
-import { preguntar } from './obs-puente.js';
+import { preguntar, FaltaClave } from './obs-puente.js';
 import { VERSION_CAMARAS } from './camaras-obs.js';
 const VIEJA = 'La fuente “Cámaras” de OBS tiene una versión anterior de la página. En OBS: clic derecho en la fuente “Cámaras” → Propiedades → Actualizar caché de la página actual.';
 
@@ -19,6 +19,23 @@ let sb = null, userId = 'demo', readOnly = false;
 let vista = 'acomodo', actual = 0, sel = 0;   // qué panel, qué acomodo y qué cámara de ese acomodo
 const clone = v => JSON.parse(JSON.stringify(v));
 const ac = () => cam.acomodos[actual];
+
+// Preguntas a la fuente "Cámaras" de OBS: van cifradas con la contraseña de OBS que escriben aquí.
+const claveActual = () => $('clave').value;
+const pregunta = (tipo, datos = {}, ms = 5000) => preguntar(room, tipo, datos, { ms, clave: claveActual() });
+// Revisa la conexión paso por paso para decir exactamente qué falta.
+async function revisarConexion() {
+  let h;
+  try { h = await preguntar(room, 'hola', {}, { ms: 5000 }); }
+  catch (err) { return { ok: false, texto: /desconocida/i.test(err.message) ? VIEJA : err.message }; }
+  if ((h.version || 1) < VERSION_CAMARAS) return { ok: false, texto: VIEJA };
+  if (!h.conectado) return { ok: false, texto: explicaEstado(h) };
+  if (!claveActual()) return { ok: false, texto: 'La fuente “Cámaras” ya está conectada a OBS. Escribe aquí la misma contraseña para que esta página también pueda hablar con OBS.' };
+  try {
+    const e = await pregunta('estado');
+    return { ok: true, e, texto: `Conectado a OBS. Escena al aire: “${e.escena}”${e.lienzo ? ` · lienzo ${e.lienzo.w} × ${e.lienzo.h}` : ''}.` };
+  } catch (err) { return { ok: false, texto: err.message }; }
+}
 
 // ---------- Lienzo ----------
 const stage = $('camStage'), box = $('camBox');
@@ -181,7 +198,7 @@ $('probar').onclick = async () => {
     msg.textContent = 'Listo: OBS debe estar acomodándose. Si no se mueve nada, revisa Conexión y guía.';
     if (!demo) setTimeout(async () => {
       try {
-        const e = await preguntar(room, 'estado');
+        const e = await pregunta('estado');
         const u = e.ultimo;
         if (!e.conectado) msg.textContent = explicaEstado(e);
         else if (u?.error) msg.textContent = 'OBS respondió con un error: ' + u.error;
@@ -201,7 +218,7 @@ $('leerObs').onclick = async () => {
   const msg = $('probarMsg');
   msg.textContent = 'Preguntando a OBS…';
   try {
-    const r = await preguntar(room, 'leer');
+    const r = await pregunta('leer');
     if (!r.ranuras.length) { msg.textContent = `En la escena “${r.escena}” no encontré prendida ninguna de las cámaras de la lista. Revisa sus nombres en Cámaras de OBS.`; return; }
     if (!(await modal({ title: 'Copiar de OBS', text: `Encontré ${r.ranuras.length} ${r.ranuras.length === 1 ? 'cámara' : 'cámaras'} en “${r.escena}”. Este acomodo tomará sus lugares (el marco y el fondo se quedan).`, ok: 'Copiar' }))) { msg.textContent = ''; return; }
     ac().ranuras = r.ranuras.map(x => ranuraLimpia(x, cam.fuentes)); sel = 0;
@@ -241,7 +258,7 @@ $('masFuente').onclick = () => {
 $('traerNombres').onclick = async () => {
   $('nombresMsg').textContent = 'Preguntando a OBS…';
   try {
-    const r = await preguntar(room, 'fuentes');
+    const r = await pregunta('fuentes');
     const todas = [...new Set([...r.nombres, ...(r.todas || [])])];
     $('nombresObs').replaceChildren(...todas.map(n => new Option(n, n)));
     const fuera = (r.todas || []).filter(n => !r.nombres.includes(n));
@@ -286,14 +303,8 @@ document.querySelectorAll('[data-copiar]').forEach(b => b.onclick = async () => 
 });
 $('revisar').onclick = async () => {
   const p = $('estadoObs'); p.textContent = 'Preguntando…'; p.dataset.ok = '';
-  try {
-    const e = await preguntar(room, 'estado');
-    const vieja = e.conectado && (e.version || 1) < VERSION_CAMARAS;
-    p.dataset.ok = e.conectado && !vieja ? 'si' : 'no';
-    if (vieja) { p.textContent = 'Conectado, pero ' + VIEJA.charAt(0).toLowerCase() + VIEJA.slice(1); return; }
-    p.textContent = e.conectado ? `Conectado a OBS. Escena al aire: “${e.escena}”${e.lienzo ? ` · lienzo ${e.lienzo.w} × ${e.lienzo.h}` : ''}.`
-      : explicaEstado(e);
-  } catch (err) { p.dataset.ok = 'no'; p.textContent = err.message; }
+  const r = await revisarConexion();
+  p.dataset.ok = r.ok ? 'si' : 'no'; p.textContent = r.texto;
 };
 function pintaConexion() {
   enlaces(); revisaCopia();
@@ -360,6 +371,7 @@ stage.addEventListener('pointerdown', e => {
     const r = ac().ranuras[sel];
     drag = { r, x: r.x, y: r.y, x0: e.clientX, y0: e.clientY, k };
     pintaRanuras(); dibuja();
+    if (modo === 'pasos') pintaPasos();
   }
   e.preventDefault();
   stage.setPointerCapture(e.pointerId);
@@ -420,11 +432,12 @@ async function pedirFotos() {
   const quiero = [...new Set(a.ranuras.map(r => r.fuente))].map(id => cam.fuentes.find(f => f.id === id)).filter(f => f?.obs);
   if (!quiero.length) { $('vivoMsg').hidden = false; $('vivoMsg').textContent = 'Para ver las cámaras en vivo, escribe su nombre de OBS en Cámaras de OBS.'; return; }
   pidiendo = true;
-  const res = await Promise.allSettled(quiero.map(async f => { const r = await preguntar(room, 'foto', { nombre: f.obs }, 4000); fotosVivo[f.id] = await cargar(r.url); }));
+  const res = await Promise.allSettled(quiero.map(async f => { const r = await pregunta('foto', { nombre: f.obs }, 4000); fotosVivo[f.id] = await cargar(r.url); }));
   pidiendo = false;
   const malas = res.filter(r => r.status === 'rejected');
   fallos = malas.length === res.length ? fallos + 1 : 0;
   $('vivoMsg').hidden = !malas.length || fallos < 2 && malas.length === res.length;
+  if (malas.some(m => m.reason instanceof FaltaClave)) { $('vivoMsg').hidden = false; $('vivoMsg').textContent = 'Para ver las cámaras en vivo, escribe la contraseña de OBS en Conexión y guía.'; return; }
   const motivo = m => /desconocida/i.test(m) ? VIEJA : /No contestó/.test(m) ? 'No contestó la fuente “Cámaras” de OBS (revisa en Conexión y guía que esté en OBS y conectada).' : 'OBS dice: ' + m;
   if (malas.length) $('vivoMsg').textContent = malas.length === res.length
     ? 'No llegan las cámaras. ' + motivo(malas[0].reason?.message || '')
@@ -434,19 +447,224 @@ async function pedirFotos() {
 setInterval(pedirFotos, 1500);
 $('camVivo').onchange = () => { if (!$('camVivo').checked) { for (const k of Object.keys(fotosVivo)) delete fotosVivo[k]; $('vivoMsg').hidden = true; capa.pintar(null, cam); dibuja(); } else pedirFotos(); };
 
+
+// ---------- Modo "Paso a paso": lo mínimo, explicado en orden ----------
+// "Experto" es la página completa. La elección se guarda (y sigue a la persona, ver perfil-datos.js).
+const MODO_KEY = 'camaras-modo';
+let modo = (() => { try { const m = localStorage.getItem(MODO_KEY); if (m === 'pasos' || m === 'experto') return m;
+  return JSON.parse(localStorage.getItem('cabina-experto') || '{}')?.on ? 'experto' : 'pasos'; } catch { return 'pasos'; } })();
+let paso = 1, pasoListo = { 1: false }, fuentesObs = null;
+const PASOS = ['Conectar OBS', 'Tus cámaras', 'Cómo se ven', 'Ajustar', 'Guardar'];
+const h = (tag, attrs, ...hijos) => el(tag, attrs, ...hijos);
+const html = (tag, attrs, texto) => { const n = el(tag, attrs); n.innerHTML = texto; return n; };
+$('modoCam').addEventListener('click', e => { const b = e.target.closest('[data-modo]'); if (b) ponerModo(b.dataset.modo); });
+function ponerModo(m) {
+  modo = m; try { localStorage.setItem(MODO_KEY, m); } catch {}
+  for (const b of $('modoCam').children) b.classList.toggle('activo', b.dataset.modo === m);
+  document.body.classList.toggle('modo-pasos', m === 'pasos');
+  if (m === 'pasos') irPaso(cam.acomodos.length ? 4 : 1, true); else { vista = cam.acomodos.length ? 'acomodo' : 'fuentes'; todo(); }
+}
+function irPaso(n, sinRevisar) {
+  paso = Math.max(1, Math.min(5, n));
+  vista = paso === 4 && cam.acomodos.length ? 'acomodo' : 'conexion';
+  todo();
+  if (paso === 1 && !sinRevisar && claveActual()) revisarPaso1();
+  if (paso === 2 && !fuentesObs) traerFuentesPaso();
+}
+function pintaNav() {
+  $('pasosNav').replaceChildren(...PASOS.map((t, i) => h('li', { class: (i + 1 === paso ? 'activo' : '') + (i + 1 < paso ? ' hecho' : '') },
+    h('button', { type: 'button', onclick: () => irPaso(i + 1) }, h('b', { text: String(i + 1) }), h('span', { text: t })))));
+}
+function pintaPasos() {
+  pintaNav();
+  const c = $('pasoCuerpo'); c.replaceChildren();
+  $('pasoAtras').hidden = paso === 1;
+  $('pasoSigue').hidden = paso === 5;
+  $('pasoSaltar').hidden = paso !== 1;
+  $('pasoSigue').disabled = readOnly;
+  ({ 1: paso1, 2: paso2, 3: paso3, 4: paso4, 5: paso5 })[paso](c);
+}
+$('pasoAtras').onclick = () => irPaso(paso - 1);
+$('pasoSaltar').onclick = () => irPaso(2);
+$('pasoSigue').onclick = () => {
+  if (paso === 2 && !aplicarCamarasPaso()) return;
+  if (paso === 3 && !aplicarPlantillasPaso()) return;
+  irPaso(paso + 1);
+};
+
+// 1. Conectar OBS
+async function revisarPaso1() {
+  const p = $('pEstado'); if (!p) return;
+  p.textContent = 'Revisando…'; p.dataset.ok = '';
+  const r = await revisarConexion();
+  if (!$('pEstado')) return;
+  pasoListo[1] = r.ok; p.dataset.ok = r.ok ? 'si' : 'no';
+  p.textContent = r.ok ? '¡Listo! La cabina ya puede hablar con OBS. Presiona Siguiente.' : r.texto;
+}
+function paso1(c) {
+  const clave = h('input', { class: 'campo', type: 'password', autocomplete: 'off', placeholder: 'Pega aquí la contraseña', value: claveActual() });
+  const copiar = h('button', { type: 'button', class: 'btn btn-oro', 'data-icon': 'copiar', 'data-icon-size': 15, text: 'Copiar el enlace', disabled: !claveActual() });
+  clave.oninput = () => { $('clave').value = clave.value; $('clave').dispatchEvent(new Event('input')); copiar.disabled = !clave.value; };
+  copiar.onclick = async () => {
+    enlaces();
+    copiadoCon = huella(claveActual()); try { localStorage.setItem('camaras-obs-copiado:' + room, copiadoCon); } catch {}
+    try { await navigator.clipboard.writeText($('urlCamaras').value); toast('Enlace copiado. Ahora pégalo en OBS.', 'ok'); }
+    catch { toast('No se pudo copiar solo. Cópialo desde Experto → Conexión y guía.', 'info'); }
+  };
+  c.append(
+    h('h2', { text: 'Deja que la cabina entre a OBS' }),
+    html('p', { class: 'ayuda' }, 'Así la cabina puede mover tus cámaras. Se hace <b>una sola vez</b>, en la laptop donde está OBS.'),
+    html('ol', { class: 'pasos-obs' }, `<li>En OBS, en el menú de arriba: <b>Herramientas → Configuración del servidor WebSocket</b>.</li>
+      <li>Marca <b>Activar servidor WebSocket</b>.</li>
+      <li>Presiona <b>Mostrar información de conexión</b> y copia la <b>Contraseña del servidor</b>.</li>`),
+    h('label', { class: 'etiqueta' }, '4. Pega aquí la contraseña', clave),
+    html('p', { class: 'chico' }, 'Se queda solo en esta computadora: no se sube a internet.'),
+    h('div', {}, h('span', { class: 'etiqueta', text: '5. Copia este enlace' }), copiar),
+    html('ol', { class: 'pasos-obs', start: 6 }, `<li>En OBS, en la escena donde están tus cámaras: abajo, en <b>Fuentes</b>, presiona <b>+</b> → <b>Navegador</b>. Ponle de nombre <b>Cámaras</b> y presiona <b>Aceptar</b>.</li>
+      <li>Borra lo que dice en <b>URL</b> y pega el enlace. Pon <b>Ancho 1920</b> y <b>Alto 1080</b>. Presiona <b>Aceptar</b>.</li>
+      <li>En la lista de Fuentes, arrastra <b>Cámaras</b> hasta abajo, debajo de tus cámaras.</li>`),
+    h('button', { type: 'button', class: 'btn btn-sec', text: 'Revisar que funcione', onclick: revisarPaso1 }),
+    h('p', { class: 'chico estado-paso', id: 'pEstado', text: pasoListo[1] ? '¡Listo! La cabina ya puede hablar con OBS. Presiona Siguiente.' : '' }));
+  if (pasoListo[1]) $('pEstado').dataset.ok = 'si';
+}
+
+// 2. Tus cámaras
+const PARECE_CAMARA = /c[aá]m|cam|iriun|webcam|video|captur|celular|ndi|droid|obs.?cam|vdo|elgato|usb/i;
+async function traerFuentesPaso() {
+  fuentesObs = { cargando: true };
+  if (paso === 2) pintaPasos();
+  try {
+    const r = await pregunta('fuentes');
+    const todas = [...new Set([...r.nombres, ...(r.todas || [])])].filter(n => n !== 'Cámaras');
+    const ya = new Map(cam.fuentes.filter(f => f.obs).map(f => [f.obs, f]));
+    fuentesObs = { escena: r.escena, enEscena: new Set(r.nombres), lista: todas.map(n => ({ obs: n, marcada: ya.size ? ya.has(n) : PARECE_CAMARA.test(n), nombre: ya.get(n)?.nombre || n })) };
+  } catch (err) { fuentesObs = { error: err.message, lista: cam.fuentes.filter(f => f.obs).map(f => ({ obs: f.obs, marcada: true, nombre: f.nombre })) }; }
+  if (paso === 2) pintaPasos();
+}
+function paso2(c) {
+  c.append(h('h2', { text: '¿Cuáles son tus cámaras?' }));
+  if (!fuentesObs || fuentesObs.cargando) { c.append(h('p', { class: 'ayuda', text: 'Preguntándole a OBS qué fuentes tienes…' })); return; }
+  if (fuentesObs.error) c.append(h('p', { class: 'aviso-paso', text: 'No pude preguntarle a OBS (' + fuentesObs.error + '). Puedes regresar al paso 1, o escribir los nombres a mano, tal cual están en OBS.' }));
+  else c.append(html('p', { class: 'ayuda' }, 'Marca las fuentes de OBS que son <b>cámaras</b>. A cada una ponle un nombre fácil para la cabina (por ejemplo: <i>Púlpito</i>, <i>General</i>).'));
+  const lista = h('div', { class: 'lista-camaras' });
+  const pinta = () => {
+    lista.replaceChildren(...fuentesObs.lista.map(f => {
+      const chk = h('input', { type: 'checkbox' }); chk.checked = f.marcada;
+      chk.onchange = () => { f.marcada = chk.checked; pinta(); };
+      const nom = h('input', { class: 'campo', value: f.nombre, maxlength: 30, 'aria-label': 'Nombre en la cabina', disabled: !f.marcada });
+      nom.oninput = () => { f.nombre = nom.value; };
+      const fuera = fuentesObs.enEscena && !fuentesObs.enEscena.has(f.obs);
+      return h('div', { class: 'cam-opcion' + (f.marcada ? ' marcada' : '') },
+        h('label', { class: 'fila' }, chk, h('span', {}, h('b', { text: f.obs }), fuera ? h('small', { text: 'Está en otra escena' }) : null)), nom);
+    }));
+    const fueraMarcadas = fuentesObs.enEscena ? fuentesObs.lista.filter(f => f.marcada && !fuentesObs.enEscena.has(f.obs)) : [];
+    $('avisoEscena')?.remove();
+    if (fueraMarcadas.length) lista.after(html('p', { class: 'aviso-paso', id: 'avisoEscena' },
+      `Para acomodarlas juntas, todas tienen que estar en la escena al aire (<b>${fuentesObs.escena}</b>). En OBS, en esa escena: <b>+</b> → el tipo de tu cámara → <b>Agregar existente</b> → ${fueraMarcadas.map(f => '<b>' + f.obs + '</b>').join(', ')}. Es la misma cámara, no una copia.`));
+  };
+  c.append(lista); pinta();
+  const mano = h('input', { class: 'campo', placeholder: 'Nombre exacto de la fuente en OBS' });
+  c.append(h('div', { class: 'fila' }, mano, h('button', { type: 'button', class: 'btn btn-sec', text: 'Agregar', onclick: () => {
+    const n = mano.value.trim(); if (!n) return;
+    fuentesObs.lista.push({ obs: n, marcada: true, nombre: n }); mano.value = ''; pinta();
+  } })));
+  c.append(h('button', { type: 'button', class: 'btn btn-mini', text: 'Volver a preguntarle a OBS', onclick: traerFuentesPaso }));
+}
+function aplicarCamarasPaso() {
+  const elegidas = (fuentesObs?.lista || []).filter(f => f.marcada);
+  if (!elegidas.length) { toast('Marca al menos una cámara.', 'info'); return false; }
+  const antes = new Map(cam.fuentes.map(f => [f.obs, f]));
+  cam.fuentes = elegidas.slice(0, 8).map((f, i) => ({ id: antes.get(f.obs)?.id || nuevoId('c'), nombre: (f.nombre || f.obs).trim().slice(0, 30) || 'Cámara ' + (i + 1), obs: f.obs }));
+  const ids = new Set(cam.fuentes.map(f => f.id));
+  for (const a of cam.acomodos) for (const r of a.ranuras) if (!ids.has(r.fuente)) r.fuente = cam.fuentes[0].id;
+  changed(); return true;
+}
+
+// 3. Cómo se ven
+let elegidasPaso = null;
+function paso3(c) {
+  const n = cam.fuentes.length;
+  elegidasPaso ??= new Set(cam.acomodos.map(a => a.plantilla).filter(Boolean));
+  c.append(h('h2', { text: '¿Cómo quieres que se vean?' }),
+    html('p', { class: 'ayuda' }, `Cada opción será <b>un botón en la cabina</b>. Elige todas las que quieras usar. Tienes ${n} ${n === 1 ? 'cámara' : 'cámaras'}, así que te enseño las que caben.`));
+  const caben = Object.entries(PLANTILLAS).filter(([, p]) => Math.max(...p.ranuras.map(r => r[0])) < n);
+  const g = h('div', { class: 'plantillas' });
+  const pinta = () => g.replaceChildren(...caben.map(([id, p]) => h('button', { type: 'button', class: 'plantilla' + (elegidasPaso.has(id) ? ' elegida' : ''), 'aria-pressed': String(elegidasPaso.has(id)),
+    onclick: () => { elegidasPaso.has(id) ? elegidasPaso.delete(id) : elegidasPaso.add(id); pinta(); } }, miniPlantilla(p), h('b', { text: p.nombre }), h('small', { text: p.hint }))));
+  pinta(); c.append(g);
+  const otros = cam.acomodos.filter(a => !a.plantilla);
+  if (otros.length) c.append(h('p', { class: 'chico', text: `También tienes ${otros.length} hecho${otros.length > 1 ? 's' : ''} a mano (${otros.map(a => a.nombre).join(', ')}); se quedan.` }));
+}
+function aplicarPlantillasPaso() {
+  if (!elegidasPaso?.size && !cam.acomodos.some(a => !a.plantilla)) { toast('Elige al menos una.', 'info'); return false; }
+  cam.acomodos = cam.acomodos.filter(a => !a.plantilla || elegidasPaso.has(a.plantilla));
+  for (const id of elegidasPaso) if (!cam.acomodos.some(a => a.plantilla === id)) cam.acomodos.push(desdePlantilla(id, cam));
+  cam.fuentes = cam.fuentes.slice(0, 8);
+  actual = 0; sel = 0; changed(); return true;
+}
+
+// 4. Ajustar
+function paso4(c) {
+  const a = ac();
+  c.append(h('h2', { text: 'Ajusta cada uno' }));
+  if (!a) { c.append(h('p', { class: 'ayuda', text: 'Primero elige en el paso 3 cómo quieres que se vean.' })); return; }
+  c.append(h('div', { class: 'fila envuelve' }, ...cam.acomodos.map((x, i) => h('button', { type: 'button', class: 'chip' + (i === actual ? ' activo' : ''), text: x.nombre, onclick: () => { actual = i; sel = 0; todo(); } }))),
+    html('p', { class: 'ayuda' }, 'En el cuadro grande, <b>arrastra</b> cada cámara para moverla y <b>jala el círculo dorado</b> para hacerla más grande o más chica. Toca una cámara para ajustarla aquí abajo.'));
+  const r = a.ranuras[sel];
+  if (r) {
+    const cual = h('select', { class: 'campo' }, ...cam.fuentes.map(f => { const o = new Option(f.nombre, f.id); o.selected = f.id === r.fuente; return o; }));
+    cual.onchange = () => { r.fuente = cual.value; changed(); };
+    const rango = (k, min, max, step, txt) => { const i = h('input', { type: 'range', min, max, step, value: r[k] }); i.oninput = () => { r[k] = Number(i.value); changed(); }; return h('label', { class: 'etiqueta' }, txt, i); };
+    c.append(h('div', { class: 'paso-caja' }, h('label', { class: 'etiqueta' }, `Cámara ${sel + 1}: ¿cuál va aquí?`, cual),
+      rango('zoom', 1, 4, 0.05, 'Acercar'), rango('fx', 0, 1, 0.01, 'Mover la imagen a los lados'), rango('fy', 0, 1, 0.01, 'Mover la imagen arriba o abajo')));
+  }
+  const chips = (titulo, valor, ops, alElegir) => h('div', {}, h('span', { class: 'etiqueta', text: titulo }), h('div', { class: 'fila envuelve' },
+    ...ops.map(([v, t]) => h('button', { type: 'button', class: 'chip' + (valor === v ? ' activo' : ''), text: t, onclick: () => alElegir(v) }))));
+  c.append(chips('Marco', a.marco.tipo, [['ninguno', 'Sin marco'], ['linea', 'Una línea'], ['imagen', 'Mi propia imagen']], v => {
+    if (v === 'imagen') return $('marcoFile').click();
+    a.marco.tipo = v; changed(); pintaPasos();
+  }));
+  if (a.marco.tipo === 'linea') { const col = h('input', { type: 'color', class: 'campo', value: a.marco.color }); col.oninput = () => { a.marco.color = col.value; changed(); }; c.append(h('label', { class: 'etiqueta' }, 'Color de la línea', col)); }
+  c.append(chips('Lo de atrás (fondo)', a.fondo.tipo, [['ninguno', 'Nada'], ['color', 'Un color'], ['imagen', 'Mi propia imagen']], v => {
+    if (v === 'imagen') return $('fondoFile').click();
+    a.fondo.tipo = v; changed(); pintaPasos();
+  }));
+  if (a.fondo.tipo === 'color') { const col = h('input', { type: 'color', class: 'campo', value: a.fondo.color }); col.oninput = () => { a.fondo.color = col.value; changed(); }; c.append(h('label', { class: 'etiqueta' }, 'Color del fondo', col)); }
+  c.append(h('div', { class: 'paso-caja' }, html('p', { class: 'chico' }, '<b>Probar en OBS</b> mueve tus cámaras de verdad para que veas cómo queda. Hazlo cuando <b>no</b> estén transmitiendo.'),
+    h('button', { type: 'button', class: 'btn btn-oro', 'data-icon': 'play', 'data-icon-size': 15, text: 'Probar en OBS', onclick: () => $('probar').click() }),
+    h('p', { class: 'chico', id: 'pProbar', text: $('probarMsg').textContent })));
+}
+new MutationObserver(() => { const p = $('pProbar'); if (p) p.textContent = $('probarMsg').textContent; }).observe($('probarMsg'), { childList: true, characterData: true, subtree: true });
+
+// 5. Guardar
+function paso5(c) {
+  c.append(h('h2', { text: 'Guarda y listo' }), h('p', { class: 'ayuda', text: 'Estos serán los botones de la fila Cámaras en la cabina. Puedes cambiarles el nombre:' }));
+  cam.acomodos.forEach(a => { const i = h('input', { class: 'campo', value: a.nombre, maxlength: 40 }); i.oninput = () => { a.nombre = i.value.slice(0, 40) || 'Acomodo'; changed(); }; c.append(i); });
+  const listo = h('div', { class: 'paso-caja', hidden: JSON.stringify(cam) !== savedJson || !cam.acomodos.length });
+  listo.append(html('p', {}, `<b>¡Listo!</b> En la cabina, abajo del video, está la fila <b>Cámaras</b> con: ${cam.acomodos.map(a => '<b>' + a.nombre + '</b>').join(', ')}. Un clic y OBS acomoda las cámaras.`),
+    h('a', { class: 'btn btn-sec', href: withDemo('/control', { sala: qs.get('sala') }), text: 'Ir a la cabina' }));
+  c.append(h('button', { type: 'button', class: 'btn btn-primario btn-bloque', text: 'Guardar', disabled: readOnly || JSON.stringify(cam) === savedJson,
+    onclick: async () => { await $('btnSave').onclick(); pintaPasos(); } }), listo,
+    html('p', { class: 'chico' }, '¿Quieres algo más fino (números exactos, marcos con esquinas, guía de encuadre)? Cámbiate arriba a <b>Experto</b>.'));
+}
+
 // ---------- Todo junto ----------
 function todo() {
   if (vista === 'acomodo' && !ac()) vista = cam.acomodos.length ? 'acomodo' : 'fuentes';
   actual = Math.min(actual, Math.max(0, cam.acomodos.length - 1));
-  $('pAcomodo').hidden = vista !== 'acomodo';
-  $('pFuentes').hidden = vista !== 'fuentes';
-  $('pConexion').hidden = vista !== 'conexion';
+  const pasos = modo === 'pasos';
+  $('pAcomodo').hidden = pasos || vista !== 'acomodo';
+  $('pFuentes').hidden = pasos || vista !== 'fuentes';
+  $('pConexion').hidden = pasos || vista !== 'conexion';
+  $('pPasos').hidden = !pasos;
+  $('pasosNav').hidden = !pasos;
   $('camHint').hidden = vista !== 'acomodo';
   box.classList.toggle('con-ejemplos', vista === 'acomodo');
   pintaMenu();
   if (vista === 'acomodo') pintaAcomodo();
   if (vista === 'fuentes') pintaFuentes();
   if (vista === 'conexion') pintaConexion();
+  if (pasos) pintaPasos();
   dibuja();
 }
 function changed() {
@@ -522,7 +740,7 @@ function aplicarRemoto(d) { disenoGuardado = d || {}; dibujaLetreros(); if (read
     if (lugar) LETREROS.ubicacion.sample = ['Transmitiendo desde', lugar];
   } catch (err) { toast(err.message); }
   vista = cam.acomodos.length ? 'acomodo' : 'fuentes';
-  fit(); dibujaLetreros(); todo(); changed();
+  fit(); dibujaLetreros(); ponerModo(modo); changed();
   try { if (qs.get('sala') && localStorage.getItem(OBS_KEY) === '1') fondoObs(true); } catch {}
   subscribe(room, () => {}, aplicarRemoto);
   if (sinPapel) {
@@ -539,7 +757,7 @@ function aplicarRemoto(d) { disenoGuardado = d || {}; dibujaLetreros(); if (read
     if (st.mine) {
       const estaba = readOnly; setReadOnly(false, st);
       if (estaba && !eraPrimera) { await recargar(); toast('Ya es tu turno: puedes editar.', 'ok'); }
-      if (eraPrimera && !cam.acomodos.length) elegirPlantilla();
+      if (eraPrimera && !cam.acomodos.length && modo === 'experto') elegirPlantilla();
       tenia = true;
     } else {
       const perdio = tenia && !readOnly;

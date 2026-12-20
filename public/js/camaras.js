@@ -40,6 +40,7 @@ export function acomodoLimpio(a = {}, fuentes = []) {
   return {
     id: typeof a.id === 'string' && a.id ? a.id : nuevoId('a'),
     nombre: String(a.nombre || 'Acomodo').slice(0, 40),
+    plantilla: PLANTILLAS[a.plantilla] ? a.plantilla : '',
     ranuras: (Array.isArray(a.ranuras) ? a.ranuras : []).slice(0, 8).map(r => ranuraLimpia(r, fuentes)),
     marco: { ...MARCO_BASE, ...(isObj(a.marco) ? a.marco : {}) },
     fondo: { ...FONDO_BASE, ...(isObj(a.fondo) ? a.fondo : {}) },
@@ -64,14 +65,15 @@ export function normalizar(c) {
 }
 // Un acomodo nuevo a partir de una plantilla base (las cámaras que falten se agregan).
 export function desdePlantilla(id, camaras) {
-  const p = PLANTILLAS[id] || PLANTILLAS.completa;
+  if (!PLANTILLAS[id]) id = 'completa';
+  const p = PLANTILLAS[id];
   const faltan = Math.max(...p.ranuras.map(r => r[0])) + 1 - camaras.fuentes.length;
   for (let i = 0; i < faltan; i++) {
     const n = camaras.fuentes.length + 1;
     camaras.fuentes.push({ id: nuevoId('c'), nombre: 'Cámara ' + n, obs: '' });
   }
   return acomodoLimpio({
-    nombre: p.nombre,
+    nombre: p.nombre, plantilla: id,
     ranuras: p.ranuras.map(([i, x, y, w, h]) => ({ fuente: camaras.fuentes[i].id, x, y, w, h })),
     marco: p.marco, fondo: p.fondo
   }, camaras.fuentes);

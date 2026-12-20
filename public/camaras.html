@@ -27,10 +27,15 @@
     <div>
       <h1>Cámaras</h1>
       <p class="ayuda">Arma los <b>acomodos</b> de cámaras (una sola, lado a lado, con recuadro…) con su marco y su fondo. Desde la cabina eliges cuál sale, y OBS acomoda las cámaras solo.</p>
+      <div class="segmento modo-cam" id="modoCam" role="tablist" aria-label="Cómo quieres armarlos">
+        <button type="button" data-modo="pasos" role="tab">Paso a paso</button>
+        <button type="button" data-modo="experto" role="tab">Experto</button>
+      </div>
       <p class="aviso-compu">Los acomodos se arman mejor en una computadora: aquí la vista previa queda chica. Sirve para revisar y hacer ajustes pequeños.</p>
     </div>
   </div>
 
+  <ol class="pasos-cam" id="pasosNav" hidden></ol>
   <div class="diseno-layout">
   <nav class="panel tarjeta menu-diseno" id="menuCam" aria-label="Qué editar"></nav>
   <div class="diseno-main">
@@ -50,6 +55,17 @@
       <p class="chico" id="vivoMsg" hidden></p>
       <p class="chico con-icono" id="camHint" data-icon="mover" data-icon-size="15">Arrastra cada cámara para moverla y jala el círculo dorado para cambiar su tamaño (guarda la forma; con Shift la cambias libre). Con las flechas del teclado la mueves de a poquito.</p>
     </div>
+
+    <!-- Paso a paso -->
+    <aside class="panel tarjeta paso-panel" id="pPasos" hidden>
+      <div id="pasoCuerpo" class="grupo"></div>
+      <div class="paso-pie">
+        <button type="button" class="btn btn-sec" id="pasoAtras">Atrás</button>
+        <span class="crece"></span>
+        <button type="button" class="btn btn-mini" id="pasoSaltar" hidden>Saltar por ahora</button>
+        <button type="button" class="btn btn-primario" id="pasoSigue">Siguiente</button>
+      </div>
+    </aside>
 
     <!-- Un acomodo -->
     <aside class="panel tarjeta" id="pAcomodo" hidden>
@@ -134,7 +150,7 @@
         <li>En OBS: <b>Herramientas → Configuración del servidor WebSocket</b>. Marca <b>Activar servidor WebSocket</b> y presiona <b>Mostrar información de conexión</b> para ver la contraseña.</li>
         <li>Pega aquí la contraseña. <span class="chico">No se sube a internet: solo sirve para armar el enlace.</span>
           <input class="campo" id="clave" type="password" autocomplete="off" placeholder="Contraseña del servidor WebSocket">
-          <label class="fila chico"><input type="checkbox" id="recordarClave"> Recordarla en esta computadora</label>
+          <label class="fila chico"><input type="checkbox" id="recordarClave" checked> Recordarla en esta computadora</label>
           <p class="aviso-clave" id="avisoClave" hidden>Cambiaste la contraseña después de copiar el enlace. Presiona <b>Copiar</b> otra vez y reemplaza la URL en la fuente “Cámaras” de OBS (doble clic en la fuente → URL).</p></li>
         <li>En OBS: Fuentes → <b>+</b> → <b>Navegador</b> → pega este enlace, 1920 × 1080, y ponla <b>hasta abajo</b>, debajo de las cámaras:
           <div class="copiar-fila"><input class="campo" id="urlCamaras" readonly><button type="button" class="btn btn-sec" data-copiar="urlCamaras" data-icon="copiar" data-icon-size="15">Copiar</button></div></li>

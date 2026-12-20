@@ -4,7 +4,7 @@ import { conectarObs } from './obs-ws.js';
 import { transformar, desdeTransform, mezclar } from './camaras.js';
 
 // Sube cada vez que la fuente aprende algo nuevo: la página avisa si la de OBS es vieja (le falta Actualizar caché).
-export const VERSION_CAMARAS = 2;
+export const VERSION_CAMARAS = 3;
 const ease = u => u * u * (3 - 2 * u);
 // Dónde está ahora la cámara, como caja de arriba a la izquierda (aunque la hayan acomodado a mano, sin "bounds"),
 // para que la animación salga de su lugar real.

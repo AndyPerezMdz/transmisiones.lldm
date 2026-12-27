@@ -654,3 +654,6 @@ body.solo-ver :is(.orden-pasos, #ordenEditar, #sigueFila .btn, #previoPoner) { p
 .nota-turno { padding: 12px 14px; border-radius: 12px; background: var(--campo); border-left: 3px solid var(--oro); display: flex; flex-direction: column; gap: 4px; }
 .nota-turno p { margin: 0; white-space: pre-wrap; }
 .listo-turno { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.directo-ip-ayuda { padding: 10px 12px; border-radius: 10px; background: var(--oro-suave); font-size: 13px; line-height: 1.45; }
+.directo-ip-ayuda ol { margin: 6px 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.directo-ip-ayuda[hidden] { display: none; }

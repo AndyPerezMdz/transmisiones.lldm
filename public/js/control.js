@@ -1538,7 +1538,7 @@ function directoForm() {
 function pintaDirecto() {
   const d = directoForm();
   $('directoOpcion').classList.toggle('apagado', !d.on);
-  $('directoOpcion').querySelector('.directo-red').hidden = d.donde !== 'otra';
+  for (const n of $('directoOpcion').querySelectorAll('.directo-red, .directo-ip-ayuda')) n.hidden = d.donde !== 'otra';
   const q = { sala: room };
   if (d.clave) q.clave = d.clave;
   if (d.puerto !== 4455) q.puerto = d.puerto;
@@ -1548,7 +1548,8 @@ form.addEventListener('input', e => { if (e.target.name?.startsWith('directo')) 
 form.addEventListener('change', e => { if (e.target.name?.startsWith('directo')) pintaDirecto(); });
 $('directoProbar').onclick = async () => {
   const d = directoForm();
-  if (d.donde === 'otra' && !hostDe(d)) { $('directoEstado').textContent = 'Escribe la dirección IP de la computadora de OBS.'; return; }
+  if (d.donde === 'otra' && !hostDe(d)) { $('directoEstado').textContent = 'Escribe la dirección IP de la computadora de OBS (abajo dice cómo saberla).'; return; }
+  if (d.donde === 'otra' && !/^\d{1,3}(\.\d{1,3}){3}$/.test(hostDe(d)) && !/^[a-z0-9.-]+$/i.test(hostDe(d))) { $('directoEstado').textContent = 'Esa dirección no parece una IP: debe ser como 192.168.1.20.'; return; }
   $('directoProbar').disabled = true;
   $('directoEstado').textContent = 'Probando…';
   const r = await probarDirecto(d);

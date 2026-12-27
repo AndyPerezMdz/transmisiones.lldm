@@ -405,6 +405,14 @@
           <label class="etiqueta directo-red">Dirección IP de la compu de OBS<input class="campo" name="directoHost" placeholder="192.168.1.20" inputmode="decimal" autocomplete="off"></label>
           <label class="etiqueta directo-puerto">Puerto<input class="campo" name="directoPuerto" type="number" min="1" max="65535" placeholder="4455"></label>
         </div>
+        <div class="directo-ip-ayuda">
+          <b>¿Cómo sé la IP?</b> Búscala en la computadora que tiene OBS, de cualquiera de estas dos formas:
+          <ol>
+            <li>En OBS: <b>Herramientas → Ajustes del servidor WebSocket → Mostrar información de conexión</b>. Copia lo que dice <b>IP del servidor</b> (y, de una vez, la contraseña).</li>
+            <li>En Windows: presiona la tecla <kbd>Windows</kbd>, escribe <b>cmd</b> y Enter; en la ventana negra escribe <b>ipconfig</b> y Enter. Es la <b>Dirección IPv4</b> del wifi o del cable (algo como 192.168.1.20).</li>
+          </ol>
+          <span class="chico">Se busca a mano porque el navegador, por seguridad, no deja que una página sepa la IP de otra computadora.</span>
+        </div>
         <label class="etiqueta">Contraseña del servidor WebSocket de OBS
           <input class="campo" name="directoClave" type="password" autocomplete="off" placeholder="Si OBS no pide contraseña, déjalo vacío">
           <span class="chico">Se guarda solo en esta computadora: no se sube a la nube.</span>

@@ -781,6 +781,10 @@ test('revisar el sistema: prueba silenciosa, simulacro, salud y arranque de un c
   await ov.waitForFunction(() => !document.querySelector('.lt.on'), null, { timeout: 8000 });
   assert.match(await cab.textContent('#revEventos'), /Simulacro: llegaron 6 de 6/);
   await cab.click('#revisionDlg [data-cerrar]');
+  // También está en el menú ⋯ de la barra de arriba, junto con la nota del turno y el arranque.
+  await cab.click('.nav-menu .menu-boton');
+  for (const id of ['#abrirRevision', '#abrirNota', '#irArranque']) assert.equal(await cab.isVisible('.nav-menu ' + id), true, id + ' en el menú');
+  await cab.keyboard.press('Escape');
   // Ya revisado: la barrita no vuelve a pedirlo.
   await cab.waitForFunction(() => !/no se ha revisado/.test(document.querySelector('#salud')?.textContent || ''), null, { timeout: 5000 });
 

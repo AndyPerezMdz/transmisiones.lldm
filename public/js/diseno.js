@@ -654,7 +654,7 @@ $('btnHistorial').onclick = async () => {
   $('historialDlg').showModal();
   if (demo) { ol.replaceChildren(el('li', { class: 'chico', text: 'En modo de prueba no se guarda historial.' })); return; }
   const { data, error } = await sb.from('disenos_historial').select('id, creado, quien').eq('room_id', room).order('creado', { ascending: false }).limit(40);
-  if (error) { ol.replaceChildren(el('li', { class: 'chico', text: /does not exist|relation/i.test(error.message) ? 'Falta correr el SQL nuevo (supabase/todo.sql) para tener historial.' : error.message })); return; }
+  if (error) { ol.replaceChildren(el('li', { class: 'chico', text: /does not exist|relation|schema cache|Could not find the table/i.test(error.message) ? 'Falta correr el SQL nuevo (supabase/todo.sql) para tener historial.' : error.message })); return; }
   if (!data.length) { ol.replaceChildren(el('li', { class: 'chico', text: 'Todavía no hay copias: se guardan a partir del próximo cambio.' })); return; }
   const actual = savedJson;
   ol.replaceChildren(...data.map((r, i) => {

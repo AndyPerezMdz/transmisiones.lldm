@@ -88,8 +88,10 @@ export async function myTeams() {
 }
 // ---------- Papeles ----------
 // Administrador: todo. Miembro: sus papeles (cabina, diseno, cantos); sin papeles es "Solo ver".
-export const PAPELES = { cabina: 'Cabina', diseno: 'Diseño', cantos: 'Cantos' };
-export const PAPELES_AYUDA = { cabina: 'pone cosas al aire', diseno: 'cambia letreros y logos', cantos: 'agrega y corrige cantos' };
+export const PAPELES = { cabina: 'Cabina', diseno: 'Diseño', cantos: 'Cantos', transmision: 'Transmitir' };
+export const PAPELES_AYUDA = { cabina: 'pone cosas al aire', diseno: 'cambia letreros y logos', cantos: 'agrega y corrige cantos', transmision: 've la página de YouTube: entra con la cuenta del canal, programa y empieza o termina el en vivo' };
+// Los que no se dan solos al invitar a alguien (hay que marcarlos a propósito).
+export const PAPELES_APARTE = ['transmision'];
 export const puede = (team, papel) => !!team && (team.role === 'admin' || team.permisos == null || team.permisos.includes(papel));
 export const papelesTexto = (role, permisos) => role === 'admin' ? 'Administrador'
   : permisos == null ? 'Miembro' : permisos.length ? permisos.map(p => PAPELES[p] || p).join(', ') : 'Solo ver';

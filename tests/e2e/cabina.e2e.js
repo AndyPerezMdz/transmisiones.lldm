@@ -909,5 +909,9 @@ test('transmisión de YouTube: entrar, programar, poner la clave en OBS, mandar 
   await p.click('#txTerminar'); await p.click('dialog[open] button[value=ok]');
   await p.waitForFunction(() => /Terminó/.test(document.querySelector('#txEstado').textContent), null, { timeout: 8000 });
   assert.equal(obs.transmite, false, 'al terminar, OBS deja de mandar');
+  // Salir de YouTube: se olvida el permiso y vuelve a pedir entrar.
+  await p.click('#txSalir');
+  await p.waitForSelector('#txSinCuenta:not([hidden])');
+  assert.equal(await p.isHidden('#txPaso4'), true);
   assert.deepEqual(errores, []);
 });

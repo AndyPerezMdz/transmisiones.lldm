@@ -1,5 +1,5 @@
 // Personas del equipo: invitar, cambiar permisos, quitar o salirse.
-import { demo, supa, requireSession, currentTeam, loadSongs, PAPELES, PAPELES_AYUDA, papelesTexto, puede } from './db.js';
+import { demo, supa, requireSession, currentTeam, loadSongs, PAPELES, PAPELES_AYUDA, papelesTexto, puede, PAPELES_APARTE } from './db.js';
 import { loadRoom, saveDesign } from './live.js';
 import { normalizeSong } from './song-text.js';
 import { $, el, toast, mountNav, modal, PALETTES, applyTheme, themeColors } from './ui.js';
@@ -14,7 +14,7 @@ let conPapeles = true; // false si todavía no se corre el SQL de papeles
 function editorPapeles({ role, permisos }, alCambiar) {
   const sel = el('select', { class: 'campo', title: 'Tipo', 'aria-label': 'Tipo' },
     el('option', { value: 'miembro', text: 'Miembro', selected: role !== 'admin' }), el('option', { value: 'admin', text: 'Administrador', selected: role === 'admin' }));
-  const actuales = new Set(permisos ?? Object.keys(PAPELES));
+  const actuales = new Set(permisos ?? Object.keys(PAPELES).filter(k => !PAPELES_APARTE.includes(k)));
   const checks = Object.entries(PAPELES).map(([k, n]) => {
     const c = el('input', { type: 'checkbox', value: k }); c.checked = actuales.has(k);
     return el('label', { class: 'papel', title: PAPELES_AYUDA[k] }, c, n);

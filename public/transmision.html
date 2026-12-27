@@ -50,6 +50,7 @@
       <p class="ayuda">El en vivo de YouTube desde aquí: lo programas, OBS queda listo con su clave y, el día del culto, mandas la señal y empiezas con un botón.</p>
     </div>
   </div>
+  <div class="tx-aviso" id="txSinPapel" hidden>Tu papel no te deja usar la transmisión de YouTube. Si lo necesitas, pídele a un administrador el papel <b>Transmitir</b> (en Equipo).</div>
   <div class="tx-aviso" id="txNoDisponible" hidden>Falta el ID de cliente de Google en <code>public/config.js</code> (YT_CLIENT_ID).</div>
   <div class="tx-pasos" id="txPasos">
     <section class="tarjeta tx-caja">
@@ -58,7 +59,10 @@
         <p class="ayuda">Entra con la cuenta del canal donde se transmite. Google pide permiso para administrar sus en vivo; no se guarda tu contraseña y el permiso se queda solo en esta pestaña (una hora).</p>
         <button class="btn btn-primario" id="txEntrar" type="button" data-icon="tv">Entrar con YouTube</button>
       </div>
-      <div class="tx-canal" id="txCanal" hidden><img id="txCanalFoto" alt=""><b id="txCanalNombre"></b><button class="btn btn-mini" id="txCambiar" type="button">Cambiar de cuenta</button></div>
+      <div class="tx-canal" id="txCanal" hidden><img id="txCanalFoto" alt=""><b id="txCanalNombre"></b>
+        <button class="btn btn-mini" id="txCambiar" type="button">Cambiar de cuenta</button>
+        <button class="btn btn-mini" id="txSalir" type="button" data-icon="salir" data-icon-size="14">Salir de YouTube</button></div>
+      <p class="chico" id="txSalirAyuda" hidden>Al terminar, presiona <b>Salir de YouTube</b> (sobre todo en una computadora que usan varios). Si cierras la pestaña, también se olvida el permiso.</p>
     </section>
 
     <section class="tarjeta tx-caja" id="txPaso2" hidden>

@@ -153,6 +153,7 @@ Si el receptor (DJI) va a la laptop de la transmisión y la cabina se maneja en 
 ### Transmisión de YouTube
 
 - Página `/transmision?sala=…` (menú ⋯ de la cabina). Usa la **YouTube Data API v3** con el ID de cliente de `config.js` (`YT_CLIENT_ID`, proyecto de Google Cloud con la API habilitada, cliente web con el origen del sitio y las cuentas del canal como *usuarios de prueba*).
+- **Quién la ve**: administradores y el papel **Transmitir** (`transmision` en `permisos`; SQL `20261227010000_transmision.sql`). No se da solo al invitar (`PAPELES_APARTE`). *Salir de YouTube* olvida el token y lo revoca en Google.
 - El permiso (token de Google Identity Services, alcance `youtube`) vive solo en la pestaña (`sessionStorage`, 1 h); no se guarda en la base. Si vence a media transmisión, no se esconde nada: pide volver a entrar.
 - Una transmisión (liveStream) **fija y reutilizable** llamada "Cabina en Vivo" por canal: su clave se pone en OBS una vez (`SetStreamServiceSettings`, RTMPS). Cada culto es un liveBroadcast programado y enganchado a ella, con inicio manual (`enableAutoStart: false`, sin monitor): *Mandar señal* (`StartStream`), revisar la salud del stream y *Empezar en vivo* (`transition live`); *Terminar* (`transition complete` + `StopStream`).
 - OBS se controla con `js/obs-control.js`: primero por la conexión directa; si no, por la fuente *Cámaras* (por internet, cifrado con la contraseña de OBS; solo `GetStreamStatus`, `StartStream`, `StopStream`, `Get/SetStreamServiceSettings`).

@@ -2,6 +2,10 @@
 // Para cada versión nueva: súbela en js/version.js (VERSION) y agrega aquí su entrada.
 // donde: en qué parte de la app está; ir: a qué página lleva el botón (se le agrega la sala abierta).
 export const NOVEDADES = [
+  { version: '1.10.1', fecha: '2026-12-27', titulo: 'Quién transmite', items: [
+    { icono: 'escudo', titulo: 'Papel Transmitir', texto: 'La transmisión de YouTube solo la ven los administradores y quien tenga el papel Transmitir. No se le da a nadie solo: un administrador lo marca en Equipo.', donde: 'Equipo → personas', ir: '/equipo' },
+    { icono: 'salir', titulo: 'Salir de YouTube', texto: 'En Transmisión, “Salir de YouTube” cierra la cuenta del canal en esa computadora (y le quita el permiso a la app).', donde: 'Transmisión → Cuenta de YouTube', ir: '/transmision' }
+  ] },
   { version: '1.10.0', fecha: '2026-12-27', titulo: 'YouTube desde la app', items: [
     { icono: 'tv', titulo: 'Transmisión de YouTube', texto: 'Entra con la cuenta del canal, programa el en vivo (título, hora, quién lo ve, miniatura), y la app le pone a OBS la clave de YouTube. El día del culto: Mandar señal, revisar que llegue bien y Empezar en vivo con un botón.', donde: 'Cabina → menú ⋯ → Transmisión de YouTube', ir: '/transmision' },
     { icono: 'camara', titulo: 'Sin marco', texto: 'En la fila de Cámaras de la cabina, “Sin marco” quita el marco y el fondo de la transmisión sin mover las cámaras. Si quedó prendida una prueba de Diseño → Cámaras, la cabina lo dice.', donde: 'Cabina → fila Cámaras', ir: '/control' },

@@ -13,6 +13,13 @@ export const ytDisponible = () => demo || !!YT_CLIENT_ID;
 let token = (() => { try { const t = JSON.parse(sessionStorage.getItem(TOKEN_KEY) || 'null'); return t && t.vence > Date.now() + 60000 ? t : null; } catch { return null; } })();
 export const conectado = () => demo ? !!sessionStorage.getItem('yt-demo') : !!token && token.vence > Date.now() + 30000;
 export function salir() { token = null; try { sessionStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem('yt-demo'); } catch {} }
+// Salir de verdad: además de olvidarlo aquí, le dice a Google que retire el permiso (se vuelve a pedir al entrar).
+export async function cerrarSesion() {
+  const t = token?.acceso;
+  salir();
+  if (!t || demo) return;
+  try { const google = window.google?.accounts?.oauth2 ? window.google : await cargarGis(); await new Promise(res => google.accounts.oauth2.revoke(t, res)); } catch {}
+}
 
 // ---------- Entrar con Google (Google Identity Services) ----------
 let gis = null;

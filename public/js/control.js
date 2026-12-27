@@ -1705,6 +1705,8 @@ if (practica) { $('practicaBar').hidden = false; document.body.classList.add('pr
     }
     if (!practica && (saved?.team_id || demo)) {
       const eq = await miEquipo(saved.team_id).catch(() => null);
+      // Transmisión de YouTube: solo administradores y quien tenga el papel Transmitir.
+      $('irTransmision').hidden = !(demo || eq && puede(eq, 'transmision'));
       if (eq && !puede(eq, 'cabina')) activarSoloVer(saved.state);
     }
     document.title = (saved?.name ? saved.name + ' · ' : '') + 'Cabina en Vivo';

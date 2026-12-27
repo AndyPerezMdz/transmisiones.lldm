@@ -1,5 +1,5 @@
 // Transmisión: el en vivo de YouTube desde la app (programarlo, poner la clave en OBS, empezar y terminar).
-import { requireSession, roomId, qs, demo } from './db.js';
+import { requireSession, roomId, qs, demo, miEquipo, puede } from './db.js';
 import { loadRoom } from './live.js';
 import { $, el, mountNav, toast, modal, withDemo } from './ui.js';
 import { leerDirecto, guardarDirecto } from './obs-directo.js';
@@ -31,7 +31,7 @@ $('txReentrar').onclick = async () => {
 // ---------- 1. Cuenta ----------
 function pintaSesion() {
   const si = yt.conectado() && canal;
-  $('txSinCuenta').hidden = !!si; $('txCanal').hidden = !si;
+  $('txSinCuenta').hidden = !!si; $('txCanal').hidden = !si; $('txSalirAyuda').hidden = !si;
   for (const id of ['txPaso2', 'txPaso3', 'txPaso4']) $(id).hidden = !si;
   if (si) { $('txCanalNombre').textContent = canal.titulo; $('txCanalFoto').hidden = !canal.foto; if (canal.foto) $('txCanalFoto').src = canal.foto; }
   if (!si) clearInterval(sondeo);
@@ -42,6 +42,12 @@ async function entrar(elegirCuenta = false) {
 }
 $('txEntrar').onclick = () => entrar(false);
 $('txCambiar').onclick = () => { yt.salir(); canal = null; pintaSesion(); entrar(true); };
+$('txSalir').onclick = async () => {
+  const vivoAhora = lista.find(e => e.id === sel)?.estado === 'live';
+  if (vivoAhora && !(await modal({ title: 'Salir de YouTube', text: 'El en vivo sigue al aire. Si sales, para terminarlo desde aquí tendrás que volver a entrar (o termínalo en YouTube Studio).', ok: 'Salir de todos modos', danger: true }))) return;
+  await yt.cerrarSesion(); canal = null; stream = null; pintaSesion();
+  toast('Saliste de YouTube en esta computadora.', 'ok');
+};
 
 async function cargar() {
   canal = await yt.miCanal();
@@ -205,9 +211,15 @@ $('txTerminar').onclick = async () => {
   mountNav('cabina');
   llenarForm();
   yt.precargar();
-  if (qs.get('sala')) loadRoom(room).then(r => { if ($('navSala')) $('navSala').textContent = r?.name || 'Sala'; }).catch(() => {});
+  if (!qs.get('sala') && !demo) { $('txSinPapel').textContent = 'Abre Transmisión desde la cabina de una sala (menú ⋯ → Transmisión de YouTube).'; $('txSinPapel').hidden = false; $('txPasos').hidden = true; return; }
+  // Solo administradores y quien tenga el papel Transmitir.
+  if (qs.get('sala') && !demo) {
+    const r = await loadRoom(room).catch(() => null);
+    if ($('navSala')) $('navSala').textContent = r?.name || 'Sala';
+    const eq = r?.team_id ? await miEquipo(r.team_id).catch(() => null) : null;
+    if (!eq || !puede(eq, 'transmision')) { $('txSinPapel').hidden = false; $('txPasos').hidden = true; return; }
+  }
   if (!yt.ytDisponible()) { $('txNoDisponible').hidden = false; $('txPasos').hidden = true; return; }
-  if (!qs.get('sala')) toast('Abre Transmisión desde una sala (menú ⋯ de la cabina) para que OBS sepa cuál es.', 'info');
   if (yt.conectado()) cargar().catch(error);
   else pintaSesion();
 })();

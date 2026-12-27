@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0e0e11">
-<title>Privacidad · Cabina en Vivo</title>
+<title>Política de privacidad · Cabina en Vivo</title>
 <link rel="icon" href="/img/icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/img/icon.png">
@@ -13,32 +13,68 @@
 <link rel="stylesheet" href="/css/base.css">
 <link rel="stylesheet" href="/css/control.css">
 <style>
-  .legal { max-width: 760px; margin: 0 auto; padding: 40px 20px 80px; }
-  .legal h1 { margin-bottom: 6px; }
-  .legal h2 { margin: 28px 0 8px; font-size: 20px; }
-  .legal p, .legal li { line-height: 1.65; margin: 0 0 10px; }
-  .legal ul { padding-left: 20px; }
-  .legal .marca { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 24px; color: var(--titulo); text-decoration: none; font-weight: 700; }
-  .legal .marca img { width: 26px; }
+  .legal-cab { border-bottom: 1px solid var(--borde); background:
+      radial-gradient(900px 260px at 15% -40%, color-mix(in srgb, var(--a) 16%, transparent), transparent 70%), var(--superficie); }
+  .legal-cab .in { max-width: 1080px; margin: 0 auto; padding: 22px 24px 34px; }
+  .legal-marca { display: inline-flex; align-items: center; gap: 10px; color: var(--titulo); text-decoration: none; font: 700 13px var(--sans); letter-spacing: .18em; text-transform: uppercase; }
+  .legal-marca img { width: 24px; }
+  .legal-cab h1 { margin: 34px 0 8px; font-size: 44px; }
+  .legal-cab .bajada { max-width: 680px; color: var(--suave); font-size: 15.5px; line-height: 1.6; }
+  .legal-cab .meta { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .legal-cab .meta span { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: var(--campo); border: 1px solid var(--borde); color: var(--suave); }
+  .legal-cuerpo { max-width: 1080px; margin: 0 auto; padding: 30px 24px 70px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 44px; align-items: start; }
+  .legal-indice { position: sticky; top: 24px; display: flex; flex-direction: column; gap: 2px; }
+  .legal-indice b { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--tenue); margin-bottom: 8px; }
+  .legal-indice a { padding: 7px 10px; border-radius: 9px; color: var(--suave); text-decoration: none; font-size: 13.5px; border-left: 2px solid transparent; }
+  .legal-indice a:hover { color: var(--titulo); background: var(--campo); }
+  .legal-indice a.activo { color: var(--titulo); border-left-color: var(--oro-vivo); background: var(--oro-suave); }
+  .legal-otra { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--borde); font-size: 13px; }
+  .legal-corto { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 34px; }
+  .legal-corto div { padding: 16px; border-radius: 14px; background: var(--superficie); border: 1px solid var(--borde); display: flex; flex-direction: column; gap: 6px; }
+  .legal-corto div svg { color: var(--oro-vivo); }
+  .legal-corto b { color: var(--titulo); font-size: 14.5px; }
+  .legal-corto span { font-size: 13px; color: var(--suave); line-height: 1.5; }
+  .legal-sec { scroll-margin-top: 20px; padding: 26px 0; border-top: 1px solid var(--borde); }
+  .legal-sec:first-of-type { border-top: 0; padding-top: 0; }
+  .legal-sec h2 { display: flex; align-items: baseline; gap: 12px; font-size: 24px; margin-bottom: 12px; }
+  .legal-sec h2 small { font: 700 12px var(--sans); color: var(--oro-vivo); letter-spacing: .1em; }
+  .legal-sec p, .legal-sec li { font-size: 15px; line-height: 1.7; color: var(--tinta); }
+  .legal-sec p { margin: 0 0 12px; }
+  .legal-sec ul { margin: 0 0 12px; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .legal-sec li { position: relative; padding: 10px 14px 10px 34px; border-radius: 12px; background: var(--campo); }
+  .legal-sec li::before { content: ""; position: absolute; left: 14px; top: 20px; width: 7px; height: 7px; border-radius: 50%; background: var(--oro-vivo); }
+  .legal-sec code { font-size: 12.5px; padding: 1px 6px; border-radius: 6px; background: var(--campo); border: 1px solid var(--borde); word-break: break-all; }
+  .legal-sec a, .legal-intro a { color: var(--oro-vivo); }
+  .legal-intro { font-size: 15.5px; line-height: 1.7; margin-bottom: 22px; }
+  .legal-pie { text-align: center; padding: 26px 16px 40px; border-top: 1px solid var(--borde); font-size: 12.5px; color: var(--tenue); }
+  .legal-pie a { color: var(--suave); }
+  @media (max-width: 860px) {
+    .legal-cuerpo { grid-template-columns: 1fr; gap: 18px; padding-top: 20px; }
+    .legal-indice { position: static; flex-direction: row; flex-wrap: wrap; gap: 6px; }
+    .legal-indice b, .legal-otra { display: none; }
+    .legal-indice a { border: 1px solid var(--borde); border-radius: 999px; padding: 5px 11px; font-size: 12.5px; }
+    .legal-cab h1 { font-size: 34px; margin-top: 24px; }
+  }
 </style>
 </head>
 <body>
-<main class="legal">
-  <a class="marca" href="/"><img src="/img/antorcha-clara.png" alt="">Cabina en Vivo</a>
+<header class="legal-cab"><div class="in">
+  <a class="legal-marca" href="/"><img src="/img/antorcha-clara.png" alt="">Cabina en Vivo</a>
   <h1>Política de privacidad</h1>
-  <p class="chico">Última actualización: 27 de diciembre de 2026</p>
-  <p>Cabina en Vivo es una aplicación sin fines de lucro para proyectar y transmitir los cultos de una congregación: sugiere citas, himnos y coros, manda letreros a OBS y a las TVs, y puede preparar y controlar el en vivo de YouTube de la congregación. Esta página explica qué datos usa y cómo.</p>
-
-  <h2>Datos de tu cuenta en la app</h2>
-  <ul>
+  <p class="bajada">Qué datos usa Cabina en Vivo, para qué, y cómo quitar el permiso de YouTube o borrar tus datos.</p>
+  <div class="meta"><span>Última actualización: 27 de diciembre de 2026</span><span>Sin fines de lucro</span><span>Sin publicidad ni rastreadores</span></div>
+</div></header>
+<div class="legal-cuerpo">
+  <nav class="legal-indice" aria-label="Contenido"><b>Contenido</b><a href="#datos-de-tu-cuenta-en-la-app">Datos de tu cuenta en la app</a><a href="#datos-de-google-y-youtube">Datos de Google y YouTube</a><a href="#como-quitar-el-permiso-o-borrar-tus-datos">Cómo quitar el permiso o borrar tus datos</a><a href="#cookies-y-almacenamiento-del-navegador">Cookies y almacenamiento del navegador</a><a href="#cambios">Cambios</a><a class="legal-otra" href="/terminos">Términos de uso →</a></nav>
+  <main>
+    <div class="legal-corto"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg><b>No vendemos nada</b><span>Tus datos no se venden ni se comparten; solo los ve tu equipo.</span></div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><b>YouTube, solo en tu pestaña</b><span>El permiso de Google se queda en el navegador una hora y no se guarda en la base.</span></div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg><b>La clave no se guarda</b><span>Va directo de YouTube a tu OBS, cifrada si pasa por internet.</span></div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg><b>Tú lo quitas</b><span>“Salir de YouTube” o en tu cuenta de Google, cuando quieras.</span></div></div>
+    <p class="legal-intro">Cabina en Vivo es una aplicación sin fines de lucro para proyectar y transmitir los cultos de una congregación: sugiere citas, himnos y coros, manda letreros a OBS y a las TVs, y puede preparar y controlar el en vivo de YouTube de la congregación. Esta página explica qué datos usa y cómo.</p>
+    <section class="legal-sec" id="datos-de-tu-cuenta-en-la-app"><h2><small>01</small>Datos de tu cuenta en la app</h2><ul>
     <li><b>Cuenta</b>: tu correo y, si lo pones, tu nombre y tu foto, para entrar y para que tu equipo sepa quién eres.</li>
     <li><b>Lo que tu equipo guarda</b>: cantos, salas, diseño de los letreros, papeles de cada persona, registros de cada culto (lo que se puso en pantalla y la transcripción automática del micrófono), la bitácora de cambios y los respaldos.</li>
     <li><b>Preferencias</b>: tema, modo y estilo de la app, si decides que te sigan a tus computadoras.</li>
   </ul>
-  <p>Estos datos se guardan en Supabase (base de datos y almacenamiento) y solo los ven los miembros de tu equipo, según su papel. No se venden ni se comparten con nadie más. La voz no se graba: el navegador la convierte en texto (con el servicio de reconocimiento de voz de Google Chrome o Microsoft Edge) y solo se guarda ese texto.</p>
-
-  <h2>Datos de Google y YouTube</h2>
-  <p>Solo si alguien con el papel <b>Transmitir</b> elige “Entrar con YouTube”, la app pide a Google permiso para administrar los en vivo del canal (alcance <code>https://www.googleapis.com/auth/youtube</code>). Con ese permiso, y solo cuando la persona lo pide, la app:</p>
+  <p>Estos datos se guardan en Supabase (base de datos y almacenamiento) y solo los ven los miembros de tu equipo, según su papel. No se venden ni se comparten con nadie más. La voz no se graba: el navegador la convierte en texto (con el servicio de reconocimiento de voz de Google Chrome o Microsoft Edge) y solo se guarda ese texto.</p></section><section class="legal-sec" id="datos-de-google-y-youtube"><h2><small>02</small>Datos de Google y YouTube</h2><p>Solo si alguien con el papel <b>Transmitir</b> elige “Entrar con YouTube”, la app pide a Google permiso para administrar los en vivo del canal (alcance <code>https://www.googleapis.com/auth/youtube</code>). Con ese permiso, y solo cuando la persona lo pide, la app:</p>
   <ul>
     <li>Lee el nombre y la foto del canal, para mostrar con qué cuenta se entró.</li>
     <li>Lee, crea y programa los en vivo del canal (título, descripción, hora, privacidad y miniatura).</li>
@@ -46,20 +82,18 @@
     <li>Consulta si YouTube recibe la señal y empieza o termina el en vivo cuando la persona presiona el botón.</li>
   </ul>
   <p>El permiso de Google (token de acceso) se queda <b>solo en la pestaña del navegador</b> donde se entró y dura una hora; <b>no se guarda en nuestra base de datos</b> ni en ningún servidor nuestro. La clave de transmisión va directo de YouTube a OBS (cifrada con la contraseña de OBS cuando pasa por internet) y tampoco se guarda en la base. No leemos videos, comentarios, suscriptores ni ningún otro dato de la cuenta de Google.</p>
-  <p>El uso y la transferencia de la información recibida de las API de Google se apegan a la <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Política de datos de usuario de los servicios de API de Google</a>, incluidos los requisitos de uso limitado. El uso de YouTube también está sujeto a los <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">Términos del servicio de YouTube</a> y a la <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Política de privacidad de Google</a>.</p>
-
-  <h2>Cómo quitar el permiso o borrar tus datos</h2>
-  <ul>
+  <p>El uso y la transferencia de la información recibida de las API de Google se apegan a la <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Política de datos de usuario de los servicios de API de Google</a>, incluidos los requisitos de uso limitado. El uso de YouTube también está sujeto a los <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">Términos del servicio de YouTube</a> y a la <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Política de privacidad de Google</a>.</p></section><section class="legal-sec" id="como-quitar-el-permiso-o-borrar-tus-datos"><h2><small>03</small>Cómo quitar el permiso o borrar tus datos</h2><ul>
     <li>En la página de Transmisión, <b>Salir de YouTube</b> borra el permiso de esa computadora y se lo retira a la app en Google. También puedes quitarlo cuando quieras en <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener">myaccount.google.com/permissions</a>.</li>
     <li>Para borrar tu cuenta o los datos de tu equipo, pídeselo al administrador de tu equipo o escribe al correo de contacto que aparece en la pantalla de permiso de Google de esta app. Un administrador puede borrar salas y sus registros desde la app.</li>
-  </ul>
-
-  <h2>Cookies y almacenamiento del navegador</h2>
-  <p>La app guarda en tu navegador tu sesión, tus preferencias y una copia de la app para que funcione sin internet. No usamos publicidad ni rastreadores de terceros.</p>
-
-  <h2>Cambios</h2>
-  <p>Si esta política cambia, se actualiza aquí con su fecha.</p>
-
-</main>
+  </ul></section><section class="legal-sec" id="cookies-y-almacenamiento-del-navegador"><h2><small>04</small>Cookies y almacenamiento del navegador</h2><p>La app guarda en tu navegador tu sesión, tus preferencias y una copia de la app para que funcione sin internet. No usamos publicidad ni rastreadores de terceros.</p></section><section class="legal-sec" id="cambios"><h2><small>05</small>Cambios</h2><p>Si esta política cambia, se actualiza aquí con su fecha.</p></section>
+  </main>
+</div>
+<footer class="legal-pie"><a href="/">Cabina en Vivo</a> · <a href="/privacidad">Privacidad</a> · <a href="/terminos">Términos</a></footer>
+<script>
+// Marca en el índice la sección que se está leyendo.
+const links = [...document.querySelectorAll('.legal-indice a[href^="#"]')];
+const obs = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) for (const a of links) a.classList.toggle('activo', a.hash === '#' + e.target.id); }, { rootMargin: '-20% 0px -70% 0px' });
+document.querySelectorAll('.legal-sec').forEach(s => obs.observe(s));
+</script>
 </body>
 </html>

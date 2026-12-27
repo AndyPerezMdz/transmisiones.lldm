@@ -272,7 +272,7 @@ const MANUAL_DE = {
   revisionDlg: 'Revisar el sistema', historialDlg: 'Historial y respaldos', plantillasDlg: '13. Cámaras', fotoDlg: '9. Cantos', novedades: '17. Novedades'
 };
 const MANUAL_PAGINA = { control: '3. La cabina', diseno: '8. Diseño', cantos: '9. Cantos', equipo: '10. Equipo', perfil: '11. Mi perfil', '': '2. Entrar y Salas',
-  index: '2. Entrar y Salas', camaras: '13. Cámaras', oido: 'El Oído', arranque: 'Arranque de un clic' };
+  index: '2. Entrar y Salas', camaras: '13. Cámaras', oido: 'El Oído', arranque: 'Arranque de un clic', transmision: 'Transmitir en YouTube' };
 let paginasManual = null;
 const cargarPaginas = () => paginasManual ??= fetch('/manual/paginas.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));
 function paginaDe(tema, paginas) {

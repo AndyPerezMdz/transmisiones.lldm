@@ -8,6 +8,7 @@ const b64sha = s => createHash('sha256').update(s).digest('base64');
 
 export function obsFalso({ puerto, clave }) {
   const ordenes = [];
+  let transmite = false, servicio = { streamServiceType: 'rtmp_common', streamServiceSettings: { service: 'Twitch', key: '' } };
   const items = [
     { sceneItemId: 1, sourceName: 'Iriun 1', sceneItemEnabled: true, isGroup: false, t: { sourceWidth: 1280, sourceHeight: 720, positionX: 0, positionY: 0, alignment: 5, scaleX: 1.5, scaleY: 1.5, width: 1920, height: 1080, boundsType: 'OBS_BOUNDS_NONE', boundsWidth: 0, boundsHeight: 0, cropLeft: 0, cropRight: 0, cropTop: 0, cropBottom: 0 } },
     { sceneItemId: 2, sourceName: 'Iriun 2', sceneItemEnabled: false, isGroup: false, t: { sourceWidth: 1920, sourceHeight: 1080, positionX: 1300, positionY: 705, alignment: 5, scaleX: 0.29, scaleY: 0.29, width: 560, height: 315, boundsType: 'OBS_BOUNDS_NONE', boundsWidth: 0, boundsHeight: 0, cropLeft: 0, cropRight: 0, cropTop: 0, cropBottom: 0 } },
@@ -24,6 +25,11 @@ export function obsFalso({ puerto, clave }) {
       case 'GetSceneItemList': return { sceneItems: items.map(({ t, ...i }) => ({ ...i })) };
       case 'GetSceneItemTransform': return { sceneItemTransform: { ...it.t } };
       case 'SetSceneItemTransform': Object.assign(it.t, data.sceneItemTransform); return {};
+      case 'GetStreamStatus': return { outputActive: transmite };
+      case 'StartStream': if (transmite) throw new Error('Ya está transmitiendo'); transmite = true; return {};
+      case 'StopStream': transmite = false; return {};
+      case 'GetStreamServiceSettings': return servicio;
+      case 'SetStreamServiceSettings': if (transmite) throw new Error('Output is active'); servicio = { streamServiceType: data.streamServiceType, streamServiceSettings: { ...data.streamServiceSettings } }; return {};
       case 'BroadcastCustomEvent': // como OBS: se reparte a todos los que pidieron avisos generales
         for (const c of wss.clients) if (c.subs & 1) c.send(JSON.stringify({ op: 5, d: { eventType: 'CustomEvent', eventIntent: 1, eventData: data.eventData } }));
         return {};
@@ -55,5 +61,5 @@ export function obsFalso({ puerto, clave }) {
       }
     });
   });
-  return { ordenes, items, cerrar: () => new Promise(r => { for (const c of wss.clients) c.terminate(); wss.close(() => r()); }) };
+  return { ordenes, items, get transmite() { return transmite; }, get servicio() { return servicio; }, cerrar: () => new Promise(r => { for (const c of wss.clients) c.terminate(); wss.close(() => r()); }) };
 }

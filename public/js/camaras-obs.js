@@ -4,7 +4,7 @@ import { conectarObs } from './obs-ws.js';
 import { transformar, desdeTransform, mezclar } from './camaras.js';
 
 // Sube cada vez que la fuente aprende algo nuevo: la página avisa si la de OBS es vieja (le falta Actualizar caché).
-export const VERSION_CAMARAS = 3;
+export const VERSION_CAMARAS = 4;
 const ease = u => u * u * (3 - 2 * u);
 // Dónde está ahora la cámara, como caja de arriba a la izquierda (aunque la hayan acomodado a mano, sin "bounds"),
 // para que la animación salga de su lugar real.
@@ -114,6 +114,12 @@ export function crearControlObs({ clave, puerto, onEstado }) {
           ranuras.push({ fuente: f.id, ...desdeTransform(t, canvas) });
         }
         return { escena: sceneName, ranuras };
+      }
+      if (tipo === 'obs') {
+        // Transmisión a YouTube desde la página Transmisión: solo estas órdenes de OBS (la clave viaja cifrada).
+        const PERMITIDAS = ['GetStreamStatus', 'StartStream', 'StopStream', 'SetStreamServiceSettings', 'GetStreamServiceSettings'];
+        if (!PERMITIDAS.includes(datos?.req)) throw new Error('Esa orden de OBS no está permitida.');
+        return obs.pedir(datos.req, datos.data || {});
       }
       throw new Error('Pregunta desconocida: ' + tipo);
     }

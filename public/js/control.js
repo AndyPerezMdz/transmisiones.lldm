@@ -1009,6 +1009,7 @@ function mostrarTurno() {
   $('turnoDlg').showModal();
 }
 $('irArranque').href = withDemo('/arranque', { sala: room });
+$('irTransmision').href = withDemo('/transmision', { sala: room });
 
 // ---------- pestañas de la columna "Poner" ----------
 function setTab(t) {
@@ -1664,7 +1665,7 @@ if (practica) { $('practicaBar').hidden = false; document.body.classList.add('pr
   const der = nav.querySelector('.nav-der'), extra = $('navExtra');
   // Lo de la cabina va arriba en el menú ⋯ de la barra (debajo quedan manual, guía, tema y salir).
   const sep = document.createElement('div'); sep.className = 'menu-sep';
-  nav.querySelector('.nav-menu .menu-pop')?.prepend($('btnSettings'), $('obsConfig'), $('previoToggle'), $('abrirRevision'), $('abrirNota'), $('irArranque'), sep);
+  nav.querySelector('.nav-menu .menu-pop')?.prepend($('btnSettings'), $('obsConfig'), $('previoToggle'), $('abrirRevision'), $('abrirNota'), $('irArranque'), $('irTransmision'), sep);
   der.prepend($('reloj'), $('semaforo'));
   extra.remove();
   document.body.classList.add('con-barra-cabina');

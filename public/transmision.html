@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e0e11">
+<title>Transmisión · Cabina en Vivo</title>
+<link rel="icon" href="/img/icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/img/icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<script>try{var d=document.documentElement,t=localStorage.getItem('tema');if(!t)t='oscuro';if(t==='oscuro')d.classList.add('dark');var es=localStorage.getItem('cabina-estilo');if(es&&es!=='actual')d.dataset.estilo=es;var c=JSON.parse(localStorage.getItem('cabina-colores')||'null');if(c&&c.p&&c.a){d.style.setProperty('--p',c.p);d.style.setProperty('--a',c.a)};var x=JSON.parse(localStorage.getItem('cabina-experto')||'{}');d.classList.add(x&&x.on?'modo-completo':'modo-sencillo')}catch(e){}</script>
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/control.css">
+<style>
+  .tx-pag { max-width: 880px; }
+  .tx-caja { display: flex; flex-direction: column; gap: 14px; }
+  .tx-pasos { display: flex; flex-direction: column; gap: 16px; }
+  .tx-num { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: var(--oro-suave); color: var(--oro-vivo); font-weight: 800; font-size: 13px; margin-right: 8px; flex: none; }
+  .tx-tit { display: flex; align-items: center; }
+  .tx-canal { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--campo); border: 1px solid var(--borde); }
+  .tx-canal img { width: 36px; height: 36px; border-radius: 50%; }
+  .tx-canal b { flex: 1; min-width: 0; }
+  .tx-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .tx-lista li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--campo); border: 1px solid var(--borde); flex-wrap: wrap; }
+  .tx-lista li.sel { border-color: var(--oro); box-shadow: inset 0 0 0 1px var(--oro); }
+  .tx-lista li > div { flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 2px; }
+  .tx-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+  .tx-form .ancho { grid-column: 1 / -1; }
+  @media (max-width: 640px) { .tx-form { grid-template-columns: 1fr; } }
+  .tx-vivo { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 14px; background: var(--escenario); color: var(--escenario-texto); }
+  .tx-estado { display: flex; align-items: center; gap: 10px; font: 700 18px var(--sans); }
+  .tx-estado::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: #9ca3af; flex: none; }
+  .tx-estado[data-e="senal"]::before { background: #e0b354; }
+  .tx-estado[data-e="buena"]::before { background: #6fcf97; }
+  .tx-estado[data-e="vivo"]::before { background: #e5484d; box-shadow: 0 0 0 5px rgb(229 72 77 / .25); animation: latir 1.2s ease-in-out infinite; }
+  @keyframes latir { 50% { box-shadow: 0 0 0 9px rgb(229 72 77 / .08); } }
+  .tx-vivo .chico { color: rgb(241 236 225 / .75); }
+  .tx-botones { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tx-botones .btn { height: 44px; }
+  .btn-envivo { background: #e5484d !important; color: #fff !important; }
+  .tx-aviso { padding: 10px 12px; border-radius: 10px; border: 1px solid #e0b354; background: color-mix(in srgb, #e0b354 10%, var(--campo)); font-size: 13.5px; }
+</style>
+</head>
+<body>
+<main class="pagina tx-pag">
+  <div class="pagina-cabeza">
+    <div>
+      <h1>Transmisión</h1>
+      <p class="ayuda">El en vivo de YouTube desde aquí: lo programas, OBS queda listo con su clave y, el día del culto, mandas la señal y empiezas con un botón.</p>
+    </div>
+  </div>
+  <div class="tx-aviso" id="txNoDisponible" hidden>Falta el ID de cliente de Google en <code>public/config.js</code> (YT_CLIENT_ID).</div>
+  <div class="tx-pasos" id="txPasos">
+    <section class="tarjeta tx-caja">
+      <h2 class="tx-tit"><span class="tx-num">1</span>Cuenta de YouTube</h2>
+      <div id="txSinCuenta">
+        <p class="ayuda">Entra con la cuenta del canal donde se transmite. Google pide permiso para administrar sus en vivo; no se guarda tu contraseña y el permiso se queda solo en esta pestaña (una hora).</p>
+        <button class="btn btn-primario" id="txEntrar" type="button" data-icon="tv">Entrar con YouTube</button>
+      </div>
+      <div class="tx-canal" id="txCanal" hidden><img id="txCanalFoto" alt=""><b id="txCanalNombre"></b><button class="btn btn-mini" id="txCambiar" type="button">Cambiar de cuenta</button></div>
+    </section>
+
+    <section class="tarjeta tx-caja" id="txPaso2" hidden>
+      <h2 class="tx-tit"><span class="tx-num">2</span>El en vivo</h2>
+      <p class="ayuda">Elige uno de los que ya están programados en el canal, o programa uno nuevo.</p>
+      <ul class="tx-lista" id="txLista"></ul>
+      <details id="txNuevoBox">
+        <summary class="btn btn-sec" style="display:inline-flex">Programar uno nuevo</summary>
+        <form class="tx-form" id="txForm" style="margin-top:12px">
+          <label class="etiqueta ancho">Título<input class="campo" name="titulo" maxlength="100" required></label>
+          <label class="etiqueta ancho">Descripción<textarea class="campo" name="descripcion" rows="3" maxlength="4900"></textarea></label>
+          <label class="etiqueta">Fecha y hora<input class="campo" name="inicio" type="datetime-local" required></label>
+          <label class="etiqueta">Quién lo puede ver
+            <select class="campo" name="privacidad"><option value="public">Público</option><option value="unlisted">No listado (solo con el enlace)</option><option value="private">Privado</option></select>
+          </label>
+          <label class="etiqueta ancho">Miniatura (opcional)<input class="campo" name="miniatura" type="file" accept="image/jpeg,image/png"><span class="chico">JPG o PNG de menos de 2 MB, 1280 × 720. Solo funciona si el canal está verificado.</span></label>
+          <label class="fila etiqueta ancho"><input type="checkbox" name="recordar" checked> Recordar título y descripción como plantilla (en esta computadora)</label>
+          <div class="ancho"><button class="btn btn-primario" type="submit" data-icon="calendario">Programar en YouTube</button></div>
+        </form>
+      </details>
+    </section>
+
+    <section class="tarjeta tx-caja" id="txPaso3" hidden>
+      <h2 class="tx-tit"><span class="tx-num">3</span>OBS</h2>
+      <p class="ayuda">La app pone en OBS a dónde mandar (servidor y clave de YouTube). La clave es la misma siempre, así que esto se hace una vez por computadora de OBS.</p>
+      <label class="etiqueta" id="txClaveObsBox">Contraseña del servidor WebSocket de OBS
+        <input class="campo" id="txClaveObs" type="password" autocomplete="off" placeholder="La de OBS → Herramientas → Ajustes del servidor WebSocket">
+        <span class="chico">Se guarda solo en esta computadora (la misma de Ajustes → Sin internet).</span>
+      </label>
+      <div class="fila envuelve"><button class="btn btn-primario" id="txConfigurar" type="button" data-icon="ajustes">Configurar OBS para YouTube</button><span class="chico" id="txObsMsg"></span></div>
+    </section>
+
+    <section class="tarjeta tx-caja" id="txPaso4" hidden>
+      <h2 class="tx-tit"><span class="tx-num">4</span>El día del culto</h2>
+      <div class="tx-vivo">
+        <div class="tx-estado" id="txEstado" data-e="nada">Sin señal</div>
+        <span class="chico" id="txDetalle">Primero manda la señal desde OBS; cuando YouTube diga que llega bien, a la hora presiona Empezar en vivo.</span>
+        <div class="tx-botones">
+          <button class="btn btn-sec" id="txSenal" type="button" data-icon="play">Mandar señal desde OBS</button>
+          <button class="btn btn-envivo" id="txEmpezar" type="button" disabled>Empezar en vivo</button>
+          <button class="btn btn-peligro" id="txTerminar" type="button" hidden>Terminar en vivo</button>
+          <button class="btn btn-oro" id="txReentrar" type="button" hidden>Volver a entrar con YouTube</button>
+          <a class="btn btn-mini" id="txVer" target="_blank" rel="noopener">Ver en YouTube</a>
+          <a class="btn btn-mini" id="txStudio" target="_blank" rel="noopener">Abrir en YouTube Studio</a>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+<script type="module" src="/js/transmision.js"></script>
+</body>
+</html>

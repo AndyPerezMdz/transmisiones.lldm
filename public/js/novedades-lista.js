@@ -2,6 +2,11 @@
 // Para cada versión nueva: súbela en js/version.js (VERSION) y agrega aquí su entrada.
 // donde: en qué parte de la app está; ir: a qué página lleva el botón (se le agrega la sala abierta).
 export const NOVEDADES = [
+  { version: '1.10.0', fecha: '2026-12-27', titulo: 'YouTube desde la app', items: [
+    { icono: 'tv', titulo: 'Transmisión de YouTube', texto: 'Entra con la cuenta del canal, programa el en vivo (título, hora, quién lo ve, miniatura), y la app le pone a OBS la clave de YouTube. El día del culto: Mandar señal, revisar que llegue bien y Empezar en vivo con un botón.', donde: 'Cabina → menú ⋯ → Transmisión de YouTube', ir: '/transmision' },
+    { icono: 'camara', titulo: 'Sin marco', texto: 'En la fila de Cámaras de la cabina, “Sin marco” quita el marco y el fondo de la transmisión sin mover las cámaras. Si quedó prendida una prueba de Diseño → Cámaras, la cabina lo dice.', donde: 'Cabina → fila Cámaras', ir: '/control' },
+    { icono: 'enlace', titulo: 'Cómo saber la IP de OBS', texto: 'En la conexión directa, debajo de la IP vienen los pasos para encontrarla.', donde: 'Cabina → Ajustes de la sala → Sin internet', ir: '/control' }
+  ] },
   { version: '1.9.0', fecha: '2026-12-27', titulo: 'El sistema se cuida solo', items: [
     { icono: 'escudo', titulo: 'Revisar el sistema y simulacro', texto: 'Revisa internet, OBS, la conexión directa, el micrófono, los cantos y el respaldo sin poner nada en pantalla. El simulacro pone 30 segundos de prueba y confirma que todo llegó.', donde: 'Cabina → menú ⋯ → Revisar el sistema', ir: '/control' },
     { icono: 'aviso', titulo: 'Barrita de avisos', texto: 'Arriba de la cabina aparece solo cuando algo falla: sin internet, OBS sin fuentes, versión vieja en OBS o el micrófono callado. Cada problema queda anotado con su hora.', donde: 'Cabina, arriba', ir: '/control' },

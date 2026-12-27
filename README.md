@@ -150,6 +150,14 @@ Si el receptor (DJI) va a la laptop de la transmisión y la cabina se maneja en 
 - **OBS en otra computadora**: desde una página https, Chrome puede pedir permiso de red local o bloquear `ws://` a otra IP; se permite en *Configuración del sitio → Contenido no seguro*. En la misma computadora (`127.0.0.1`) no hace falta.
 - El punto de la sala se pone azul si no hay internet pero la conexión directa sí está.
 
+### Transmisión de YouTube
+
+- Página `/transmision?sala=…` (menú ⋯ de la cabina). Usa la **YouTube Data API v3** con el ID de cliente de `config.js` (`YT_CLIENT_ID`, proyecto de Google Cloud con la API habilitada, cliente web con el origen del sitio y las cuentas del canal como *usuarios de prueba*).
+- El permiso (token de Google Identity Services, alcance `youtube`) vive solo en la pestaña (`sessionStorage`, 1 h); no se guarda en la base. Si vence a media transmisión, no se esconde nada: pide volver a entrar.
+- Una transmisión (liveStream) **fija y reutilizable** llamada "Cabina en Vivo" por canal: su clave se pone en OBS una vez (`SetStreamServiceSettings`, RTMPS). Cada culto es un liveBroadcast programado y enganchado a ella, con inicio manual (`enableAutoStart: false`, sin monitor): *Mandar señal* (`StartStream`), revisar la salud del stream y *Empezar en vivo* (`transition live`); *Terminar* (`transition complete` + `StopStream`).
+- OBS se controla con `js/obs-control.js`: primero por la conexión directa; si no, por la fuente *Cámaras* (por internet, cifrado con la contraseña de OBS; solo `GetStreamStatus`, `StartStream`, `StopStream`, `Get/SetStreamServiceSettings`).
+- En modo demo hay un YouTube de mentira (`window.ytFalso`); la prueba e2e lo usa con el OBS falso.
+
 ### Subtítulos, coros completos y resumen
 
 - **Subtítulos en la transmisión** (⋯ de Sugerencias): lo que se escucha aquí o en el Oído va en `state.subtitulos` (como mucho ~3 veces por segundo, se borra tras 4.5 s de silencio) y lo dibuja el overlay como un letrero más (`letreros.subtitulos` en el diseño: estilo, lugar, tamaño, arrastrable en Diseño, y entra en la escalera de `apilar`). El texto cambia con `actualizar()`, sin volver a animar; solo anima al aparecer y al irse. Pieza suelta para OBS: `?solo=subtitulos`.

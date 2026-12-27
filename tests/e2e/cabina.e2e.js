@@ -891,14 +891,19 @@ test('transmisión de YouTube: entrar, programar, poner la clave en OBS, mandar 
   assert.match(await p.inputValue('#txForm [name=titulo]'), /^Culto · /);
   await p.fill('#txForm [name=titulo]', 'Culto dominical');
   await p.click('#txForm [type=submit]');
-  await p.waitForSelector('#txLista li.sel');
+  await p.waitForSelector('#txLista li.sel', { state: 'attached' });
   assert.match(await p.textContent('#txLista li.sel'), /Culto dominical/);
+  assert.equal(await p.textContent('#txSelTitulo'), 'Culto dominical');
+  assert.equal(await p.getAttribute('#txPaso2', 'data-ok'), '1');
   // OBS: la contraseña se escribe aquí (se guarda solo en esta computadora) y se configura la clave.
+  await p.waitForFunction(() => document.querySelector('#txPaso3').dataset.ok === '0', null, { timeout: 10000 }); // sin contraseña, OBS no contesta
+  if (!(await p.isVisible('#txClaveObs'))) await p.click('#txPaso3 summary');
   await p.fill('#txClaveObs', 'secreta'); await p.dispatchEvent('#txClaveObs', 'change');
   await p.click('#txConfigurar');
   await p.waitForFunction(() => /Listo: OBS ya manda a YouTube/.test(document.querySelector('#txObsMsg').textContent), null, { timeout: 10000 });
   assert.equal(obs.servicio.streamServiceSettings.key, 'demo-abcd-1234');
   assert.match(obs.servicio.streamServiceSettings.server, /^rtmps:\/\/a\.rtmps\.youtube\.com/);
+  assert.equal(await p.getAttribute('#txPaso3', 'data-ok'), '1');
   // El día del culto: sin señal no se puede empezar.
   assert.equal(await p.isDisabled('#txEmpezar'), true);
   await p.click('#txSenal');
@@ -912,6 +917,6 @@ test('transmisión de YouTube: entrar, programar, poner la clave en OBS, mandar 
   // Salir de YouTube: se olvida el permiso y vuelve a pedir entrar.
   await p.click('#txSalir');
   await p.waitForSelector('#txSinCuenta:not([hidden])');
-  assert.equal(await p.isHidden('#txPaso4'), true);
+  assert.equal(await p.isHidden('#txTablero'), true);
   assert.deepEqual(errores, []);
 });

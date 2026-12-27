@@ -31,8 +31,7 @@ $('txReentrar').onclick = async () => {
 // ---------- 1. Cuenta ----------
 function pintaSesion() {
   const si = yt.conectado() && canal;
-  $('txSinCuenta').hidden = !!si; $('txCanal').hidden = !si; $('txSalirAyuda').hidden = !si;
-  for (const id of ['txPaso2', 'txPaso3', 'txPaso4']) $(id).hidden = !si;
+  $('txSinCuenta').hidden = !!si; $('txTablero').hidden = !si;
   if (si) { $('txCanalNombre').textContent = canal.titulo; $('txCanalFoto').hidden = !canal.foto; if (canal.foto) $('txCanalFoto').src = canal.foto; }
   if (!si) clearInterval(sondeo);
 }
@@ -68,9 +67,9 @@ async function cargarLista() {
 }
 function pintaLista() {
   $('txLista').replaceChildren(...(lista.length ? lista.map(e => {
-    const usar = el('button', { type: 'button', class: 'btn ' + (e.id === sel ? 'btn-oro' : 'btn-sec'), text: e.id === sel ? 'Este es' : 'Usar este',
-      onclick: () => { sel = e.id; ls.set(SEL_KEY, e.id); pintaLista(); vivo(); } });
-    return el('li', { class: e.id === sel ? 'sel' : '' },
+    const elegir = () => { sel = e.id; ls.set(SEL_KEY, e.id); pintaLista(); vivo(); };
+    const usar = el('button', { type: 'button', class: 'btn btn-mini', text: e.id === sel ? 'Elegido' : 'Usar este', onclick: ev => { ev.stopPropagation(); elegir(); } });
+    return el('li', { class: e.id === sel ? 'sel' : '', onclick: elegir },
       el('div', {}, el('b', { text: e.titulo }), el('span', { class: 'chico', text: `${fechaHora(e.inicio)} · ${PRIV[e.privacidad] || e.privacidad} · ${ESTADO[e.estado] || e.estado}` }),
         e.stream && stream && e.stream !== stream.id ? el('span', { class: 'chico', text: 'Está enganchado a otra clave: OBS no le llegará. Mejor programa uno nuevo aquí.' }) : null),
       usar);
@@ -79,6 +78,22 @@ function pintaLista() {
   const e = lista.find(x => x.id === sel);
   $('txVer').hidden = $('txStudio').hidden = !e;
   if (e) { $('txVer').href = yt.enlaceVer(e.id); $('txStudio').href = yt.enlaceStudio(e.id); }
+  pintaElegido(e);
+  marcaPaso('txPaso2', !!e, e ? e.titulo : lista.length ? 'Elige uno de la lista' : 'No hay ninguno programado: programa uno');
+}
+// El en vivo elegido, arriba del panel.
+function pintaElegido(e) {
+  $('txSelTitulo').textContent = e ? e.titulo : 'Ningún en vivo elegido';
+  $('txSelHora').textContent = e ? fechaHora(e.inicio) : 'Elige o programa uno en Preparación.';
+  $('txSelFoto').style.backgroundImage = e?.foto ? `url("${e.foto}")` : '';
+  $('txSelChips').replaceChildren(...(e ? [el('span', { class: 'tx-chip' + (e.estado === 'live' ? ' vivo' : ''), text: ESTADO[e.estado] || e.estado }), el('span', { class: 'tx-chip', text: PRIV[e.privacidad] || e.privacidad })] : []));
+}
+// Cada paso de la preparación: palomita si ya está, y se abre el primero que falte.
+const pasos = {};
+function marcaPaso(id, ok, texto) {
+  const d = $(id); d.dataset.ok = ok ? '1' : '0'; $(id + 'Txt').textContent = texto;
+  const nuevo = pasos[id] !== ok; pasos[id] = ok;
+  if (nuevo) { const primero = ['txPaso2', 'txPaso3'].find(x => pasos[x] === false); for (const x of ['txPaso2', 'txPaso3']) if (pasos[x] !== undefined) $(x).open = x === primero; }
 }
 // Plantilla y hora sugerida (la próxima hora en punto).
 function llenarForm() {
@@ -120,7 +135,8 @@ async function revisarObs() {
     const { datos, via } = await pedirObs(room, 'GetStreamServiceSettings');
     const listo = datos?.streamServiceSettings?.key === stream.key;
     $('txObsMsg').textContent = listo ? `OBS ya manda a YouTube con la clave de este canal (${VIA[via]}).` : 'OBS todavía no tiene la clave de este canal: presiona Configurar.';
-  } catch (err) { $('txObsMsg').textContent = err.message; }
+    marcaPaso('txPaso3', listo, listo ? 'Listo: OBS tiene la clave del canal' : 'Falta ponerle la clave a OBS');
+  } catch (err) { $('txObsMsg').textContent = err.message; marcaPaso('txPaso3', false, 'No se pudo hablar con OBS'); }
 }
 $('txConfigurar').onclick = async () => {
   if (!stream) return toast('Primero entra con YouTube.', 'info');
@@ -128,6 +144,7 @@ $('txConfigurar').onclick = async () => {
   try {
     const { via } = await pedirObs(room, 'SetStreamServiceSettings', { streamServiceType: 'rtmp_custom', streamServiceSettings: { server: stream.server, key: stream.key, use_auth: false } });
     $('txObsMsg').textContent = `Listo: OBS ya manda a YouTube (${VIA[via]}). La clave es fija: no hay que volver a hacerlo.`;
+    marcaPaso('txPaso3', true, 'Listo: OBS tiene la clave del canal');
   } catch (err) {
     $('txObsMsg').textContent = /active|activ|streaming/i.test(err.message) ? 'OBS está transmitiendo: detén la transmisión en OBS y vuelve a intentar.' : err.message;
   }
@@ -151,6 +168,10 @@ async function vivo() {
 const SALUD = { good: 'buena', ok: 'regular', bad: 'mala', noData: 'sin datos todavía' };
 function pintaVivo(e) {
   const est = $('txEstado'), det = $('txDetalle');
+  const salud = stream?.estado === 'active' ? stream.salud : 'none';
+  $('txSalud').dataset.s = salud;
+  $('txSaludTxt').textContent = 'Señal: ' + (salud === 'none' ? 'no llega' : SALUD[salud] || salud);
+  if (e) { const i = lista.findIndex(x => x.id === e.id); if (i >= 0) lista[i] = { ...lista[i], ...e }; pintaElegido(lista[i] || e); }
   clearInterval(reloj);
   const llega = stream?.estado === 'active';
   $('txSenal').textContent = obsActivo ? 'Detener la señal de OBS' : 'Mandar señal desde OBS';

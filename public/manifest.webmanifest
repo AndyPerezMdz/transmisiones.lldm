@@ -13,5 +13,18 @@
    "type": "image/png",
    "purpose": "any"
   }
+ ],
+ "shortcuts": [
+  {
+   "name": "Arranque de un clic",
+   "short_name": "Arranque",
+   "url": "/arranque",
+   "icons": [
+    {
+     "src": "/img/icon.png",
+     "sizes": "256x256"
+    }
+   ]
+  }
  ]
 }

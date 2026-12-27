@@ -22,6 +22,9 @@
   </div>
   <button type="button" role="menuitem" id="btnSettings" data-icon="ajustes" data-icon-size="16">Ajustes de la sala</button>
   <button type="button" role="menuitem" id="obsConfig" data-icon="tv" data-icon-size="16">Cómo conectar OBS</button>
+  <button type="button" role="menuitem" id="abrirRevision" data-icon="escudo" data-icon-size="16">Revisar el sistema</button>
+  <button type="button" role="menuitem" id="abrirNota" data-icon="editar" data-icon-size="16">Nota para el siguiente turno</button>
+  <a role="menuitem" id="irArranque" data-icon="play" data-icon-size="16">Arranque de un clic</a>
   <button type="button" role="menuitem" id="previoToggle" data-completo data-icon="ojo" data-icon-size="16">Vista previa antes del aire</button>
 </div>
 <main class="cab">
@@ -36,6 +39,8 @@
   <div class="acompanado" id="otrosBar" hidden>
     <span data-icon="ojo"></span><span id="otrosTxt"></span>
   </div>
+  <!-- Estado de salud: solo aparece cuando algo falla (o falta revisar el sistema) -->
+  <div class="salud" id="salud" role="status" aria-live="polite" hidden></div>
   <div class="primera" id="primeraVez" hidden>
     <div><b>¿Primera vez aquí?</b> Mira en un minuto cómo se usa la cabina.</div>
     <div class="fila"><button class="btn btn-oro" id="verGuia" type="button">Ver cómo se usa</button><button class="btn btn-mini" id="cerrarPrimera" type="button">Ya sé</button></div>
@@ -297,6 +302,47 @@
       <div class="transcript" id="transcript" aria-live="polite"></div>
     </details>
     <div class="dialogo-pie"><button class="btn btn-primario" type="button" data-cerrar>Listo</button></div>
+  </div>
+</dialog>
+
+<dialog id="revisionDlg">
+  <div class="dialogo revision">
+    <h2 class="titulo" style="font-size:22px">Revisar el sistema</h2>
+    <p class="ayuda">Revisa que todo esté listo para el culto: internet, OBS, la conexión directa, el micrófono y los cantos. Hazlo entre semana para que nada te agarre desprevenido el domingo. La revisión no pone nada en pantalla.</p>
+    <ul class="checks" id="revChecks"></ul>
+    <p class="chico" id="revUltima"></p>
+    <div class="fila envuelve">
+      <button type="button" class="btn btn-primario" id="revCorrer" data-icon="refrescar" data-icon-size="15">Revisar ahora</button>
+      <button type="button" class="btn btn-sec" id="revSimulacro" data-icon="play" data-icon-size="15">Simulacro (sí sale en pantalla)</button>
+    </div>
+    <div class="simulacro" id="revSimBox" hidden><b>Simulacro</b><ol class="checks" id="revSim"></ol></div>
+    <details class="eventos-dia" id="revEventosBox">
+      <summary>Lo que pasó hoy (problemas y reconexiones)</summary>
+      <ol class="eventos" id="revEventos"></ol>
+    </details>
+    <div class="dialogo-pie"><button class="btn btn-primario" type="button" data-cerrar>Listo</button></div>
+  </div>
+</dialog>
+
+<dialog id="notaDlg">
+  <form method="dialog" class="dialogo">
+    <h2 class="titulo" style="font-size:22px">Nota para el siguiente turno</h2>
+    <p class="ayuda">Quien abra la cabina después la verá al entrar, junto con lo que ya dejaste listo (orden del culto, tema, avisos y Para después). Todo se queda guardado en la sala.</p>
+    <textarea class="campo" id="notaTexto" rows="5" maxlength="600" placeholder="Por ejemplo: el himno de entrada es el 45; el hermano Juan da los avisos; el micrófono 2 tiene pilas nuevas."></textarea>
+    <div class="dialogo-pie">
+      <button class="btn btn-sec" value="borrar" formnovalidate>Borrar la nota</button>
+      <button class="btn btn-sec" value="cancel" formnovalidate>Cancelar</button>
+      <button class="btn btn-primario" value="ok">Guardar la nota</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="turnoDlg">
+  <div class="dialogo">
+    <h2 class="titulo" style="font-size:22px" id="turnoTitulo">Ya está listo para este culto</h2>
+    <div class="nota-turno" id="turnoNota" hidden></div>
+    <ul class="listo-turno" id="turnoListo"></ul>
+    <div class="dialogo-pie"><button class="btn btn-primario" type="button" data-cerrar>Entendido</button></div>
   </div>
 </dialog>
 

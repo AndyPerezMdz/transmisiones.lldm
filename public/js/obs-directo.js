@@ -23,7 +23,8 @@ export const TEXTO_ESTADO = {
 };
 
 // En la cabina: manda cada cambio a OBS. onEstado('conectado' | 'desconectado' | 'sin-clave' | 'clave-mala' | 'apagado').
-export function crearEnvioDirecto(room, { onEstado = () => {}, getState }) {
+// onEco(eco): lo que contestan las fuentes de OBS a un ping por este camino (revisión del sistema).
+export function crearEnvioDirecto(room, { onEstado = () => {}, getState, onEco = () => {} }) {
   let obs = null, estado = 'apagado', firma = '';
   const poner = e => { estado = e; onEstado(e); };
   function configurar(cfg) {
@@ -33,16 +34,21 @@ export function crearEnvioDirecto(room, { onEstado = () => {}, getState }) {
     obs?.cerrar(); obs = null;
     if (!nueva) return poner('apagado');
     poner('desconectado');
-    obs = conectarObs({ host, puerto: Number(cfg.puerto) || 4455, clave: cfg.clave || '', onEstado: e => {
-      poner(e);
-      if (e === 'conectado') enviar(getState()); // lo que esté al aire en este momento
-    } });
+    obs = conectarObs({ host, puerto: Number(cfg.puerto) || 4455, clave: cfg.clave || '', eventos: 1,
+      onEstado: e => {
+        poner(e);
+        if (e === 'conectado') enviar(getState()); // lo que esté al aire en este momento
+      },
+      onEvento: (tipo, d) => { if (tipo === 'CustomEvent' && d?.cabina === 'eco' && d.sala === room && d.eco) onEco({ ...d.eco, via: 'directo' }); } });
   }
   function enviar(state) {
     if (!obs?.listo || !state) return;
     obs.pedir('BroadcastCustomEvent', { eventData: { cabina: 'estado', sala: room, state } }).catch(() => {});
   }
-  return { configurar, enviar, get estado() { return estado; } };
+  function ping(id) {
+    if (obs?.listo) obs.pedir('BroadcastCustomEvent', { eventData: { cabina: 'ping', sala: room, id } }).catch(() => {});
+  }
+  return { configurar, enviar, ping, get estado() { return estado; } };
 }
 
 // Prueba de una sola vez (para el botón Probar): contesta el estado al que llegó.
@@ -65,7 +71,8 @@ export function recordarClaveLocal(clave, puerto) {
   if (!window.obsstudio || !clave) return;
   try { localStorage.setItem(CLAVE_LOCAL, JSON.stringify({ clave, puerto: Number(puerto) || 4455 })); } catch {}
 }
-export function escucharObsLocal(room, onState, { clave = '', puerto = 0 } = {}) {
+// eco(): lo que contesta a un ping de la cabina por este mismo camino (revisión del sistema).
+export function escucharObsLocal(room, onState, { clave = '', puerto = 0, eco = null } = {}) {
   if (!window.obsstudio) return null; // solo dentro de OBS
   let obs = null, usada = null, reintento = null;
   const guardada = () => { try { return JSON.parse(localStorage.getItem(CLAVE_LOCAL) || 'null') || {}; } catch { return {}; } };
@@ -79,7 +86,11 @@ export function escucharObsLocal(room, onState, { clave = '', puerto = 0 } = {})
         // Sin contraseña (o con una vieja): se vuelve a intentar cuando la fuente Cámaras guarde otra.
         if (e === 'sin-clave' || e === 'clave-mala') { obs.cerrar(); obs = null; usada = null; reintento = setTimeout(abrir, 15000); }
       },
-      onEvento: (tipo, d) => { if (tipo === 'CustomEvent' && d?.cabina === 'estado' && d.sala === room) onState(d.state); } });
+      onEvento: (tipo, d) => {
+        if (tipo !== 'CustomEvent' || d?.sala !== room) return;
+        if (d.cabina === 'estado') onState(d.state);
+        else if (d.cabina === 'ping' && eco && d.id) obs.pedir('BroadcastCustomEvent', { eventData: { cabina: 'eco', sala: room, eco: { id: d.id, ...eco() } } }).catch(() => {});
+      } });
   }
   addEventListener('storage', e => { if (e.key === CLAVE_LOCAL) abrir(); });
   abrir();

@@ -143,6 +143,17 @@ Si el receptor (DJI) va a la laptop de la transmisión y la cabina se maneja en 
 - **Coros completos**: en el libro de coros el coro viene una vez; `coroCompleto()` (`js/catalog.js`) lo repite después de cada estrofa (no después de Final, Coda, Introducción, Respuestas, ni entre dos mitades de la misma estrofa). Los himnos ya vienen completos.
 - **Resumen del culto**: `resumenRegistro()` (`js/registro.js`) arma el texto para WhatsApp (participantes, tema, himnos, coros, citas por punto, avisos); se copia, se abre en WhatsApp o se guarda en PDF con la ventana de impresión. En la cabina y en Salas → Registros.
 
+### Sistema: revisión, salud, bitácora, historial, respaldos, turno y arranque
+
+- **Revisar el sistema** (menú ⋯ de la cabina): internet y nube, cantos y Biblia, fuentes de OBS (y su versión), una **prueba silenciosa** (la cabina manda un *ping* por el canal de presencia `vivo-<sala>` y por la conexión directa; cada fuente contesta *eco* con su tipo, versión y el último `rev`, sin poner nada en pantalla), la conexión directa, el micrófono (3 s de nivel) y el último respaldo. **Simulacro**: ~30 s de himno, cita, tema y subtítulos que sí salen, confirmando con el eco que cada paso llegó; al final regresa el estado de antes.
+- **Estado de salud** (barrita arriba de la cabina, solo si algo falla): sin internet (o "OBS sigue por la conexión directa"), sin fuentes de Gráficos, versión vieja en OBS (o cabina más vieja), conexión directa caída, micrófono 2 min sin oír, y "no se ha revisado esta semana". Cada problema que empieza o se resuelve se anota en `registro.eventos` (bitácora del día, sale en el registro descargado y en la revisión).
+- **Versión**: `public/js/version.js` (`VERSION_APP`, AAAA.MM.DD). **Súbela en cada publicación** que cambie lo que corre en OBS: así la cabina detecta las fuentes con caché viejo.
+- **Historial del diseño** (Diseño → *Historial*): tabla `disenos_historial`, la llena un trigger al guardar (últimas 40 por sala, con quién). *Ver* carga esa versión en el editor sin guardarla.
+- **Respaldos**: además del semanal con pg_cron, *Restaurar* con un clic en cada copia automática, *Hacer una copia ahora* (`respaldar_mi_equipo`), y si la última tiene más de 7 días se hace sola cuando un administrador abre Equipo.
+- **Cambio de turno**: *Nota para el siguiente turno* (`state.notaTurno`); al abrir la cabina se enseña una vez la nota (si es de otra computadora) y lo que ya está listo: orden, tema, letreros guardados y Para después.
+- **Arranque de un clic** (`/arranque?sala=…`, en Salas y en el menú ⋯; también como atajo de la app instalada): abre la letra en la TV (a la segunda pantalla si el navegador lo permite), el Oído y la imagen de OBS, y al final la cabina. Se recuerda por computadora.
+- SQL nuevo: `supabase/migrations/20261227000000_sistema.sql` (también al final de `todo.sql`).
+
 ### En vivo: semáforo, para después, registro y práctica
 
 - **Semáforo** (arriba del escenario): *OBS* se pone verde cuando hay al menos una fuente de Navegador de OBS abierta en esa sala; *Micrófono* cuando se está escuchando aquí o en el Oído; *Internet* cuando hay conexión.

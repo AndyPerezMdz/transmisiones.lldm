@@ -754,3 +754,42 @@ test('sin internet: la cabina manda directo a OBS, los subtítulos salen y el re
   assert.deepEqual([...errores, ...errObs], []);
   await ctx.close(); await enObs.close();
 });
+
+test('revisar el sistema: prueba silenciosa, simulacro, salud y arranque de un clic', { timeout: 90000 }, async t => {
+  const { ctx, abrir, errores } = await nuevo();
+  t.after(() => ctx.close().catch(() => {}));
+  const ov = await abrir('/overlay?sala=demo&demo');
+  const cab = await abrir(sala('&salud'));
+  await cab.waitForFunction(() => window.simularVoz);
+  await cab.waitForTimeout(3500); // que el overlay avise que está
+  // La barrita de salud pide revisar el sistema (nunca se ha revisado en esta computadora).
+  await cab.waitForFunction(() => /no se ha revisado/.test(document.querySelector('#salud')?.textContent || ''), null, { timeout: 8000 });
+  await cab.click('#salud .salud-item .btn');
+  await cab.waitForFunction(() => !document.querySelector('#revCorrer').disabled && document.querySelectorAll('#revChecks .check').length > 3, null, { timeout: 20000 });
+  const checks = await cab.textContent('#revChecks');
+  assert.match(checks, /Cantos y Biblia/);
+  assert.match(checks, /Llega a OBS \(1 fuente/);
+  assert.match(checks, /Versión al día/);
+  assert.match(checks, /Conexión directa con OBS: apagada/);
+  // Nada salió en pantalla con la revisión.
+  assert.equal(await ov.locator('.lt.on').count(), 0);
+  // Simulacro: sí sale, y al final todo regresa a como estaba.
+  await cab.click('#revSimulacro');
+  await cab.click('dialog[open] button[value=ok]');
+  await ov.waitForFunction(() => document.querySelector('.lt.on'), null, { timeout: 8000 });
+  await cab.waitForFunction(() => /Simulacro completo/.test(document.querySelector('#revSim').textContent), null, { timeout: 45000 });
+  await ov.waitForFunction(() => !document.querySelector('.lt.on'), null, { timeout: 8000 });
+  assert.match(await cab.textContent('#revEventos'), /Simulacro: llegaron 6 de 6/);
+  await cab.click('#revisionDlg [data-cerrar]');
+  // Ya revisado: la barrita no vuelve a pedirlo.
+  await cab.waitForFunction(() => !/no se ha revisado/.test(document.querySelector('#salud')?.textContent || ''), null, { timeout: 5000 });
+
+  // Arranque: abre la letra en otra ventana y la cabina en esta.
+  const arr = await abrir('/arranque?sala=demo&demo');
+  await arr.check('#arrTv');
+  const [tv] = await Promise.all([ctx.waitForEvent('page'), arr.click('#arrAbrir')]);
+  await tv.waitForLoadState();
+  assert.match(tv.url(), /\/pantalla\?sala=demo/);
+  await arr.waitForURL(/\/control\?sala=demo/);
+  assert.deepEqual(errores, []);
+});

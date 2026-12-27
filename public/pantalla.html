@@ -21,6 +21,8 @@
 <script type="module">
 import { subscribe } from '/js/live.js';
 import { roomId, qs } from '/js/db.js';
+import { anunciar } from '/js/presencia.js';
+import { VERSION_APP } from '/js/version.js';
 import { createScreen, applyScreenDesign, fitStage } from '/js/render.js';
 
 const stage = document.getElementById('stage');
@@ -35,8 +37,13 @@ const wake = () => { document.body.classList.remove('oculta-cursor'); clearTimeo
 addEventListener('mousemove', wake); wake();
 
 // Dentro de OBS también escucha lo que la cabina manda directo (sin internet).
-subscribe(roomId(), state => screen.render(state), design => { applyScreenDesign(stage, design.screen); screen.refit(); },
-  { obsLocal: { clave: qs.get('clave') || '', puerto: Number(qs.get('puerto')) || 0 } });
+let rev = 0;
+const quienSoy = Math.random().toString(36).slice(2, 10);
+const eco = () => ({ de: quienSoy, tipo: 'letra', version: VERSION_APP, rev });
+// Avisa que está abierta (en OBS o en una TV), para el semáforo y la revisión del sistema.
+if (!embedded) anunciar(roomId(), { tipo: 'letra' }, eco);
+subscribe(roomId(), state => { rev = state.rev || rev; screen.render(state); }, design => { applyScreenDesign(stage, design.screen); screen.refit(); },
+  { obsLocal: { clave: qs.get('clave') || '', puerto: Number(qs.get('puerto')) || 0, eco } });
 screen.render({ item: null, index: 0, blank: false, theme: '' });
 </script>
 </body>

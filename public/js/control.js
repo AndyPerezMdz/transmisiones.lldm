@@ -2,6 +2,7 @@
 import { demo, requireSession, loadSongs, loadBible, roomId, qs, supa, miEquipo, puede } from './db.js';
 import { hoy, nuevoRegistro, textoRegistro, descargarTexto, juntar, subirRegistro, resumenRegistro, imprimirResumen } from './registro.js';
 import { leerDirecto, guardarDirecto, crearEnvioDirecto, probarDirecto, hostDe, TEXTO_ESTADO } from './obs-directo.js';
+import { VERSION_APP } from './version.js';
 import { vigilar } from './presencia.js';
 import { createCatalog } from './catalog.js';
 import { createPublisher, loadRoom, subscribe } from './live.js';
@@ -60,7 +61,7 @@ const publisher = createPublisher(room, {
 });
 // Sin internet: además de la nube, todo se manda directo al OBS (configurado en Ajustes, solo en esta computadora).
 let directoAviso = '';
-const envioDirecto = practica ? null : crearEnvioDirecto(room, { getState: () => state, onEstado: e => {
+const envioDirecto = practica ? null : crearEnvioDirecto(room, { getState: () => state, onEco: e => vig?.recibir(e), onEstado: e => {
   pintaSync();
   if ($('directoEstado') && $('settings').open) $('directoEstado').textContent = TEXTO_ESTADO[e] || '';
   // Se avisa una vez si se pierde la conexión directa que sí estaba.
@@ -409,11 +410,12 @@ function startListening() {
   rec.lang = state.settings.voiceLang || 'es-MX';
   rec.continuous = true;
   rec.interimResults = true;
-  rec.onstart = () => { restartDelay = 250; setMic(true, 'Escuchando… Habla cerca del micrófono para probar: di “Juan tres dieciséis”.'); if (!micTest) startLiveMeter(); };
+  rec.onstart = () => { restartDelay = 250; ultimaVoz = Math.max(ultimaVoz, Date.now() - 1000); setMic(true, 'Escuchando… Habla cerca del micrófono para probar: di “Juan tres dieciséis”.'); if (!micTest) startLiveMeter(); };
   rec.onresult = e => {
     let interim = '';
     for (let i = e.resultIndex; i < e.results.length; i++) {
       const r = e.results[i];
+      ultimaVoz = Date.now();
       if (r.isFinal) { const t = r[0].transcript.trim(); heard(t); if (!micTest) subtitulo(t, true); } else interim += r[0].transcript;
     }
     interimEl.textContent = interim;
@@ -472,8 +474,10 @@ window.simularVoz = t => { heard(t); if (!micTest) subtitulo(t, true); }; // par
 
 // ---------- Oído en otra computadora ----------
 // La laptop que tiene el micrófono abre /oido y manda aquí el texto que reconoce.
-let oidoVisto = 0, oidoNombre = '';
+let oidoVisto = 0, oidoNombre = '', oidoVersion = '', ultimaVoz = 0;
 const oido = createOidoLink(room, msg => {
+  if (msg.t === 'voz' || msg.t === 'parcial') ultimaVoz = Date.now();
+  if (msg.t === 'estado') oidoVersion = msg.version || '';
   if (msg.t === 'voz') { const t = String(msg.text || '').slice(0, 500); heard(t); subtitulo(t, true); }
   else if (msg.t === 'parcial') { $('oidoParcial').textContent = String(msg.text || '').slice(-160); subtitulo(String(msg.text || '').slice(-300), false); }
   else if (msg.t === 'estado') {
@@ -729,8 +733,11 @@ $('regBorrar').onclick = async () => {
 pintaRegistro();
 
 // ---------- Semáforo de conexiones ----------
-let fuentesObs = 0;
-vigilar(practica ? 'practica:' + room : room, lista => { fuentesObs = lista.filter(x => x.tipo === 'obs').length; fuentesCam = lista.filter(x => x.tipo === 'camaras').length; pintaSemaforo(); pintaCamaras(); });
+let fuentesObs = 0, fuentes = [];
+const vig = vigilar(practica ? 'practica:' + room : room, lista => {
+  fuentes = lista; fuentesObs = lista.filter(x => x.tipo === 'obs').length; fuentesCam = lista.filter(x => x.tipo === 'camaras').length;
+  pintaSemaforo(); pintaCamaras();
+});
 function pintaSemaforo() {
   const set = (k, ok, txt, title) => { const n = document.querySelector(`#semaforo [data-s="${k}"]`); if (!n) return; n.dataset.ok = ok; n.textContent = txt; n.title = title; };
   const sync = $('navSala')?.dataset.sync;
@@ -744,6 +751,264 @@ function pintaSemaforo() {
 }
 setInterval(pintaSemaforo, 2000);
 addEventListener('online', pintaSemaforo); addEventListener('offline', pintaSemaforo);
+
+// ---------- Estado de salud en vivo ----------
+// Una barrita que solo aparece cuando algo falla: sin internet, OBS sin fuentes, una fuente con versión vieja,
+// la conexión directa perdida o el micrófono callado. Cada problema que empieza o se resuelve queda en la
+// bitácora del día (registro del culto → "Problemas y reconexiones").
+const NOMBRE_FUENTE = { obs: 'Gráficos', camaras: 'Cámaras', letra: 'Letra completa' };
+const nombreFuente = f => (NOMBRE_FUENTE[f.tipo] || f.tipo) + (f.solo ? ` (${f.solo})` : '') + (f.tipo === 'letra' && !f.obs ? ' en una TV' : '');
+const viejas = () => fuentes.filter(f => f.version !== VERSION_APP && (!f.version || f.version < VERSION_APP));
+const masNueva = () => fuentes.some(f => f.version && f.version > VERSION_APP) || (oidoVersion && oidoVersion > VERSION_APP);
+const desde = {}; // problema → desde cuándo
+let ocultos = {}, saludAntes = new Map();
+const REV_KEY = 'cabina-revision:' + room;
+const ultimaRevision = () => { try { return JSON.parse(localStorage.getItem(REV_KEY) || 'null'); } catch { return null; } };
+function problemas() {
+  const p = [], ahora = Date.now();
+  const mantener = (k, si) => { if (si) desde[k] ??= ahora; else delete desde[k]; return si && ahora - desde[k] >= 0; };
+  const pasaron = (k, ms) => desde[k] && ahora - desde[k] >= ms;
+  if (practica || demo && !qs.has('salud')) return p;
+  const directo = envioDirecto?.estado === 'conectado';
+  if (mantener('red', sync.status === 'error' || !navigator.onLine) && pasaron('red', 3000))
+    p.push(directo ? { k: 'red', nivel: 'info', txt: 'Sin internet, pero OBS recibe por la conexión directa.' }
+      : { k: 'red', nivel: 'mal', txt: 'Sin internet: OBS no recibe los cambios.', accion: ['Configurar la conexión directa', () => $('btnSettings').click()] });
+  if (mantener('obs', !fuentesObs && !soloVer) && pasaron('obs', 12000))
+    p.push({ k: 'obs', nivel: 'mal', txt: 'Ninguna fuente de Gráficos de OBS está conectada a esta sala.', accion: ['Cómo conectar OBS', () => $('obsConfig').click()] });
+  const vs = viejas();
+  if (mantener('version', vs.length > 0) && vs.length)
+    p.push({ k: 'version', nivel: 'aviso', txt: `Versión vieja en OBS: ${[...new Set(vs.map(nombreFuente))].join(', ')}. Clic derecho en la fuente → Propiedades → Actualizar caché de la página actual.` });
+  if (mantener('cabina-vieja', masNueva()))
+    p.push({ k: 'cabina-vieja', nivel: 'aviso', txt: 'Esta cabina tiene una versión más vieja que OBS: recárgala con Ctrl + Shift + R.', accion: ['Recargar', () => location.reload()] });
+  const cfg = leerDirecto(room);
+  if (mantener('directo', cfg.on && envioDirecto && envioDirecto.estado !== 'conectado') && pasaron('directo', 10000))
+    p.push({ k: 'directo', nivel: 'aviso', txt: 'La conexión directa con OBS no está conectada (se reintenta sola). ' + (TEXTO_ESTADO[envioDirecto.estado] || '') });
+  const micActivo = listening || (oidoVisto && $('oidoRemoto').dataset.estado !== 'pausa');
+  if (mantener('mic', micActivo && ultimaVoz && ahora - ultimaVoz > 120000))
+    p.push({ k: 'mic', nivel: 'aviso', txt: `El micrófono lleva ${Math.round((ahora - ultimaVoz) / 60000)} minutos sin oír nada. ¿Está prendido el receptor?`, accion: ['Probar el micrófono', () => $('btnMicTest').click()] });
+  const r = ultimaRevision();
+  if (!r || ahora - r.at > 7 * 864e5)
+    p.push({ k: 'revision', nivel: 'info', txt: r ? 'Hace más de una semana que no se revisa el sistema.' : 'Todavía no se ha revisado el sistema en esta computadora.', accion: ['Revisar ahora', () => abrirRevision(true)] });
+  return p;
+}
+const TEXTO_EVENTO = { red: ['Se fue el internet', 'Regresó el internet'], obs: ['OBS se quedó sin fuentes de Gráficos', 'OBS volvió a conectarse'],
+  directo: ['Se perdió la conexión directa con OBS', 'Regresó la conexión directa con OBS'], mic: ['El micrófono se quedó callado', 'El micrófono volvió a oír'],
+  version: ['Una fuente de OBS tiene versión vieja', 'Todas las fuentes de OBS están al día'] };
+function anotarEvento(text) {
+  if (practica) return;
+  if (registro.fecha !== hoy()) registro = nuevoRegistro();
+  (registro.eventos ??= []).push({ at: Date.now(), text });
+  try { localStorage.setItem(REG_KEY, JSON.stringify(registro)); } catch {}
+  programarSubida();
+  if ($('revisionDlg').open) pintaEventos();
+}
+function pintaSalud() {
+  const lista = problemas();
+  // Bitácora: lo que empieza y lo que se resuelve (con cuánto duró).
+  const ahora = new Map(lista.map(x => [x.k, x]));
+  for (const [k, x] of ahora) if (!saludAntes.has(k) && TEXTO_EVENTO[k]) anotarEvento(TEXTO_EVENTO[k][0] + (x.k === 'red' && x.nivel === 'info' ? ' (OBS siguió por la conexión directa)' : ''));
+  for (const [k, x] of saludAntes) if (!ahora.has(k) && TEXTO_EVENTO[k]) anotarEvento(TEXTO_EVENTO[k][1] + (x.desde ? ` (duró ${Math.max(1, Math.round((Date.now() - x.desde) / 60000))} min)` : ''));
+  for (const x of lista) x.desde = saludAntes.get(x.k)?.desde || Date.now();
+  saludAntes = new Map(lista.map(x => [x.k, x]));
+  const ver = lista.filter(x => ocultos[x.k] !== x.txt);
+  const box = $('salud');
+  box.hidden = !ver.length;
+  box.replaceChildren(...ver.map(x => {
+    const li = el('div', 'salud-item ' + x.nivel);
+    li.append(el('span', 'salud-txt', x.txt));
+    if (x.accion) { const b = el('button', 'btn btn-mini', x.accion[0]); b.type = 'button'; b.onclick = x.accion[1]; li.append(b); }
+    const c = el('button', 'btn btn-mini salud-ocultar', 'Ocultar'); c.type = 'button'; c.onclick = () => { ocultos[x.k] = x.txt; pintaSalud(); }; li.append(c);
+    return li;
+  }));
+}
+setInterval(pintaSalud, 2000);
+setTimeout(pintaSalud, 4000);
+
+// ---------- Revisar el sistema (y simulacro) ----------
+const ICONO_CHECK = { ok: 'ok', mal: 'cerrar', aviso: 'aviso', info: 'ayuda', espera: 'refrescar' };
+function fila(lista, estado, titulo, detalle = '') {
+  const li = el('li', 'check ' + estado);
+  li.append(icon(ICONO_CHECK[estado] || 'ayuda', { size: 16 }), el('div', '', null));
+  li.lastChild.append(el('b', '', titulo), detalle ? el('span', 'chico', detalle) : '');
+  lista.append(li);
+  return li;
+}
+function pintaEventos() {
+  const ev = registro.fecha === hoy() ? registro.eventos || [] : [];
+  $('revEventos').replaceChildren(...(ev.length ? ev.map(x => el('li', '', `${hora(x.at)} · ${x.text}`)) : [el('li', 'chico', 'Hoy no ha pasado nada raro.')]));
+}
+function pintaUltima() {
+  const r = ultimaRevision();
+  $('revUltima').textContent = r ? `Última revisión en esta computadora: ${new Date(r.at).toLocaleString('es-MX', { weekday: 'long', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })} · ${r.mal ? r.mal + ' cosa(s) por arreglar' : 'todo bien'}.` : 'Esta computadora todavía no se ha revisado.';
+}
+function abrirRevision(correr = false) {
+  pintaEventos(); pintaUltima();
+  if (!$('revisionDlg').open) $('revisionDlg').showModal();
+  if (correr) revisar();
+}
+$('abrirRevision').onclick = () => abrirRevision($('revChecks').children.length === 0);
+let revisando = false, ecosRevision = [], saladeEquipo = null;
+async function revisar() {
+  ecosRevision = [];
+  if (revisando) return;
+  revisando = true; $('revCorrer').disabled = $('revSimulacro').disabled = true;
+  const ul = $('revChecks'); ul.replaceChildren();
+  let mal = 0;
+  const marca = (estado, t, d) => { if (estado === 'mal') mal++; return fila(ul, estado, t, d); };
+  // 1. Internet y la nube
+  if (demo) marca('info', 'Modo de prueba', 'Sin nube: todo se queda en esta computadora.');
+  else if (!navigator.onLine) marca('mal', 'Sin internet', 'Revisa el wifi o el cable. Con la conexión directa, OBS sigue recibiendo.');
+  else {
+    const t0 = performance.now();
+    const ok = await loadRoom(room).then(() => true, () => false);
+    marca(ok ? 'ok' : 'mal', ok ? 'Internet y nube' : 'No se pudo leer la sala de la nube', ok ? `Contesta en ${Math.round(performance.now() - t0)} ms.` : 'Revisa el internet; si sigue, puede ser Supabase.');
+  }
+  // 2. Cantos y Biblia
+  if (catalog) marca(catalog.counts.songs ? 'ok' : 'aviso', 'Cantos y Biblia', `${catalog.counts.hymns} himnos y ${catalog.counts.coros} coros cargados; la Biblia está lista.`);
+  else marca('mal', 'Cantos y Biblia', 'Todavía no se cargan. Espera unos segundos o recarga la página.');
+  // 3. Fuentes de OBS
+  if (practica) marca('info', 'OBS', 'Modo práctica: no se manda nada a OBS.');
+  else {
+    const graf = fuentes.filter(f => f.tipo === 'obs'), cams = fuentes.filter(f => f.tipo === 'camaras'), letra = fuentes.filter(f => f.tipo === 'letra');
+    marca(graf.length ? 'ok' : 'mal', graf.length ? `OBS: ${graf.length} fuente(s) de Gráficos` : 'OBS: ninguna fuente de Gráficos', graf.length
+      ? [cams.length ? 'Cámaras conectada' : 'Sin fuente Cámaras (opcional)', letra.length ? `Letra completa: ${letra.length}` : ''].filter(Boolean).join(' · ')
+      : 'En OBS agrega la fuente de Navegador con el enlace de Gráficos (menú ⋯ → Cómo conectar OBS).');
+    const vs = viejas();
+    if (fuentes.length) marca(vs.length ? 'aviso' : 'ok', vs.length ? 'Versión vieja en OBS' : 'Versión al día', vs.length
+      ? `${[...new Set(vs.map(nombreFuente))].join(', ')}: clic derecho → Propiedades → Actualizar caché de la página actual.` : `Todas las fuentes tienen la versión ${VERSION_APP}.`);
+    // 4. Prueba silenciosa: ¿llega a OBS? (no sale nada en pantalla)
+    const cargando = marca('espera', 'Probando que llegue a OBS…', 'Se manda una pregunta a cada fuente; no sale nada en pantalla.');
+    // El mismo ping va también por la conexión directa (si está), para probar los dos caminos de una vez.
+    const ecos = ecosRevision = await vig.ping(4500, id => envioDirecto?.estado === 'conectado' && envioDirecto.ping(id));
+    cargando.remove();
+    const porNube = ecos.filter(e => e.via !== 'directo'), unicos = new Set(porNube.map(e => e.de));
+    if (demo) marca(unicos.size ? 'ok' : 'mal', unicos.size ? `Llega a OBS (${unicos.size} fuente(s) contestaron)` : 'No contestó ninguna fuente', unicos.size ? '' : 'Abre la fuente de OBS de esta sala.');
+    else marca(unicos.size ? 'ok' : graf.length ? 'mal' : 'aviso', unicos.size ? `Llega a OBS por internet (${unicos.size} fuente(s) contestaron)` : 'Ninguna fuente contestó por internet',
+      unicos.size ? '' : 'Si OBS está abierto, revisa su internet o dale Actualizar caché a la fuente.');
+  }
+  // 5. Conexión directa (sin internet)
+  const cfg = leerDirecto(room);
+  if (practica) {}
+  else if (!cfg.on) marca('aviso', 'Conexión directa con OBS: apagada', 'Si se va el internet, OBS deja de recibir. Se prende en Ajustes → Sin internet.');
+  else {
+    const r = envioDirecto?.estado === 'conectado' ? 'conectado' : await probarDirecto(cfg);
+    const contestan = new Set(ecosRevision.filter(e => e.via === 'directo').map(e => e.de)).size;
+    marca(r === 'conectado' ? (contestan ? 'ok' : 'aviso') : 'mal', r === 'conectado' ? 'Conexión directa con OBS' : 'La conexión directa no conecta',
+      r === 'conectado' ? (contestan ? `${contestan} fuente(s) de OBS contestaron sin pasar por internet.` : 'OBS contesta, pero ninguna fuente escucha: falta la fuente Cámaras (con contraseña) o el enlace de Gráficos con la contraseña.')
+        : TEXTO_ESTADO[r] || 'Revisa la dirección, el puerto y la contraseña en Ajustes.');
+  }
+  // 6. Micrófono
+  if (oidoVisto) marca('ok', 'Micrófono en otra laptop (Oído)', oidoNombre ? 'Conectado: ' + oidoNombre : 'Conectado.');
+  else if (!SR) marca('aviso', 'Micrófono', 'Este navegador no reconoce voz: usa Chrome o Edge (o el Oído en otra laptop).');
+  else {
+    const cargando = marca('espera', 'Escuchando el micrófono 3 segundos…', 'Habla o haz ruido cerca del micrófono.');
+    let max = 0, label = '';
+    try {
+      const m = await openMeter(f => { max = Math.max(max, f.level); });
+      label = m.label;
+      await new Promise(r => setTimeout(r, 3000));
+      m.close();
+      cargando.remove();
+      marca(max > 4 ? 'ok' : 'aviso', max > 4 ? 'Micrófono' : 'El micrófono no oyó nada', `${label}${max > 4 ? '' : ': revisa que esté prendido y que sea el que usa el navegador.'}`);
+    } catch (err) {
+      cargando.remove();
+      marca('mal', 'Micrófono', err.name === 'NotFoundError' ? 'No hay ningún micrófono conectado a esta computadora (si está en otra laptop, usa el Oído).'
+        : err.name === 'NotAllowedError' ? 'El navegador no tiene permiso: da clic en el candado de la barra de direcciones → Micrófono → Permitir.'
+        : 'No se pudo abrir: ' + (err.message || err.name) + '.');
+    }
+  }
+  // 7. Respaldo
+  if (!demo && saladeEquipo) {
+    const sb = await supa();
+    const { data, error } = await sb.from('respaldos').select('creado').eq('team_id', saladeEquipo).order('creado', { ascending: false }).limit(1);
+    if (!error) {
+      const ult = data?.[0]?.creado, dias = ult ? (Date.now() - new Date(ult)) / 864e5 : Infinity;
+      marca(dias <= 8 ? 'ok' : 'aviso', 'Respaldo de cantos y diseño', ult ? `El último es del ${new Date(ult).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })}.` : 'Todavía no hay respaldos: un administrador puede hacer uno en Equipo → Respaldos.');
+    }
+  }
+  try { localStorage.setItem(REV_KEY, JSON.stringify({ at: Date.now(), mal })); } catch {}
+  pintaUltima(); pintaSalud();
+  revisando = false; $('revCorrer').disabled = $('revSimulacro').disabled = false;
+}
+$('revCorrer').onclick = () => revisar();
+
+// Simulacro: un culto de prueba cortito que SÍ sale en OBS y en las TVs (para hacerlo entre semana).
+// Al terminar, todo regresa a como estaba.
+$('revSimulacro').onclick = async () => {
+  if (soloVer || practica) return toast(practica ? 'En modo práctica no sale nada a OBS: el simulacro se hace en la cabina normal.' : 'Tu papel no te deja poner cosas al aire.', 'info');
+  if (!catalog) return toast('Espera a que carguen los cantos.', 'info');
+  if (!(await modal({ title: 'Simulacro', text: 'Durante unos 30 segundos salen en OBS y en las TVs un himno, una cita, el tema y subtítulos de prueba. Hazlo cuando no estés transmitiendo. Al terminar, todo regresa a como estaba.', ok: 'Empezar el simulacro' }))) return;
+  revisando = true; $('revCorrer').disabled = $('revSimulacro').disabled = true;
+  const antes = structuredClone(state);
+  const ol = $('revSim'); ol.replaceChildren(); $('revSimBox').hidden = false;
+  const espera = ms => new Promise(r => setTimeout(r, ms));
+  const llego = async () => { const ecos = await vig.ping(2500); return ecos.filter(e => (e.rev || 0) >= state.rev); };
+  const paso = async (titulo, hacer) => {
+    const li = fila(ol, 'espera', titulo);
+    hacer(); commit();
+    await espera(1500);
+    const ok = await llego(), nombres = [...new Set(ok.map(nombreFuente))];
+    li.remove();
+    fila(ol, ok.length ? 'ok' : 'mal', titulo, ok.length ? 'Llegó a: ' + nombres.join(', ') : 'No lo confirmó ninguna fuente de OBS.');
+    return ok.length;
+  };
+  try {
+    const himno = catalog.search('h1')[0] || catalog.search('c1')[0];
+    const cita = catalog.search('Juan 3:16')[0];
+    const sinAviso = { ...state.settings, showBanner: true, bannerSeconds: 0 };
+    state.settings = sinAviso;
+    let bien = 0, total = 0;
+    if (himno) { total++; bien += await paso('Himno', () => { const it = catalog.resolve(himno); state.item = it; state.index = 0; state.blank = false; showLetrero(TYPE_OF[it.kind], it.banner.tag, it.banner.title, { secs: 0 }); }) ? 1 : 0; }
+    if (himno) { total++; bien += await paso('Siguiente parte del himno', () => { state.index = Math.min(1, state.item.slides.length - 1); }) ? 1 : 0; }
+    if (cita) { total++; bien += await paso('Cita bíblica', () => { const it = catalog.resolve(cita); state.item = it; state.index = 0; showLetrero('lectura', it.banner.tag, it.banner.title, { secs: 0 }); }) ? 1 : 0; }
+    total++; bien += await paso('Tema', () => { showLetrero('tema', 'Tema', 'Simulacro de Cabina en Vivo', { secs: 0 }); }) ? 1 : 0;
+    total++; bien += await paso('Subtítulos', () => { state.subtitulos = { on: true, texto: 'Esto es un simulacro: así se verían los subtítulos.' }; }) ? 1 : 0;
+    total++; bien += await paso('Quitar todo', () => { state.item = null; hideLetreros(); state.subtitulos = { on: false, texto: '' }; }) ? 1 : 0;
+    fila(ol, bien === total ? 'ok' : 'mal', bien === total ? 'Simulacro completo: todo llegó a OBS.' : `Llegaron ${bien} de ${total} pasos. Revisa las fuentes de OBS.`);
+    anotarEvento(`Simulacro: llegaron ${bien} de ${total} pasos a OBS`);
+  } finally {
+    state = { ...antes, rev: state.rev };
+    commit();
+    revisando = false; $('revCorrer').disabled = $('revSimulacro').disabled = false;
+  }
+};
+
+// ---------- Cambio de turno: nota y lo que ya está listo ----------
+$('abrirNota').onclick = () => {
+  if (soloVer) return toast('Tu papel no te deja cambiar la sala.', 'info');
+  $('notaTexto').value = state.notaTurno?.texto || '';
+  $('notaDlg').showModal();
+};
+$('notaDlg').addEventListener('close', () => {
+  const v = $('notaDlg').returnValue;
+  if (v === 'ok') { const t = $('notaTexto').value.trim().slice(0, 600); state.notaTurno = t ? { texto: t, quien: yoNombre || '', de: miCompu, at: Date.now() } : null; commit(); toast(t ? 'Nota guardada: la verá quien abra la cabina.' : 'Nota borrada.', 'ok'); }
+  else if (v === 'borrar') { state.notaTurno = null; commit(); toast('Nota borrada.', 'ok'); }
+});
+// Al abrir la cabina: si alguien dejó una nota (o ya hay cosas preparadas), se enseña una vez.
+const TURNO_KEY = 'cabina-turno-visto:' + room;
+// Esta computadora (para no enseñarle su propia nota a quien la escribió).
+const miCompu = (() => { try { let id = localStorage.getItem('cabina-compu'); if (!id) { id = Math.random().toString(36).slice(2, 10); localStorage.setItem('cabina-compu', id); } return id; } catch { return 'x'; } })();
+function mostrarTurno() {
+  if (practica || demo && !qs.has('turno')) return;
+  const n = state.notaTurno, pasos = state.orden?.pasos || [], avisos = state.avisos || [], cola = state.cola || [];
+  const tema = state.theme || '', puntos = state.tema?.puntos || [];
+  let visto = {}; try { visto = JSON.parse(localStorage.getItem(TURNO_KEY) || '{}'); } catch {}
+  const notaNueva = n?.at && n.at > (visto.nota || 0) && n.de !== miCompu;
+  const preparado = pasos.length || avisos.length || cola.length || tema;
+  if (!notaNueva && (!preparado || visto.dia === hoy())) return;
+  try { localStorage.setItem(TURNO_KEY, JSON.stringify({ nota: n?.at || visto.nota || 0, dia: hoy() })); } catch {}
+  $('turnoNota').hidden = !n?.texto;
+  if (n?.texto) $('turnoNota').replaceChildren(el('b', '', `Nota${n.quien ? ' de ' + n.quien : ''} (${new Date(n.at).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'short' })}):`), el('p', '', n.texto));
+  const items = [];
+  if (pasos.length) items.push(`Orden del culto: ${pasos.length} pasos (${pasos.slice(0, 3).map(p => p.texto || p.label || '').filter(Boolean).join(', ')}${pasos.length > 3 ? '…' : ''})`);
+  if (tema) items.push(`Tema: ${tema}${puntos.length ? ` (${puntos.length} puntos)` : ''}`);
+  if (avisos.length) items.push(`Letreros guardados: ${avisos.length}`);
+  if (cola.length) items.push(`Para después: ${cola.map(c => c.label).slice(0, 4).join(', ')}${cola.length > 4 ? '…' : ''}`);
+  $('turnoListo').replaceChildren(...items.map(t => el('li', '', t)));
+  $('turnoTitulo').textContent = items.length ? 'Ya está listo para este culto' : 'Te dejaron una nota';
+  $('turnoDlg').showModal();
+}
+$('irArranque').href = withDemo('/arranque', { sala: room });
 
 // ---------- pestañas de la columna "Poner" ----------
 function setTab(t) {
@@ -1443,6 +1708,8 @@ if (practica) { $('practicaBar').hidden = false; document.body.classList.add('pr
     document.title = (saved?.name ? saved.name + ' · ' : '') + 'Cabina en Vivo';
     if ($('navSala')) $('navSala').textContent = saved?.name || 'Sala de prueba';
     conectarRegistroNube(saved?.team_id).catch(() => {});
+    saladeEquipo = saved?.team_id && saved.team_id !== 'demo' ? saved.team_id : null;
+    setTimeout(mostrarTurno, 1200); // nota del turno anterior y lo que ya está listo
     cargarCamaras();
     const [songs, bible] = await Promise.all([loadSongs(saved?.team_id), loadBible()]);
     catalog = createCatalog({ songs, bible });

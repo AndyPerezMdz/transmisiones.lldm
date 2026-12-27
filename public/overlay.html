@@ -21,6 +21,7 @@
 import { subscribe } from '/js/live.js';
 import { roomId, qs } from '/js/db.js';
 import { anunciar } from '/js/presencia.js';
+import { VERSION_APP } from '/js/version.js';
 import '/js/errores.js';
 import { createBanner, createLayers, createScreen, applyScreenDesign, fitStage, LETREROS, mergeDesign, apilar } from '/js/render.js';
 import { crearCapa, normalizar, acomodoActivo } from '/js/camaras.js';
@@ -133,7 +134,10 @@ if (control) atender(roomId(), qs.get('clave') || '', async (tipo, datos) => {
 });
 
 // La vista previa de la cabina no cuenta como OBS.
-if (!qs.has('preview') && !qs.has('practica') && !modoGuia) anunciar(roomId(), { tipo: modoCam ? 'camaras' : 'obs', solo: qs.get('solo') || '' });
+// Para la revisión del sistema: cada fuente contesta qué es, su versión y lo último que recibió.
+const quienSoy = Math.random().toString(36).slice(2, 10);
+const eco = () => ({ de: quienSoy, tipo: modoCam ? 'camaras' : 'obs', solo: qs.get('solo') || '', version: VERSION_APP, rev: last?.rev || 0 });
+if (!qs.has('preview') && !qs.has('practica') && !modoGuia) anunciar(roomId(), { tipo: modoCam ? 'camaras' : 'obs', solo: qs.get('solo') || '' }, eco);
 subscribe(roomId(), state => { last = state; show(state); camarasAlAire(); }, design => {
   camaras = normalizar(design.camaras);
   layers?.setDesign(design.layers || {});
@@ -146,7 +150,7 @@ subscribe(roomId(), state => { last = state; show(state); camarasAlAire(); }, de
   reacomodar();
 }, { practica: qs.has('practica'), previo: qs.has('previo'),
   // Sin internet: también escucha lo que la cabina manda directo por el WebSocket de este OBS.
-  obsLocal: modoGuia || qs.has('preview') ? null : { clave: qs.get('clave') || '', puerto: Number(qs.get('puerto')) || 0 } });
+  obsLocal: modoGuia || qs.has('preview') ? null : { clave: qs.get('clave') || '', puerto: Number(qs.get('puerto')) || 0, eco } });
 // La fuente Cámaras trae la contraseña de OBS: la deja en el navegador de OBS para que las demás fuentes
 // (gráficos, letra) también puedan escuchar a la cabina directo.
 if (modoCam && !qs.has('preview')) recordarClaveLocal(qs.get('clave') || '', qs.get('puerto'));

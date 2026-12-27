@@ -1,5 +1,6 @@
 // Oído: escucha en la computadora que tiene el micrófono y le manda el texto a la cabina.
 import './sin-red.js';
+import { VERSION_APP } from './version.js';
 import { demo, requireSession, roomId } from './db.js';
 import { loadRoom } from './live.js';
 import { createOidoLink } from './oido-link.js';
@@ -81,7 +82,7 @@ document.addEventListener('visibilitychange', async () => {
 let ultimoEstado = 0;
 function enviarEstado() {
   ultimoEstado = Date.now();
-  link.send({ t: 'estado', on: listener.listening, level: meter ? nivel.level : 0, verdict: meter ? nivel.verdict : 'ok', device: meter?.label || '', name: me, at: Date.now() });
+  link.send({ t: 'estado', version: VERSION_APP, on: listener.listening, level: meter ? nivel.level : 0, verdict: meter ? nivel.verdict : 'ok', device: meter?.label || '', name: me, at: Date.now() });
 }
 setInterval(() => { if (Date.now() - ultimoEstado >= (listener.listening ? 1500 : 5000)) enviarEstado(); }, 500);
 addEventListener('pagehide', () => link.send({ t: 'estado', on: false, bye: true, name: me, at: Date.now() }));

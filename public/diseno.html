@@ -227,9 +227,18 @@
 <div class="barra-guardar" id="saveBar">
   <span id="saveMsg" class="chico">Sin cambios</span>
   <span class="crece"></span>
+  <button type="button" class="btn btn-mini" id="btnHistorial" data-icon="calendario" data-icon-size="14">Historial</button>
   <button type="button" class="btn btn-sec" id="btnDiscard" disabled>Descartar</button>
   <button type="button" class="btn btn-primario" id="btnSave" disabled>Guardar cambios</button>
 </div>
+<dialog id="historialDlg">
+  <div class="dialogo">
+    <h2 class="titulo" style="font-size:22px">Historial del diseño</h2>
+    <p class="ayuda">Cada vez que alguien guarda el diseño de esta sala queda una copia (las últimas 40). <b>Ver</b> la pone en el editor sin guardarla: si te gusta, presiona <b>Guardar cambios</b>; si no, <b>Descartar</b>.</p>
+    <ol class="historial" id="historialLista"></ol>
+    <div class="dialogo-pie"><button class="btn btn-primario" type="button" data-cerrar>Cerrar</button></div>
+  </div>
+</dialog>
 <script type="module" src="/js/diseno.js"></script>
 </body>
 </html>

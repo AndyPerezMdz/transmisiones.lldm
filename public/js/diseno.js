@@ -647,6 +647,32 @@ $('btnDiscard').onclick = () => {
   design = mergeDesign(JSON.parse(savedJson));
   bindLetrero(); bindScreenControls(); renderLayerRows(); changed();
 };
+// ---------- Historial: regresar a como estaba el diseño otro día ----------
+$('btnHistorial').onclick = async () => {
+  const ol = $('historialLista');
+  ol.replaceChildren(el('li', { class: 'chico', text: 'Cargando…' }));
+  $('historialDlg').showModal();
+  if (demo) { ol.replaceChildren(el('li', { class: 'chico', text: 'En modo de prueba no se guarda historial.' })); return; }
+  const { data, error } = await sb.from('disenos_historial').select('id, creado, quien').eq('room_id', room).order('creado', { ascending: false }).limit(40);
+  if (error) { ol.replaceChildren(el('li', { class: 'chico', text: /does not exist|relation/i.test(error.message) ? 'Falta correr el SQL nuevo (supabase/todo.sql) para tener historial.' : error.message })); return; }
+  if (!data.length) { ol.replaceChildren(el('li', { class: 'chico', text: 'Todavía no hay copias: se guardan a partir del próximo cambio.' })); return; }
+  const actual = savedJson;
+  ol.replaceChildren(...data.map((r, i) => {
+    const cuando = new Date(r.creado).toLocaleString('es-MX', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+    const ver = el('button', { class: 'btn btn-sec', type: 'button', text: i === 0 ? 'Es el actual' : 'Ver', disabled: i === 0 || readOnly });
+    ver.onclick = async () => {
+      const { data: d, error: e } = await sb.from('disenos_historial').select('design').eq('id', r.id).single();
+      if (e) return toast(e.message);
+      design = mergeDesign(d.design);
+      bindLetrero(); bindScreenControls(); renderLayerRows(); changed();
+      $('historialDlg').close();
+      toast(JSON.stringify(design) === actual ? 'Es igual al diseño actual.' : `Así estaba el ${cuando}. Guarda los cambios para dejarlo así, o Descartar para regresar.`, 'info');
+    };
+    return el('li', {}, el('span', { text: cuando }), el('span', { class: 'chico', text: r.quien || '' }), ver);
+  }));
+};
+for (const b of document.querySelectorAll('dialog [data-cerrar]')) b.onclick = () => b.closest('dialog').close();
+
 addEventListener('beforeunload', e => { if (JSON.stringify(design) !== savedJson) { e.preventDefault(); e.returnValue = ''; } });
 // Al irse a otra página de la app con cambios pendientes, se pregunta con una ventana propia.
 document.addEventListener('click', async e => {

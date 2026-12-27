@@ -1,5 +1,5 @@
 // Personas del equipo: invitar, cambiar permisos, quitar o salirse.
-import { demo, supa, requireSession, currentTeam, loadSongs, PAPELES, PAPELES_AYUDA, papelesTexto } from './db.js';
+import { demo, supa, requireSession, currentTeam, loadSongs, PAPELES, PAPELES_AYUDA, papelesTexto, puede } from './db.js';
 import { loadRoom, saveDesign } from './live.js';
 import { normalizeSong } from './song-text.js';
 import { $, el, toast, mountNav, modal, PALETTES, applyTheme, themeColors } from './ui.js';
@@ -220,15 +220,39 @@ async function cargarAutoRespaldos() {
       const a = el('a', { href: URL.createObjectURL(blob), download: `respaldo-automatico-${String(r.creado).slice(0, 10)}.json` });
       document.body.append(a); a.click(); a.remove();
     };
-    ol.append(el('li', {}, el('span', { text: fecha.charAt(0).toUpperCase() + fecha.slice(1) + ' · ' + r.cantos + ' cantos' }), b));
+    const rest = el('button', { class: 'btn btn-sec', type: 'button', text: 'Restaurar', 'data-icon': 'refrescar', 'data-icon-size': 14 });
+    rest.onclick = async () => {
+      const { data: d, error: e } = await sb.from('respaldos').select('datos').eq('id', r.id).single();
+      if (e) return toast(e.message);
+      restaurar(d.datos);
+    };
+    rest.hidden = !puedeRestaurar();
+    ol.append(el('li', {}, el('span', { text: fecha.charAt(0).toUpperCase() + fecha.slice(1) + ' · ' + r.cantos + ' cantos' }), rest, b));
   }
+  // Copia ahora (administradores). Si la semanal no corrió (sin pg_cron), se hace sola al entrar.
+  $('respaldarAhora').hidden = !isAdmin();
+  const viejo = !data.length || Date.now() - new Date(data[0].creado) > 7 * 864e5;
+  if (isAdmin() && viejo && !cargarAutoRespaldos.yaIntento) { cargarAutoRespaldos.yaIntento = true; respaldarAhora(true); }
 }
+const puedeRestaurar = () => isAdmin() || puede(team, 'cantos');
+async function respaldarAhora(solo = false) {
+  const { error } = await sb.rpc('respaldar_mi_equipo', { t: team.id });
+  if (error) { if (!solo) toast(/function|does not exist/i.test(error.message) ? 'Falta correr el SQL nuevo (supabase/todo.sql).' : error.message); return; }
+  if (!solo) toast('Copia hecha.', 'ok');
+  cargarAutoRespaldos();
+}
+$('respaldarAhora').onclick = () => respaldarAhora();
 
 $('backupFile').addEventListener('change', async e => {
   const file = e.target.files[0]; e.target.value = '';
   if (!file) return;
   let data;
   try { data = JSON.parse(await file.text()); } catch { return toast('Ese archivo no es un respaldo válido.'); }
+  restaurar(data);
+});
+
+// Restaura un respaldo (de archivo o de las copias automáticas): agrega lo que falte y reemplaza lo que coincida.
+async function restaurar(data) {
   if (data?.app !== 'Cabina en Vivo' || !Array.isArray(data.cantos)) return toast('Ese archivo no es un respaldo de Cabina en Vivo.');
   const songs = data.cantos.map(s => ({ ...normalizeSong(s), kind: s.kind === 'coro' ? 'coro' : 'hymn' })).filter(s => s.title);
   const rooms = Array.isArray(data.salas) ? data.salas.filter(r => r?.name) : [];
@@ -269,7 +293,7 @@ $('backupFile').addEventListener('change', async e => {
     }
     toast(`Listo: ${done} cantos y ${roomsDone} sala(s) restaurados.`, 'ok');
   } catch (err) { toast(`Se restauraron ${done} cantos; falló el resto: ${err.message}`); }
-});
+}
 
 $('inviteForm').role.addEventListener('change', e => $('invPapeles').classList.toggle('oculto', e.target.value === 'admin'));
 

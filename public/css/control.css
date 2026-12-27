@@ -624,3 +624,33 @@ body.solo-ver :is(.orden-pasos, #ordenEditar, #sigueFila .btn, #previoPoner) { p
 .directo-ayuda { margin: 6px 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
 #directoEnlace { display: block; overflow-wrap: anywhere; }
 
+
+/* Estado de salud en vivo: solo aparece cuando algo falla */
+.salud { display: flex; flex-direction: column; gap: 6px; }
+.salud-item { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--borde); background: var(--campo); font-size: 14px; }
+.salud-item .salud-txt { flex: 1; min-width: 0; }
+.salud-item.mal { border-color: #e26464; background: color-mix(in srgb, #e26464 12%, var(--campo)); }
+.salud-item.aviso { border-color: #e0b354; background: color-mix(in srgb, #e0b354 10%, var(--campo)); }
+.salud-item.info { border-color: color-mix(in srgb, #6fa8dc 60%, var(--borde)); }
+.salud-item .btn { flex: none; }
+.salud-ocultar { opacity: .7; }
+@media (max-width: 700px) { .salud-item { flex-wrap: wrap; } .salud-item .salud-txt { flex-basis: 100%; } }
+
+/* Revisar el sistema */
+.revision .checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.check { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 10px; background: var(--campo); }
+.check > svg { flex: none; margin-top: 2px; }
+.check > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.check.ok > svg { color: #6fcf97; }
+.check.mal > svg { color: #e26464; }
+.check.aviso > svg { color: #e0b354; }
+.check.info > svg, .check.espera > svg { color: var(--suave); }
+.check.espera > svg { animation: girar 1s linear infinite; }
+@keyframes girar { to { rotate: 360deg; } }
+.simulacro { display: flex; flex-direction: column; gap: 8px; padding-top: 6px; }
+.eventos { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+
+/* Cambio de turno */
+.nota-turno { padding: 12px 14px; border-radius: 12px; background: var(--campo); border-left: 3px solid var(--oro); display: flex; flex-direction: column; gap: 4px; }
+.nota-turno p { margin: 0; white-space: pre-wrap; }
+.listo-turno { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }

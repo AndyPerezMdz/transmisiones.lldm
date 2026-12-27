@@ -1,13 +1,14 @@
 // Registro del culto: lo que escuchó el micrófono y lo que se puso en pantalla.
 // Lo usan la cabina (lo arma y lo sube) y Salas (lo descarga).
 export const hoy = () => new Date().toLocaleDateString('sv'); // AAAA-MM-DD
-export const nuevoRegistro = () => ({ fecha: hoy(), inicio: Date.now(), oido: [], detectados: [], puestos: [] });
+// eventos: la bitácora del día (se fue el internet, se perdió OBS, se reconectó…).
+export const nuevoRegistro = () => ({ fecha: hoy(), inicio: Date.now(), oido: [], detectados: [], puestos: [], eventos: [] });
 
 const hora = t => new Date(t).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' });
 const NOMBRE = { bible: 'Citas', hymn: 'Himnos', coro: 'Coros', theme: 'Tema', expositor: 'Nombres', aviso: 'Letreros libres', mensaje: 'Mensajes' };
 
 export function textoRegistro(r, { sala = '', practica = false } = {}) {
-  r = { oido: [], detectados: [], puestos: [], ...r };
+  r = { oido: [], detectados: [], puestos: [], eventos: [], ...r };
   const fecha = new Date(r.inicio || r.fecha + 'T12:00').toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const unicos = (lista, kind) => [...new Map(lista.filter(x => x.kind === kind).map(x => [x.label, x])).values()];
   const L = [];
@@ -39,6 +40,11 @@ export function textoRegistro(r, { sala = '', practica = false } = {}) {
   if (quienes.length) L.push('  En la cabina: ' + quienes.join(', '));
   if (!r.puestos.length) L.push('  (nada)');
   L.push('');
+  if (r.eventos.length) {
+    L.push('== PROBLEMAS Y RECONEXIONES ==');
+    for (const x of r.eventos) L.push(`  ${hora(x.at)}  ${x.text}`);
+    L.push('');
+  }
   L.push('== LO QUE ESCUCHÓ EL MICRÓFONO ==');
   L.push('(Transcripción automática del navegador: puede tener errores.)');
   for (const x of r.oido) L.push(`  ${hora(x.at)}  ${x.text}`);
@@ -105,7 +111,7 @@ export function descargarTexto(texto, nombre) {
 export function juntar(a, b) {
   if (!b) return a;
   const out = { ...a, inicio: Math.min(a.inicio || Infinity, b.inicio || Infinity) };
-  for (const k of ['oido', 'detectados', 'puestos']) {
+  for (const k of ['oido', 'detectados', 'puestos', 'eventos']) {
     const vistos = new Set(), lista = [];
     for (const x of [...(b[k] || []), ...(a[k] || [])]) {
       const id = x.at + '|' + (x.text || x.label);

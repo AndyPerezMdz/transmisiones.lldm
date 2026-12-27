@@ -1865,7 +1865,10 @@ function refPrevio() {
 }
 function pintaPrevio() { clearTimeout(previoTimer); previoTimer = setTimeout(pintaPrevioYa, 80); }
 function pintaPrevioYa() {
-  $('previoToggle').textContent = 'Vista previa antes del aire: ' + (previoOn() ? 'sí' : 'no');
+  // Como las demás opciones del menú: ícono a la izquierda, el texto y, a la derecha, si está prendida.
+  const on = previoOn(), pt = $('previoToggle');
+  pt.setAttribute('role', 'menuitemcheckbox'); pt.setAttribute('aria-checked', String(on));
+  pt.replaceChildren(icon('ojo', { size: 16 }), el('span', '', 'Vista previa antes del aire'), el('span', 'menu-estado' + (on ? ' on' : ''), on ? 'Sí' : 'No'));
   const r = previoOn() && catalog && !soloVer ? refPrevio() : null;
   const item = r ? catalog.resolve(r.ref) : null;
   const box = $('previo');

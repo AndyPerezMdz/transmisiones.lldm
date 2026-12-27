@@ -363,3 +363,6 @@ h3 { font: 800 11px/1.4 var(--sans); letter-spacing: .12em; }
 .pagina-cabeza.con-version { position: relative; padding-top: 4px; }
 .version-app { position: absolute; top: -6px; right: 0; border: 0; background: none; padding: 2px 4px; font: 500 11.5px var(--sans); color: var(--tenue); cursor: pointer; }
 .version-app:hover { color: var(--oro-vivo); text-decoration: underline; }
+/* Opción del menú que se prende y apaga (Vista previa): el estado a la derecha */
+.menu-pop .menu-estado { margin-left: auto; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; color: var(--suave); border: 1px solid var(--borde-fuerte); }
+.menu-pop .menu-estado.on { color: var(--oro-vivo); border-color: color-mix(in srgb, var(--a) 55%, transparent); background: var(--oro-suave); }

@@ -797,3 +797,24 @@ test('revisar el sistema: prueba silenciosa, simulacro, salud y arranque de un c
   await arr.waitForURL(/\/control\?sala=demo/);
   assert.deepEqual(errores, []);
 });
+
+test('estilo del sistema: se elige en Mi perfil, pone su tema y se queda en todas las páginas', async t => {
+  const { ctx, abrir, errores } = await nuevo();
+  t.after(() => ctx.close().catch(() => {}));
+  const p = await abrir('/perfil?demo');
+  await p.waitForSelector('#estiloSel .estilo-op');
+  assert.equal(await p.locator('#estiloSel .estilo-op').count(), 4);
+  assert.equal(await p.getAttribute('#estiloSel [data-estilo="actual"]', 'aria-checked'), 'true');
+  await p.click('#estiloSel [data-estilo="atril"]');
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.estilo), 'atril');
+  assert.equal(await p.evaluate(() => document.documentElement.classList.contains('dark')), false, 'Atril se pone en claro');
+  // En otra página ya sale desde que carga (sin parpadeo), y la transmisión no cambia.
+  const cab = await abrir(sala());
+  assert.equal(await cab.evaluate(() => document.documentElement.dataset.estilo), 'atril');
+  const ov = await abrir('/overlay?sala=demo&demo');
+  assert.equal(await ov.evaluate(() => document.documentElement.dataset.estilo), undefined);
+  // Regresar al actual.
+  await p.click('#estiloSel [data-estilo="actual"]');
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.estilo), undefined);
+  assert.deepEqual(errores, []);
+});

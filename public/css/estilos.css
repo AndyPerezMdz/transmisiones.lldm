@@ -1,0 +1,96 @@
+/* Estilos del sistema (Mi perfil → Estilo del sistema). Cambian solo el aspecto: colores, letras, esquinas y sombras.
+   El acomodo de cada página es el mismo en todos. "Actual" no tiene reglas: es base.css tal cual.
+   Para agregar uno nuevo: un bloque :root[data-estilo="nuevo"] (claro) y …[data-estilo="nuevo"].dark (oscuro)
+   aquí, y su entrada en js/estilos.js. Los gráficos de la transmisión no cambian.
+   El centro de la cabina (la transmisión, .col-aire) siempre es oscuro: sus botones se quedan como están. */
+
+/* ===================== Noche y oro: elegante, versalitas espaciadas, tarjetas con sombra ===================== */
+:root[data-estilo="noche"] { --r: 16px; --r-chico: 11px; }
+:root[data-estilo="noche"].dark {
+  --sombra: 0 1px 0 rgb(255 240 210 / .03) inset, 0 24px 50px -30px rgb(0 0 0 / .95);
+}
+:root[data-estilo="noche"].dark body { background-image: radial-gradient(1200px 600px at 50% -10%, color-mix(in srgb, var(--a) 8%, transparent), transparent 70%); background-attachment: fixed; }
+:root[data-estilo="noche"] .btn { border-radius: 11px; }
+/* Versalitas espaciadas en los botones de las páginas (en las columnas de la cabina no: ahí el espacio es contado) */
+:root[data-estilo="noche"] .btn:not(.col *):not(label):not(.btn-mini) { font: 600 11px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; }
+:root[data-estilo="noche"] .tarjeta, :root[data-estilo="noche"] .col { border-radius: 16px; box-shadow: var(--sombra); }
+:root[data-estilo="noche"] .tarjeta { padding: 22px; }
+:root[data-estilo="noche"] .col { border-color: color-mix(in srgb, var(--a) 16%, var(--borde)); }
+:root[data-estilo="noche"] .campo { border-radius: 11px; }
+:root[data-estilo="noche"] .campo::placeholder { font-style: italic; }
+:root[data-estilo="noche"] dialog { border-radius: 22px; border-color: color-mix(in srgb, var(--a) 25%, var(--borde-fuerte)); }
+:root[data-estilo="noche"] h2, :root[data-estilo="noche"] .col-cab h3 { font-family: var(--display); }
+:root[data-estilo="noche"] .col-cab h3 { text-transform: none; letter-spacing: 0; font-size: 16px; font-weight: 400; color: var(--titulo); }
+
+/* ===================== Atril: claro y cálido, papel crema, Fraunces y botones redondos ===================== */
+:root[data-estilo="atril"] {
+  --display: "Fraunces Variable", Georgia, "Times New Roman", serif; --serif-aire: "Fraunces Variable", Georgia, serif;
+  --oro: color-mix(in srgb, var(--a) 80%, black); --oro-vivo: color-mix(in srgb, var(--a) 85%, black); --oro-claro: color-mix(in srgb, var(--a) 55%, white);
+  --oro-suave: color-mix(in srgb, var(--a) 14%, white);
+  --marca: var(--p); --marca-medio: color-mix(in srgb, var(--p) 85%, white); --marca-oscuro: color-mix(in srgb, var(--p) 65%, black); --marca-claro: color-mix(in srgb, var(--p) 9%, white);
+  --tinta: #22201b; --papel: color-mix(in srgb, var(--a) 10%, #f7f5f0); --superficie: #fffefb; --elevado: #ffffff;
+  --titulo: color-mix(in srgb, var(--p) 85%, #111); --borde: color-mix(in srgb, var(--a) 18%, #e6e2d9); --borde-fuerte: color-mix(in srgb, var(--a) 24%, #d5d0c5);
+  --campo: color-mix(in srgb, var(--a) 6%, #faf8f3); --suave: #6d6a62; --tenue: #a8a397;
+  --sombra: 0 1px 2px rgb(40 30 10 / .05), 0 14px 34px -22px rgb(40 30 10 / .35);
+  --r: 20px; --r-chico: 12px;
+}
+:root[data-estilo="atril"].dark {
+  --oro: var(--a); --oro-vivo: color-mix(in srgb, var(--a) 85%, white); --oro-claro: color-mix(in srgb, var(--a) 70%, white);
+  --oro-suave: color-mix(in srgb, var(--a) 16%, #15130f);
+  --marca: color-mix(in srgb, var(--p) 65%, #9fe0c3); --marca-medio: color-mix(in srgb, var(--p) 55%, #b6ead3); --marca-claro: color-mix(in srgb, var(--p) 30%, #0c0f0e);
+  --tinta: #ece8df; --papel: color-mix(in srgb, var(--a) 5%, #0f0e0c); --superficie: color-mix(in srgb, var(--a) 5%, #191815); --elevado: #22201c;
+  --titulo: #faf6ec; --borde: color-mix(in srgb, var(--a) 12%, #2b2924); --borde-fuerte: color-mix(in srgb, var(--a) 16%, #3a3731);
+  --campo: color-mix(in srgb, var(--a) 4%, #141310); --suave: #a39e93; --tenue: #6c675d;
+  --sombra: 0 14px 34px -22px rgb(0 0 0 / .8);
+}
+:root[data-estilo="atril"] body { font-size: 15px; line-height: 1.55; }
+:root[data-estilo="atril"] h1 { font: 500 40px/1.1 var(--display); letter-spacing: -.025em; }
+:root[data-estilo="atril"] h2 { font: 550 22px/1.2 var(--display); letter-spacing: -.015em; }
+:root[data-estilo="atril"] h3 { letter-spacing: .14em; color: var(--oro); }
+:root[data-estilo="atril"] .btn { border-radius: 999px; }
+:root[data-estilo="atril"] .btn-primario:not(.col-aire *) { background: var(--marca); color: #fff; box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--marca) 70%, transparent); }
+:root[data-estilo="atril"] .btn-primario:not(.col-aire *):hover { background: var(--marca-medio); }
+:root[data-estilo="atril"].dark .btn-primario:not(.col-aire *) { color: #0d1210; }
+:root[data-estilo="atril"] .btn-sec:not(.col-aire *) { background: var(--elevado); border-color: var(--borde-fuerte); color: var(--titulo); }
+:root[data-estilo="atril"] .tarjeta, :root[data-estilo="atril"] .col { border-radius: 20px; box-shadow: var(--sombra); }
+:root[data-estilo="atril"] .campo { border-radius: 12px; background: var(--elevado); border-color: var(--borde-fuerte); }
+:root[data-estilo="atril"] dialog { border-radius: 24px; }
+:root[data-estilo="atril"] .col-cab h3 { font-family: var(--display); text-transform: none; letter-spacing: -.01em; font-size: 17px; font-weight: 550; color: var(--titulo); }
+
+/* ===================== Consola oscura: plana y compacta, sin letras de adorno ===================== */
+:root[data-estilo="consola"] {
+  --display: var(--sans); --marca-font: var(--sans); --serif-aire: var(--sans);
+  --oro: color-mix(in srgb, var(--a) 82%, black); --oro-vivo: var(--a); --oro-claro: color-mix(in srgb, var(--a) 55%, white);
+  --oro-suave: color-mix(in srgb, var(--a) 13%, white);
+  --marca: var(--p); --marca-medio: color-mix(in srgb, var(--p) 85%, white); --marca-claro: color-mix(in srgb, var(--p) 10%, white);
+  --tinta: #1b201e; --papel: color-mix(in srgb, var(--p) 4%, #eef0ee); --superficie: #ffffff; --elevado: #ffffff;
+  --titulo: color-mix(in srgb, var(--p) 70%, #111); --borde: color-mix(in srgb, var(--p) 8%, #dfe3e0); --borde-fuerte: color-mix(in srgb, var(--p) 12%, #c9cfcb);
+  --campo: color-mix(in srgb, var(--p) 3%, #f5f6f5); --suave: #66716c; --tenue: #9aa39f;
+  --sombra: 0 1px 2px rgb(0 0 0 / .06), 0 8px 24px -16px rgb(0 0 0 / .25);
+  --r: 10px; --r-chico: 7px;
+}
+:root[data-estilo="consola"].dark {
+  --marca: color-mix(in srgb, var(--p) 70%, #8fdcbc); --marca-medio: color-mix(in srgb, var(--p) 60%, #a9e8cd); --marca-claro: color-mix(in srgb, var(--p) 30%, #0c0f0e);
+  --oro: var(--a); --oro-vivo: color-mix(in srgb, var(--a) 85%, white); --oro-claro: color-mix(in srgb, var(--a) 70%, white);
+  --oro-suave: color-mix(in srgb, var(--a) 14%, #121615);
+  --tinta: #e4e8e6; --papel: color-mix(in srgb, var(--p) 10%, #0a0d0c); --superficie: color-mix(in srgb, var(--p) 8%, #121615);
+  --elevado: color-mix(in srgb, var(--p) 10%, #181d1b);
+  --titulo: #f3f6f4; --borde: color-mix(in srgb, var(--p) 18%, #222927); --borde-fuerte: color-mix(in srgb, var(--p) 22%, #313a37);
+  --campo: color-mix(in srgb, var(--p) 10%, #0e1211); --suave: #8f9b96; --tenue: #5f6a66;
+  --sombra: 0 1px 0 rgb(255 255 255 / .02) inset, 0 12px 30px -18px rgb(0 0 0 / .8);
+}
+:root[data-estilo="consola"] body { line-height: 1.5; }
+:root[data-estilo="consola"] h1 { font: 700 26px/1.2 var(--sans); letter-spacing: -.02em; }
+:root[data-estilo="consola"] h2 { font: 650 16px/1.3 var(--sans); letter-spacing: -.005em; }
+:root[data-estilo="consola"] h3 { letter-spacing: .12em; color: var(--suave); }
+:root[data-estilo="consola"] .titulo { font-family: var(--sans); font-weight: 700; }
+:root[data-estilo="consola"] .btn { border-radius: 7px; letter-spacing: 0; text-transform: none; }
+:root[data-estilo="consola"] .btn-primario:not(.col-aire *) { background: var(--marca); color: #fff; }
+:root[data-estilo="consola"] .btn-primario:not(.col-aire *):hover { background: var(--marca-medio); }
+:root[data-estilo="consola"].dark .btn-primario:not(.col-aire *) { color: #07100c; }
+:root[data-estilo="consola"] .btn-sec:not(.col-aire *) { background: var(--elevado); border-color: var(--borde-fuerte); }
+:root[data-estilo="consola"] .tarjeta, :root[data-estilo="consola"] .col { border-radius: 10px; }
+:root[data-estilo="consola"] .campo { border-radius: 7px; border-color: var(--borde-fuerte); }
+:root[data-estilo="consola"] dialog { border-radius: 12px; }
+:root[data-estilo="consola"] .chip { border-radius: 7px; }
+:root[data-estilo="consola"] .col-cab h3 { color: var(--titulo); letter-spacing: 0; }

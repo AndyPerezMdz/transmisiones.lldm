@@ -3,6 +3,7 @@ import { demo, supa, qs, myTeams, pickTeam, manualUrl } from './db.js';
 import { SUPABASE_URL } from '../config.js';
 import './errores.js';
 import './toque.js';
+import './estilos.js';
 import { olvidarDatosGuardados } from './sin-red.js';
 import { icon, hydrateIcons } from './icons.js';
 import { miPerfil, iniciarPreferencias } from './perfil-datos.js';

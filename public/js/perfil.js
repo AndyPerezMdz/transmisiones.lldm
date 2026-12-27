@@ -1,7 +1,8 @@
 // Mi perfil: nombre, foto, contraseña, sesiones y preferencias que siguen a la persona.
 import { olvidarDatosGuardados } from './sin-red.js';
 import { demo, supa, requireSession } from './db.js';
-import { $, toast, mountNav, modal, pintarAvatar } from './ui.js';
+import { $, el, toast, mountNav, modal, pintarAvatar } from './ui.js';
+import { ESTILOS, estiloActual, ponerEstilo } from './estilos.js';
 import { ponerModo } from './modo.js';
 import { miPerfil, guardarPerfil, subirFoto, borrarFoto, prefsSoloAqui, setPrefsSoloAqui } from './perfil-datos.js';
 
@@ -107,6 +108,29 @@ $('salirOtras').onclick = async () => {
 $('salirAqui').onclick = async () => {
   const sb = await supa(); await sb?.auth.signOut(); olvidarDatosGuardados(); location.href = '/';
 };
+
+// ---------- Estilo del sistema ----------
+function pintarEstilos() {
+  const act = estiloActual();
+  $('estiloSel').replaceChildren(...Object.entries(ESTILOS).map(([id, e]) => {
+    const m = e.muestra, r = m.redondo + 'px';
+    const panel = el('i', { style: `background:${m.panel};border-radius:${Math.max(3, m.redondo - 4)}px` },
+      el('span', { style: `background:${m.texto}` }), el('span', { style: `background:${m.texto}` }), el('span', { style: `background:${m.texto};width:50%` }));
+    const muestra = el('span', { class: 'estilo-muestra', style: `background:${m.fondo};border-radius:${r}` }, panel,
+      el('em', { style: `background:${m.acento};border-radius:${m.redondo >= 18 ? '999px' : Math.max(3, m.redondo - 4) + 'px'}` }));
+    const b = el('button', { type: 'button', role: 'radio', class: 'estilo-op', 'aria-checked': String(id === act), 'data-estilo': id },
+      muestra, el('b', { text: e.name, style: m.serif ? 'font-family:var(--display)' : '' }), el('small', { text: e.hint }));
+    b.onclick = () => {
+      ponerEstilo(id);
+      pintarEstilos(); pintarPrefs();
+      toast(`Estilo “${e.name}”.${e.modo ? ` Se puso en ${e.modo}; lo cambias arriba con Tema.` : ''}`, 'ok');
+    };
+    return b;
+  }));
+}
+addEventListener('estilo', pintarEstilos);
+addEventListener('preferencias', e => { if (e.detail?.cambiadas?.includes('cabina-estilo')) pintarEstilos(); });
+pintarEstilos();
 
 // ---------- Preferencias ----------
 for (const b of $('temaSel').children) b.onclick = () => {

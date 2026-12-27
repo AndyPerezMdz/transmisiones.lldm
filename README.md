@@ -97,6 +97,13 @@ Cada tipo de letrero (cita, himno, coro, tema, ubicación y letrero libre) es in
 - No lleva letrero. Queda en *Lo último que pusiste* y se puede apartar *Para después*.
 - La lógica está en `public/js/mensaje.js`, que tiene pruebas.
 
+### Estilo del sistema
+
+Cada persona elige en **Mi perfil → Estilo del sistema** cómo se ve la app (te sigue a tus computadoras con las preferencias): **Actual** (como OBS), **Noche y oro**, **Atril** (claro y cálido) y **Consola oscura**. Solo cambia el aspecto (colores, letras, esquinas, sombras); el acomodo es el mismo y los gráficos de la transmisión no cambian. Al elegir uno se pone su tema natural (claro u oscuro), que luego se cambia con el sol/luna.
+
+- Las reglas viven en `public/css/estilos.css` (bloques `:root[data-estilo="…"]` y `….dark`); la lista para elegir, con su muestra de colores, en `public/js/estilos.js`. El `<head>` de cada página pone `data-estilo` antes de pintar (sin parpadeo).
+- **Para agregar uno nuevo**: su bloque en `estilos.css` (claro y oscuro) y su entrada en `ESTILOS`. El centro de la cabina (`.col-aire`) siempre es oscuro: no toques sus botones.
+
 ### Modo Sencillo y modo Completo
 
 Toda la app tiene dos modos, iguales en todas las páginas. La primera vez (en cada cuenta) se pregunta cuál quieren, y se cambia cuando sea en el menú ⋯ (*Cambiar a modo…*), en Ajustes de la cabina o en Mi perfil. Sigue a la persona a otras computadoras.

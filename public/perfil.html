@@ -9,7 +9,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/img/icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<script>try{var d=document.documentElement,t=localStorage.getItem('tema');if(!t)t='oscuro';if(t==='oscuro')d.classList.add('dark');var c=JSON.parse(localStorage.getItem('cabina-colores')||'null');if(c&&c.p&&c.a){d.style.setProperty('--p',c.p);d.style.setProperty('--a',c.a)};var x=JSON.parse(localStorage.getItem('cabina-experto')||'{}');d.classList.add(x&&x.on?'modo-completo':'modo-sencillo')}catch(e){}</script>
+<script>try{var d=document.documentElement,t=localStorage.getItem('tema');if(!t)t='oscuro';if(t==='oscuro')d.classList.add('dark');var es=localStorage.getItem('cabina-estilo');if(es&&es!=='actual')d.dataset.estilo=es;var c=JSON.parse(localStorage.getItem('cabina-colores')||'null');if(c&&c.p&&c.a){d.style.setProperty('--p',c.p);d.style.setProperty('--a',c.a)};var x=JSON.parse(localStorage.getItem('cabina-experto')||'{}');d.classList.add(x&&x.on?'modo-completo':'modo-sencillo')}catch(e){}</script>
 <link rel="stylesheet" href="/css/base.css">
 <style>
   .perfil { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; align-items: start; }
@@ -30,6 +30,17 @@
   .opcion { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; color: var(--titulo); cursor: pointer; }
   .opcion input { margin-top: 4px; }
   .opcion small { display: block; color: var(--suave); font-size: 13px; }
+  .estilos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .estilo-op { display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 14px; border: 1px solid var(--borde); background: var(--campo);
+    text-align: left; cursor: pointer; color: var(--tinta); font: inherit; }
+  .estilo-op[aria-checked="true"] { border-color: var(--oro); box-shadow: inset 0 0 0 1px var(--oro); }
+  .estilo-op b { font-size: 13.5px; color: var(--titulo); }
+  .estilo-op small { color: var(--suave); font-size: 12px; line-height: 1.35; }
+  .estilo-muestra { height: 64px; border-radius: 9px; padding: 8px; display: flex; gap: 6px; align-items: stretch; border: 1px solid rgb(127 127 127 / .2); }
+  .estilo-muestra i { flex: 1; display: flex; flex-direction: column; gap: 5px; padding: 6px; font-style: normal; }
+  .estilo-muestra i span { height: 5px; border-radius: 3px; opacity: .7; }
+  .estilo-muestra i span:first-child { width: 70%; height: 7px; opacity: 1; }
+  .estilo-muestra em { width: 34%; align-self: flex-end; height: 16px; }
   .segmento-tema { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; border: 1px solid var(--borde); align-self: flex-start; }
   .segmento-tema button { border: 0; border-radius: 9px; padding: 8px 16px; background: transparent; color: var(--suave); font: 600 13.5px var(--sans); cursor: pointer; }
   .segmento-tema button.activo { background: var(--oro-suave); color: var(--titulo); box-shadow: inset 0 0 0 1px var(--oro); }
@@ -95,6 +106,9 @@
             <button type="button" role="radio" data-tema="oscuro">Oscuro</button>
             <button type="button" role="radio" data-tema="claro">Claro</button>
           </div>
+          <span class="etiqueta">Estilo del sistema</span>
+          <div class="estilos" id="estiloSel" role="radiogroup" aria-label="Estilo del sistema"></div>
+          <span class="chico">Solo cambia cómo se ve la app para ti (colores, letras y esquinas); todo sigue en su lugar. Los gráficos de la transmisión no cambian.</span>
           <div class="opciones">
             <label class="opcion"><input type="checkbox" id="experto"><span>Modo Completo<small>Todas las herramientas en todas las páginas y menos explicaciones. Apagado es el modo Sencillo: lo necesario, con todo explicado.</small></span></label>
             <label class="opcion"><input type="checkbox" id="sinc"><span>Usar las mismas preferencias en todas mis computadoras
@@ -102,7 +116,7 @@
           </div>
           <span class="chico">Lo que te sigue:</span>
           <ul class="que-sigue">
-            <li>El tema claro u oscuro y el modo (Sencillo o Completo).</li>
+            <li>El tema claro u oscuro, el estilo del sistema y el modo (Sencillo o Completo).</li>
             <li>Si tienes plegados Sugerencias, Para después y Lo último que pusiste.</li>
             <li>La vista previa de cada sala (Simulada u OBS en vivo).</li>
           </ul>

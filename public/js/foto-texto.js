@@ -140,7 +140,7 @@ function leerCanto(lineas, tipo, voc, titulo = '') {
     if (!pareceLetra(l, tipo)) continue;
     if (voc) l = arreglarLinea(l, voc);
     if (!conPalabras(l, voc)) continue;
-    l = corregirMayusculas(l);
+    l = corregirMayusculas(l).replace(/([,;.!?:])[\s.,;:!?\-–—_]+$/u, '$1').replace(/\s*[\-–—_]+$/u, '');
     // Tras un renglón en blanco empieza otra parte, salvo que siga en minúscula (el OCR parte bloques).
     // Se decide aquí, ya descartada la basura, para que una línea de notas no corte la estrofa.
     // En partitura los renglones en blanco separan sistemas, no estrofas: no parten nada.
@@ -156,6 +156,8 @@ function leerCanto(lineas, tipo, voc, titulo = '') {
     const largos = secciones.filter(s => s.tipo === 'estrofa' && s.lineas.length).map(s => s.lineas.length);
     const cuenta = new Map(); largos.forEach(n => cuenta.set(n, (cuenta.get(n) || 0) + 1));
     const [L, veces] = [...cuenta].sort((x, y) => y[1] - x[1] || x[0] - y[0])[0] || [0, 0];
+    // Un renglón de más con una sola palabra al final de una estrofa es basura de la orilla ("Orla,").
+    if (L >= 2 && veces >= 2) for (const s of secciones) if (s.lineas.length === L + 1 && s.lineas[L].split(/\s+/).length === 1) s.lineas.pop();
     if (L >= 2 && veces >= 2) secciones = secciones.flatMap(s => {
       if (s.lineas.length < 2 * L || s.lineas.length % L) return [s];
       const partes = [];
@@ -201,8 +203,39 @@ export function limpiarTexto(texto, tipo = 'himno', { voc = null } = {}) {
   const leidos = conEncabezado.map(c => ({ numero: c.numero, titulo: c.titulo, secciones: partirLargas(leerCanto(c.lineas, tipo, voc, c.titulo), tipo) }));
   // Himnario: si el título coincide con uno del himnario base, su número manda (el lector confunde 1 con 7).
   if (tipo === 'himno' && voc?.himnos) for (const c of leidos) c.numero = numeroDelHimnario(c.numero, c.titulo, voc.himnos);
+  // ¿Ya viene en el himnario o los coros base? Entonces su letra (sin errores del lector) está a un clic.
+  if (voc?.base) for (const c of leidos) c.enBase = buscarEnBase(c, voc.base, tipo === 'coro' ? 'coro' : 'hymn');
   const [principal, ...otros] = leidos;
   return { ...principal, otros: otros.filter(o => o.secciones.length || o.titulo) };
+}
+
+// El canto de la foto en el himnario o los coros base: se comparan las palabras (sin acentos) de lo que se
+// leyó con las de cada canto. Tiene que coincidir casi todo lo leído y buena parte del canto, y ganarle
+// claro al segundo lugar; si no, no se propone nada.
+const palabrasDe = t => new Set((String(t).match(/\p{L}{3,}/gu) || []).map(w => w.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')));
+const palabrasBase = new WeakMap();
+export function buscarEnBase(canto, base, kind) {
+  const leidas = palabrasDe([canto.titulo, ...(canto.secciones || []).flatMap(s => s.lineas)].join(' '));
+  if (leidas.size < 8) return null;
+  const puntos = [];
+  for (const s of base) {
+    if (kind && s.kind !== kind) continue;
+    let p = palabrasBase.get(s);
+    if (!p) palabrasBase.set(s, p = palabrasDe([s.title, ...s.sections.flatMap(x => x.lines || [])].join(' ')));
+    let comun = 0; for (const w of leidas) if (p.has(w)) comun++;
+    const precision = comun / leidas.size, cobertura = comun / Math.max(1, p.size);
+    puntos.push({ s, precision, cobertura, total: precision * cobertura });
+  }
+  puntos.sort((a, b) => b.total - a.total);
+  const [uno, dos] = puntos;
+  if (!uno) return null;
+  const segundo = dos?.total || 0;
+  // Casi todo lo leído está en ese canto y es buena parte de él; o (si la foto trae solo un pedazo, porque el
+  // himno sigue en la otra página) todo lo leído está ahí y ningún otro se le acerca.
+  const completo = uno.precision >= 0.6 && uno.cobertura >= 0.35 && uno.total > segundo * 1.3;
+  const pedazo = uno.precision >= 0.85 && uno.cobertura >= 0.15 && uno.total > segundo * 3;
+  if (!completo && !pedazo) return null;
+  return uno.s;
 }
 
 export function numeroDelHimnario(numero, titulo, himnos) {

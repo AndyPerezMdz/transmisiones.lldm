@@ -175,7 +175,7 @@ $('fotoLeer').onclick = async () => {
   foto = { urls };
   const mio = foto;
   $('fotoMinis').replaceChildren(...urls.map((u, i) => { const a = el('a'); a.href = u; a.target = '_blank'; a.title = 'Hoja ' + (i + 1); const img = el('img'); img.src = u; img.alt = 'Hoja ' + (i + 1); a.append(img); return a; }));
-  $('fotoPanel').hidden = false; $('fotoAviso').hidden = true;
+  $('fotoPanel').hidden = false; $('fotoAviso').hidden = true; $('fotoBase').hidden = true; $('fotoOtros').hidden = true;
   $('fotoTitulo').textContent = files.length > 1 ? `Leyendo ${files.length} hojas…` : 'Leyendo la foto…';
   const estado = t => { if (foto === mio) $('fotoEstado').textContent = t; };
   try {
@@ -208,11 +208,27 @@ $('fotoLeer').onclick = async () => {
 };
 
 // Pasa al formulario lo leído. Al editar un canto que ya existe no se pisan número ni título que ya tenga.
-function ponerLeido(c, pisar) {
+// Si el canto ya viene en el himnario base, en himnos se pone esa letra (sin errores del lector) y se puede
+// regresar a lo leído; en coros solo se ofrece (la libreta de coro puede traer otro arreglo).
+function ponerLeido(c, pisar, { base = c.enBase?.kind === 'hymn' } = {}) {
   if (c.numero && (pisar || !form.number.value)) form.number.value = c.numero;
   if (c.titulo && (pisar || !form.title.value)) form.title.value = c.titulo;
-  form.lyrics.value = aTextoEditor(c.secciones);
+  const usarBase = !!(base && c.enBase);
+  form.lyrics.value = usarBase ? songToText(c.enBase.sections) : aTextoEditor(c.secciones);
   form.lyrics.dispatchEvent(new Event('input')); // que se actualice la vista de las TVs
+  const caja = $('fotoBase');
+  caja.hidden = !c.enBase;
+  if (!c.enBase) return;
+  const que = `${c.enBase.kind === 'hymn' ? 'Himno' : 'Coro'} ${c.enBase.number} · ${c.enBase.title}`;
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'btn btn-mini';
+  b.textContent = usarBase ? 'Usar lo que leyó la foto' : 'Usar la letra base';
+  b.onclick = () => { ponerLeido(c, false, { base: !usarBase }); form.lyrics.focus(); };
+  const t = document.createElement('span'); t.className = 'chico';
+  t.textContent = usarBase
+    ? `Este himno ya viene en el himnario base (${que}): se puso esa letra, sin los errores del lector.`
+    : `Se parece a uno de los cantos base (${que}).`;
+  caja.replaceChildren(t, b);
 }
 
 // ---------- Bienvenida: equipo sin cantos ----------

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { crearVocabulario, arreglarLinea } from '../public/js/vocabulario.js';
-import { limpiarTexto, aTextoEditor, tituloBonito, numeroDelHimnario } from '../public/js/foto-texto.js';
+import { limpiarTexto, aTextoEditor, tituloBonito, numeroDelHimnario, buscarEnBase } from '../public/js/foto-texto.js';
 
 // El mismo vocabulario que arma el navegador: Biblia + himnario + coros.
 const textos = JSON.parse(readFileSync(new URL('../public/data/rv1909.json', import.meta.url))).books.flatMap(b => b.chapters.flat());
@@ -128,4 +128,13 @@ test('himnario: el número sale del himnario base si el lector lo confundió (74
 test('basura del lector con una palabra suelta conocida no pasa ("DE Asai")', () => {
   const r = limpiarTexto(PAGINA.replace('Sal. 9:3 ALABANZA / Gá. 6:9 LUCHAR', 'DE Asai'), 'himno', { voc });
   assert.doesNotMatch(aTextoEditor(r.secciones), /Asai/);
+});
+
+test('si el canto ya está en el himnario base, se encuentra (aunque el lector se equivoque) y si no, no se inventa', () => {
+  voc.base = JSON.parse(readFileSync(new URL('../public/data/catalogo-base/himnario.json', import.meta.url))).map(s => ({ kind: 'hymn', number: s.number, title: s.title, sections: s.sections }));
+  const r = limpiarTexto(PAGINA.replace('Nuestra victoria', 'Nesta victoria').replace('historia', 'hist'), 'himno', { voc });
+  assert.equal(r.enBase?.number, 142);
+  assert.equal(r.otros[0].enBase?.number, 143);
+  assert.equal(buscarEnBase({ titulo: 'Mi canto nuevo', secciones: [{ tipo: 'estrofa', lineas: ['Esta letra no la tiene nadie en ningún lado', 'porque la acabo de inventar para probar el buscador'] }] }, voc.base, 'hymn'), null);
+  delete voc.base;
 });

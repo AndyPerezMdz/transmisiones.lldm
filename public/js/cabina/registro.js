@@ -50,6 +50,18 @@ export function marcarPunto(label, i) {
   regTimer = setTimeout(() => { try { localStorage.setItem(REG_KEY, JSON.stringify(cab.registro)); } catch {} pintaRegistro(); }, 800);
   programarSubida();
 }
+// Tiempo del culto: corre desde lo primero que se puso hoy hasta que se da por terminado (a mano, con el
+// contador de arriba, o solo cuando OBS se cierra). Si después se pone algo, empieza otro conteo desde ahí.
+export function inicioDelCulto() {
+  const r = cab.registro;
+  if (r?.fecha !== hoy()) return null;
+  return r.puestos?.find(p => p.at > (r.fin || 0))?.at || null;
+}
+export function terminarCulto(at = Date.now()) {
+  cab.registro.fin = at;
+  try { localStorage.setItem(REG_KEY, JSON.stringify(cab.registro)); } catch {}
+  programarSubida();
+}
 function pintaRegistro() {
   const n = cab.registro.oido.length, p = cab.registro.puestos.length;
   $('registroInfo').textContent = n || p ? `${n} frases escuchadas · ${p} cosas puestas en pantalla` : 'Todavía no hay nada.';

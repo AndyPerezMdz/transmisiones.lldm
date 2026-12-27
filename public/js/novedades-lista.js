@@ -2,6 +2,11 @@
 // Para cada versión nueva: súbela en js/version.js (VERSION) y agrega aquí su entrada.
 // donde: en qué parte de la app está; ir: a qué página lleva el botón (se le agrega la sala abierta).
 export const NOVEDADES = [
+  { version: '1.13.1', fecha: '2026-12-28', titulo: 'Lo que dice, a la vista', items: [
+    { icono: 'texto', titulo: 'Lo que dice el expositor', texto: 'En Sugerencias se ve lo que va diciendo, de arriba hacia abajo y con todo el espacio libre. Si subes a leer algo anterior, no te mueve; “Ir a lo último” te regresa.', donde: 'Cabina → Sugerencias', ir: '/control' },
+    { icono: 'detener', titulo: 'El contador del culto se detiene', texto: 'Clic en el contador rojo de arriba → Terminar el culto. También se detiene solo si cierran OBS (a los 10 minutos). Si después pones algo, vuelve a contar desde ahí.', donde: 'Cabina, arriba junto a la hora', ir: '/control' },
+    { icono: 'coro', titulo: 'Fotos del himnario más limpias', texto: 'Ya no se confunde con lo que se transparenta de la otra cara de la hoja, lee mejor las fotos chicas de WhatsApp, y si el himno ya viene en el himnario base pone esa letra (sin errores), con opción de regresar a lo que leyó.', donde: 'Cantos → Leer de una foto', ir: '/cantos' }
+  ] },
   { version: '1.13.0', fecha: '2026-12-28', titulo: 'Más seguro y sin pisarse', items: [
     { icono: 'escudo', titulo: 'Puente con OBS blindado', texto: 'Las órdenes a OBS (transmitir, cámaras) ya no se pueden grabar y volver a mandar, y la contraseña de OBS ya no se puede adivinar escuchando. Hay que darle “Actualizar caché” a las fuentes de OBS una vez.', donde: 'OBS → fuentes de Navegador' },
     { icono: 'refrescar', titulo: 'Dos cabinas a la vez', texto: 'Si dos computadoras tienen abierta la cabina, cada una ve lo que pone la otra. Ya no se regresan al aire cosas que alguien quitó.', donde: 'Cabina', ir: '/control' },

@@ -17,6 +17,8 @@ import { REG_KEY, hora, programarSubida } from './registro.js';
 let fuentesObs = 0, fuentes = [];
 export const vig = vigilar(practica ? 'practica:' + room : room, lista => {
   fuentes = lista; fuentesObs = lista.filter(x => x.tipo === 'obs').length; cab.fuentesCam = lista.filter(x => x.tipo === 'camaras').length;
+  cab.fuentesObs = fuentesObs;
+  if (fuentesObs) cab.obsVistoEn = Date.now();
   pintaSemaforo(); pintaCamaras();
 }, { onYoutube: d => { ytAviso = d; ytVisto = Date.now(); pintaYt(); } });
 // En vivo de YouTube (lo cuenta la página de Transmisión si alguien la tiene abierta).

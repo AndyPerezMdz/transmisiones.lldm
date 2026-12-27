@@ -21,6 +21,8 @@ export function crearVocabulario(textos) {
     // -log P(palabra); las desconocidas cuestan mucho, y más entre más largas.
     costo: w => { const c = cuenta.get(clave(w)); return c ? lt - Math.log(c) : 10 + 2 * w.length; },
     // La palabra con sus acentos (el OCR los pierde en los títulos en mayúsculas): "demosle" → "démosle".
+    // ¿Esta palabra solo se escribe con acento? ("jesus" → "Jesús"; "esta" no, porque también existe sin acento)
+    acento: w => { const fs = formas.get(clave(w)), min = w.toLowerCase(); if (!fs || fs.has(min) || [...fs.keys()].some(f => f === min)) return null; const f = [...fs].sort((a, b) => b[1] - a[1])[0][0]; return f.length === min.length ? f : null; },
     forma: w => { const fs = formas.get(clave(w)); if (!fs) return null; let m = null, n = 0; for (const [f, c] of fs) if (c > n) { m = f; n = c; } return m; },
     tamano: cuenta.size
   };
@@ -86,7 +88,12 @@ export function arreglarLinea(linea, voc) {
 // sale una palabra conocida, se usa la más común (respetando la mayúscula del principio).
 const CONFUSIONES = [['c', 'e'], ['e', 'c'], ['u', 'n'], ['n', 'u'], ['i', 'l'], ['l', 'i'], ['í', 'i'], ['rn', 'm'], ['m', 'rn'], ['cl', 'd'], ['1', 'l'], ['0', 'o']];
 function corregir(w, voc) {
-  if (w.length < 4 || voc.tiene(w)) return w;
+  if (w.length >= 4 && voc.tiene(w)) {
+    // Bien escrita pero sin su acento (el lector los pierde): se le pone si esa palabra siempre lo lleva.
+    const a = voc.acento?.(w);
+    return a ? (/^\p{Lu}/u.test(w) ? a.charAt(0).toUpperCase() + a.slice(1) : a) : w;
+  }
+  if (w.length < 4) return w;
   let mejor = null, costo = Infinity;
   const min = w.toLowerCase();
   for (const [a, b] of CONFUSIONES) for (let i = min.indexOf(a); i >= 0; i = min.indexOf(a, i + 1)) {
@@ -102,10 +109,15 @@ let cargado = null;
 // En el navegador: la Biblia y los cantos base (se guardan en el navegador después de la primera vez).
 export function cargarVocabulario() {
   let himnos = [];
+  const base = [];
   return cargado ??= Promise.all([
     fetch('/data/rv1909.json').then(r => r.json()).then(b => b.books.flatMap(x => x.chapters.flat())),
     ...['himnario', 'coros'].map(f => fetch(`/data/catalogo-base/${f}.json`).then(r => r.json())
-      .then(l => { if (f === 'himnario') himnos = l.map(s => ({ numero: s.number, titulo: s.title })); return l; })
+      .then(l => {
+        if (f === 'himnario') himnos = l.map(s => ({ numero: s.number, titulo: s.title }));
+        base.push(...l.map(s => ({ kind: f === 'himnario' ? 'hymn' : 'coro', number: s.number, title: s.title, sections: s.sections || [] })));
+        return l;
+      })
       .then(l => l.map(s => (s.sections || []).map(x => (x.lines || []).join(' ')).join(' ') + ' ' + s.title)))
-  ]).then(partes => Object.assign(crearVocabulario(partes.flat()), { himnos })).catch(() => { cargado = null; return null; });
+  ]).then(partes => Object.assign(crearVocabulario(partes.flat()), { himnos, base })).catch(() => { cargado = null; return null; });
 }

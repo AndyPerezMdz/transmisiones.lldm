@@ -28,7 +28,8 @@ export const cab = {
   sync: { status: '', message: '' }, // cómo va la subida a la nube
   saladeEquipo: null,      // equipo de la sala (para revisar sus cantos)
   results: [], sel: 0,      // lo que encontró el buscador y cuál está marcado
-  fuentesCam: 0,           // cuántas fuentes "Cámaras" hay abiertas en OBS
+  fuentesCam: 0,
+  fuentesObs: 0, obsVistoEn: 0, // fuentes de Gráficos de OBS abiertas y la última vez que hubo alguna           // cuántas fuentes "Cámaras" hay abiertas en OBS
   camCfg: normalizarCamaras(null) // acomodos de cámara (se diseñan en la página Cámaras)
 };
 

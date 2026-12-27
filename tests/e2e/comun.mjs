@@ -59,6 +59,9 @@ export async function descargarRegistro(p) {
 }
 export async function buscarYPoner(p, q) {
   await p.click('.tab[data-tab="buscar"]');
+  // Primero se vacía: si no, se esperaría a los resultados de la búsqueda anterior.
+  await p.fill('#search', '');
+  await p.waitForFunction(() => !document.querySelector('#results li'));
   await p.fill('#search', q);
   await p.waitForSelector('#results li');
   await p.press('#search', 'Enter');

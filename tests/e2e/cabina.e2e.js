@@ -37,6 +37,33 @@ test('la voz sugiere la cita y el botón la pone', async () => {
   await ctx.close();
 });
 
+test('lo que dice el expositor: de arriba hacia abajo, y si subes a leer no te jala', async () => {
+  const { ctx, abrir, errores } = await nuevo();
+  const cab = await abrir(sala());
+  await cab.waitForFunction(() => window.simularVoz);
+  await cab.waitForTimeout(1200);
+  assert.ok(await cab.locator('#dicho').isHidden(), 'sin voz no ocupa lugar');
+  for (let i = 1; i <= 40; i++) await cab.evaluate(n => window.simularVoz(`frase número ${n} de la predicación de hoy`), i);
+  await cab.waitForSelector('#dicho:not([hidden])');
+  const textos = await cab.$$eval('#transcript p:not(.interim)', ps => ps.map(p => p.textContent.trim()));
+  assert.match(textos[0], /frase número 1 /); assert.match(textos.at(-1), /frase número 40 /);
+  // Está en lo último
+  assert.ok(await cab.$eval('#transcript', t => t.scrollHeight - t.scrollTop - t.clientHeight < 40));
+  // Sube a leer; llega otra frase y no lo mueve: sale "Ir a lo último"
+  await cab.$eval('#transcript', t => { t.scrollTop = 0; });
+  await cab.evaluate(() => window.simularVoz('una frase nueva'));
+  assert.equal(await cab.$eval('#transcript', t => t.scrollTop), 0);
+  await cab.waitForSelector('#dichoAbajo:not([hidden])');
+  await cab.click('#dichoAbajo');
+  await cab.waitForFunction(() => { const t = document.querySelector('#transcript'); return t.scrollHeight - t.scrollTop - t.clientHeight < 40; });
+  // Ocupa el espacio que sobra del panel (no una tirita)
+  const alto = await cab.$eval('#transcript', t => t.clientHeight);
+  assert.ok(alto > 250, 'lo que dice debería usar el espacio del panel: ' + alto);
+  await cab.screenshot({ path: '/tmp/dicho.png' });
+  assert.deepEqual(errores, []);
+  await ctx.close();
+});
+
 test('varios letreros al aire a la vez (tema y letrero libre)', async () => {
   const { ctx, abrir } = await nuevo();
   const ov = await abrir('/overlay?sala=demo&demo');
@@ -398,6 +425,15 @@ test('orden del culto: se arma, "Poner lo que sigue" avanza, se palomea solo y e
   await cab.waitForFunction(() => document.querySelector('#ordenPasos .paso.sigue')?.textContent === 'Avisos');
   assert.match(await cab.textContent('#relojHora'), /\d/);
   await cab.waitForSelector('#enCulto:not([hidden])', { timeout: 3000 });
+  // El contador del culto se detiene con un clic, y vuelve a contar si se pone algo después
+  await cab.click('#enCulto'); await cab.click('dialog[open] button[value=ok]');
+  await cab.waitForSelector('#enCulto[hidden]', { state: 'attached', timeout: 3000 });
+  await cab.waitForTimeout(1100);
+  await cab.fill('#search', 'romanos 8 28');
+  await cab.waitForFunction(() => /Romanos 8:28/.test(document.querySelector('#results')?.textContent || ''));
+  await cab.press('#search', 'Enter');
+  await cab.waitForSelector('#enCulto:not([hidden])', { timeout: 3000 });
+  assert.match(await cab.textContent('#enCulto'), /^0:00:0\d$/);
   assert.deepEqual(errores, []);
   await ctx.close();
 });

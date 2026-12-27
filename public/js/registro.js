@@ -111,6 +111,8 @@ export function descargarTexto(texto, nombre) {
 export function juntar(a, b) {
   if (!b) return a;
   const out = { ...a, inicio: Math.min(a.inicio || Infinity, b.inicio || Infinity) };
+  // Cuándo se dio por terminado el culto (el último que se marcó, venga de donde venga).
+  const fin = Math.max(a.fin || 0, b.fin || 0); if (fin) out.fin = fin;
   for (const k of ['oido', 'detectados', 'puestos', 'eventos']) {
     const vistos = new Set(), lista = [];
     for (const x of [...(b[k] || []), ...(a[k] || [])]) {

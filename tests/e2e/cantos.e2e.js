@@ -43,7 +43,8 @@ test('cantos: la foto del himnario con dos himnos deja escoger cuál pasar al ed
   await ctx.route(/\/js\/foto-canto\.js/, r => r.fulfill({ contentType: 'text/javascript', body: `
     export const MAX_HOJAS = { coro: 30, himno: 2 };
     export async function leerFotos() { return {
-      numero: 142, titulo: 'Démosle gracias', secciones: [{ tipo: 'estrofa', lineas: ['Démosle gracias a Jehová'] }],
+      numero: 142, titulo: 'Démosle gracias', secciones: [{ tipo: 'estrofa', lineas: ['Demosle gracjas a Jehová'] }],
+      enBase: { kind: 'hymn', number: 142, title: 'Démosle Gracias', sections: [{ type: 'verse', label: 'Estrofa 1', lines: ['Démosle gracias a Jehová'] }] },
       otros: [{ numero: 143, titulo: '¿De pesar estás rodeado?', secciones: [{ tipo: 'coro', lineas: ['//Sigue orando//'] }] }] }; }` }));
   const p = await abrir('/cantos?demo');
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
@@ -54,12 +55,19 @@ test('cantos: la foto del himnario con dos himnos deja escoger cuál pasar al ed
   await p.waitForSelector('#fotoOtros:not([hidden])');
   const form = p.locator('#fotoPanel').locator('xpath=ancestor::form');
   assert.equal(await form.locator('[name=number]').inputValue(), '142');
+  // Ya viene en el himnario base: se pone esa letra, y se puede regresar a lo que leyó la foto
+  assert.match(await form.locator('[name=lyrics]').inputValue(), /Démosle gracias a Jehová/);
+  assert.match(await p.textContent('#fotoBase'), /himnario base/);
+  await p.click('#fotoBase button');
+  assert.match(await form.locator('[name=lyrics]').inputValue(), /Demosle gracjas/);
+  await p.click('#fotoBase button');
   assert.match(await form.locator('[name=lyrics]').inputValue(), /Démosle gracias a Jehová/);
   assert.equal(await p.locator('#fotoOtrosBtns .chip-btn').count(), 2);
   await p.click('#fotoOtrosBtns .chip-btn:nth-child(2)');
   assert.equal(await form.locator('[name=number]').inputValue(), '143');
   assert.equal(await form.locator('[name=title]').inputValue(), '¿De pesar estás rodeado?');
   assert.match(await form.locator('[name=lyrics]').inputValue(), /\[Coro\]\n\/\/Sigue orando/);
+  assert.ok(await p.locator('#fotoBase').isHidden(), 'el 143 no está en la base de esta prueba');
   assert.ok(await p.locator('#fotoOtrosBtns .chip-btn:nth-child(2).activo').count());
   assert.deepEqual(errores, []);
   await ctx.close();

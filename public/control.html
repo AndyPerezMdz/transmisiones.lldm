@@ -16,7 +16,7 @@
 <body>
 <!-- Se mueve a la barra de arriba al cargar: semáforo de conexiones y el menú ⋯ de la cabina -->
 <div class="nav-extra" id="navExtra" hidden>
-  <span class="reloj" id="reloj"><b id="relojHora"></b><span class="en-culto" id="enCulto" hidden></span></span>
+  <span class="reloj" id="reloj"><b id="relojHora"></b><button type="button" class="en-culto" id="enCulto" hidden></button></span>
   <div class="semaforo" id="semaforo" title="Estado de las conexiones">
     <span data-s="obs">OBS</span><span data-s="mic">Mic</span><span data-s="red">Red</span>
   </div>
@@ -88,7 +88,6 @@
           <div class="fila"><b id="oidoTitulo">Escuchando desde otra computadora</b><div class="nivel"><div class="nivel-barra" id="oidoNivel"></div></div></div>
           <span class="chico" id="oidoDevice"></span>
           <span class="mic-aviso" id="oidoAviso"></span>
-          <span class="parcial" id="oidoParcial"></span>
         </div>
       </div>
       <div class="col-cuerpo">
@@ -106,6 +105,11 @@
           <ol id="propLista"></ol>
           <div class="fila envuelve"><button type="button" class="btn btn-oro" id="propUsar">Usar</button><button type="button" class="btn btn-mini" id="propDescartar">Descartar</button></div>
         </div>
+      </div>
+      <div class="dicho" id="dicho" hidden>
+        <div class="dicho-cab"><b>Lo que dice</b><span class="chico" id="dichoCuenta"></span></div>
+        <div class="dicho-texto" id="transcript" aria-live="off" tabindex="0"></div>
+        <button type="button" class="dicho-abajo" id="dichoAbajo" hidden>Ir a lo último ↓</button>
       </div>
     </section>
 
@@ -299,10 +303,7 @@
         <button type="button" class="btn btn-mini" id="regBorrar">Empezar de nuevo</button>
       </div>
     </div>
-    <details class="oido">
-      <summary>Ver lo que se ha escuchado</summary>
-      <div class="transcript" id="transcript" aria-live="polite"></div>
-    </details>
+    <p class="chico">Lo que se escuchó está en la cabina (Sugerencias → Lo que dice) y completo en <b>Descargar</b>.</p>
     <div class="dialogo-pie"><button class="btn btn-primario" type="button" data-cerrar>Listo</button></div>
   </div>
 </dialog>

@@ -1,6 +1,6 @@
 {
   "name": "cabina-en-vivo",
-  "version": "1.13.0",
+  "version": "1.13.1",
   "private": true,
   "description": "Proyección para el templo con sugerencias por voz, TVs y banners de OBS. Supabase + Vercel.",
   "type": "module",

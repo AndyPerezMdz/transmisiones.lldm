@@ -1,6 +1,5 @@
 // Cabina: escucha al expositor, sugiere lo que dijo y controla TVs y OBS.
 import { demo, requireSession, loadSongs, loadBible, miEquipo, puede } from './db.js';
-import { hoy } from './registro.js';
 import { leerDirecto, guardarDirecto, crearEnvioDirecto, probarDirecto, hostDe, TEXTO_ESTADO } from './obs-directo.js';
 import { createCatalog } from './catalog.js';
 import { createPublisher, loadRoom, subscribe } from './live.js';
@@ -15,7 +14,7 @@ import { obsPushUrl, obsViewUrl } from './obs-vista.js';
 import { esCompleto, ponerModo } from './modo.js';
 import { createOidoLink } from './oido-link.js';
 import { cab, state, setState, room, practica, DEFAULT_SETTINGS, el, conectar } from './cabina/nucleo.js';
-import { conectarRegistroNube, hora, registrar } from './cabina/registro.js';
+import { conectarRegistroNube, hora, registrar, inicioDelCulto, terminarCulto } from './cabina/registro.js';
 import { mostrarTurno } from './cabina/turno.js';
 import { pintaSubtitulos, subtitulo } from './cabina/subtitulos.js';
 import { confirmarTema, mostrarTema, oirPuntos, pintaTema, preguntarPunto } from './cabina/tema.js';
@@ -393,8 +392,21 @@ setInterval(() => { if (suggestions.length) renderSuggestions(); }, 30000);
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null, lastFinal = '', heardWords = '', restartDelay = 250;
 const micBtn = $('btnMic'), micStatus = $('micStatus');
-const finalsEl = el('div'), interimEl = el('div', 'interim');
-$('transcript').append(interimEl, finalsEl);
+// "Lo que dice": cada frase en su renglón, de arriba hacia abajo; lo que todavía se está reconociendo, en
+// cursiva al final. Si alguien subió a leer algo anterior, no se le jala hacia abajo.
+const dichoEl = $('transcript'), interimEl = el('p', 'interim');
+dichoEl.append(interimEl);
+const enLoUltimo = () => dichoEl.scrollHeight - dichoEl.scrollTop - dichoEl.clientHeight < 40;
+function escribirDicho(cambio) {
+  const pegado = enLoUltimo();
+  $('dicho').hidden = false;
+  cambio();
+  if (pegado) dichoEl.scrollTop = dichoEl.scrollHeight;
+  else $('dichoAbajo').hidden = false;
+}
+dichoEl.addEventListener('scroll', () => { if (enLoUltimo()) $('dichoAbajo').hidden = true; });
+$('dichoAbajo').onclick = () => { dichoEl.scrollTo({ top: dichoEl.scrollHeight, behavior: 'smooth' }); $('dichoAbajo').hidden = true; };
+const parcial = t => escribirDicho(() => { interimEl.textContent = t; });
 
 function setMic(on, text) {
   micBtn.classList.toggle('on', on);
@@ -433,7 +445,7 @@ function startListening() {
       cab.ultimaVoz = Date.now();
       if (r.isFinal) { const t = r[0].transcript.trim(); heard(t); if (!micTest) subtitulo(t, true); } else interim += r[0].transcript;
     }
-    interimEl.textContent = interim;
+    if (!micTest) parcial(interim);
     if (interim && !micTest) subtitulo(interim, false);
   };
   rec.onerror = e => {
@@ -476,14 +488,18 @@ function heard(text) {
     registrar('oido', text);
     for (const it of items) registrar('detectados', { kind: it.kind, label: it.label });
   }
-  const line = el('p'); line.style.margin = '0 0 6px';
+  const line = el('p');
   line.append(document.createTextNode(text + ' '));
   // Durante la prueba de micrófono no se llenan las sugerencias de la cabina.
   if (micTest) { micTestHeard(text, items); return; }
   oirPuntos(text);
   for (const it of items) if (addSuggestion(it)) { const mk = el('mark'); mk.append(kindIcon(it.kind, 13), ' ' + it.label); line.append(mk, document.createTextNode(' ')); }
-  finalsEl.prepend(line);
-  while (finalsEl.children.length > 40) finalsEl.lastChild.remove();
+  escribirDicho(() => {
+    interimEl.textContent = '';
+    interimEl.before(line);
+    while (dichoEl.children.length > 300) dichoEl.firstChild.remove();
+  });
+  $('dichoCuenta').textContent = 'Último: ' + hora(Date.now());
 }
 window.simularVoz = t => { heard(t); if (!micTest) subtitulo(t, true); }; // para probar sin micrófono desde la consola
 
@@ -493,7 +509,7 @@ const oido = createOidoLink(room, msg => {
   if (msg.t === 'voz' || msg.t === 'parcial') cab.ultimaVoz = Date.now();
   if (msg.t === 'estado') cab.oidoVersion = msg.version || '';
   if (msg.t === 'voz') { const t = String(msg.text || '').slice(0, 500); heard(t); subtitulo(t, true); }
-  else if (msg.t === 'parcial') { $('oidoParcial').textContent = String(msg.text || '').slice(-160); subtitulo(String(msg.text || '').slice(-300), false); }
+  else if (msg.t === 'parcial') { parcial(String(msg.text || '').slice(-300)); subtitulo(String(msg.text || '').slice(-300), false); }
   else if (msg.t === 'estado') {
     cab.oidoVisto = msg.bye ? 0 : Date.now(); cab.oidoNombre = msg.name || '';
     const box = $('oidoRemoto');
@@ -503,7 +519,7 @@ const oido = createOidoLink(room, msg => {
     $('oidoNivel').style.width = (msg.on ? msg.level : 0) + '%';
     $('oidoDevice').textContent = msg.on && msg.device ? 'Micrófono: ' + msg.device : '';
     $('oidoAviso').textContent = msg.on ? (METER_TXT[msg.verdict] || '') : '';
-    if (!msg.on) $('oidoParcial').textContent = '';
+    if (!msg.on) interimEl.textContent = '';
   }
 });
 let pingN = 0;
@@ -514,7 +530,7 @@ setInterval(() => {
     $('oidoRemoto').hidden = false; $('oidoRemoto').dataset.estado = 'pausa';
     $('oidoTitulo').textContent = 'Se perdió la conexión con la otra computadora';
     $('oidoAviso').textContent = 'Revisa que la página del Oído siga abierta y que haya internet.';
-    $('oidoParcial').textContent = ''; $('oidoDevice').textContent = '';
+    interimEl.textContent = ''; $('oidoDevice').textContent = '';
   }
 }, 2000);
 $('oidoLink').value = absolute('/oido', { sala: room });
@@ -1080,15 +1096,27 @@ if (practica) { $('practicaBar').hidden = false; document.body.classList.add('pr
 // (orden: ver cabina/orden.js)
 // (camaras: ver cabina/camaras.js)
 // Reloj y tiempo del culto (desde lo primero que se puso hoy)
+// Se detiene con un clic (Terminar el culto) o solo: si OBS estuvo conectado y ya lleva 10 min sin ninguna
+// fuente de Gráficos (cerraron OBS), el culto terminó cuando se fue OBS.
+const OBS_SE_FUE = 10 * 60 * 1000;
 function pintaReloj() {
   $('relojHora').textContent = new Date().toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' });
-  const t0 = cab.registro?.fecha === hoy() ? cab.registro.puestos?.[0]?.at : null, e = $('enCulto');
+  let t0 = inicioDelCulto();
+  if (t0 && !practica && !demo && !cab.soloVer && !cab.fuentesObs && cab.obsVistoEn > t0 && Date.now() - cab.obsVistoEn > OBS_SE_FUE) {
+    terminarCulto(cab.obsVistoEn); t0 = null;
+  }
+  const e = $('enCulto');
   e.hidden = !t0;
   if (!t0) return;
   const s = Math.max(0, Math.floor((Date.now() - t0) / 1000));
   e.textContent = `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-  e.title = 'Tiempo del culto: desde lo primero que se puso hoy (' + hora(t0) + ')';
+  e.title = 'Tiempo del culto: desde lo primero que se puso (' + hora(t0) + '). Clic para darlo por terminado.';
 }
+$('enCulto').onclick = async () => {
+  if (!(await modal({ title: '¿Terminó el culto?', text: 'El contador se detiene. Si después pones algo en pantalla, empieza a contar otra vez desde ahí. No quita nada de lo que está al aire.', ok: 'Terminar el culto', cancel: 'Sigue el culto' }))) return;
+  terminarCulto(); pintaReloj();
+  toast('Listo: se detuvo el contador del culto.', 'ok');
+};
 setInterval(pintaReloj, 1000); pintaReloj();
 
 render();

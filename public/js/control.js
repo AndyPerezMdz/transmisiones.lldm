@@ -22,7 +22,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const ICON_NAME = { bible: 'biblia', hymn: 'himno', coro: 'coro', theme: 'tema', mensaje: 'texto' };
 const kindIcon = (kind, size = 18) => icon(ICON_NAME[kind] || 'texto', { size });
 const KIND = { bible: 'Cita', hymn: 'Himno', coro: 'Coro', theme: 'Tema' };
-const DEFAULT_SETTINGS = { bannerSeconds: 25, speakerSeconds: 0, location: '', showBanner: true, voiceLang: 'es-MX', subtitulosLugar: 'abajo' };
+const DEFAULT_SETTINGS = { bannerSeconds: 25, speakerSeconds: 0, location: '', showBanner: true, voiceLang: 'es-MX' };
 
 const room = roomId();
 const practica = qs.has('practica');
@@ -839,6 +839,7 @@ function ponerSubtitulos(on) {
   if (on) toast('Subtítulos encendidos: lo que se escuche sale en la transmisión.', 'ok');
 }
 $('btnSubtitulos').onclick = () => ponerSubtitulos(!state.subtitulos?.on);
+$('subtitulosDiseno').href = withDemo('/diseno', { sala: room, editar: 'subtitulos' });
 $('subtitulosApagar').onclick = () => ponerSubtitulos(false);
 for (const b of document.querySelectorAll('dialog [data-cerrar]')) b.onclick = () => b.closest('dialog').close();
 
@@ -1237,7 +1238,6 @@ $('btnSettings').onclick = () => {
   form.showBanner.checked = s.showBanner !== false;
   form.voiceLang.value = s.voiceLang || 'es-MX';
   form.speakerSeconds.value = s.speakerSeconds ?? 0;
-  form.subtitulosLugar.value = s.subtitulosLugar || 'abajo';
   const d = leerDirecto(room);
   form.directoOn.checked = d.on;
   form.directoDonde.value = d.donde;
@@ -1256,7 +1256,7 @@ dlg.addEventListener('close', () => {
   const secs = Math.max(0, Math.min(3600, parseInt(form.bannerSeconds.value, 10) || 0));
   const spSecs = Math.max(0, Math.min(3600, parseInt(form.speakerSeconds.value, 10) || 0));
   state.settings = { ...state.settings, location: form.location.value.trim().slice(0, 120), bannerSeconds: secs, speakerSeconds: spSecs,
-    showBanner: form.showBanner.checked, voiceLang: form.voiceLang.value, subtitulosLugar: form.subtitulosLugar.value === 'arriba' ? 'arriba' : 'abajo' };
+    showBanner: form.showBanner.checked, voiceLang: form.voiceLang.value };
   const d = directoForm();
   guardarDirecto(room, d);
   envioDirecto?.configurar(d);

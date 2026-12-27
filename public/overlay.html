@@ -13,14 +13,6 @@
   .cam-capa { transition: opacity .35s; }
   .cam-capa.vacia { opacity: 0; }
   body.guia #stage .lt { opacity: .45; }
-  /* Subtítulos (lo que se escucha), dos renglones como mucho, encima de todo */
-  .subtitulos { position: absolute; left: 50%; bottom: 60px; translate: -50% 0; width: max-content; max-width: 1560px; z-index: 50;
-    display: flex; justify-content: center; opacity: 0; transition: opacity .25s; pointer-events: none; }
-  .subtitulos.arriba { bottom: auto; top: 60px; }
-  .subtitulos.on { opacity: 1; }
-  .subtitulos span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-align: center;
-    font: 600 44px/1.3 'Plus Jakarta Sans Variable', system-ui, sans-serif; color: #fff; background: rgb(0 0 0 / .72); padding: 8px 22px; border-radius: 10px;
-    text-shadow: 0 1px 2px rgb(0 0 0 / .6); -webkit-box-decoration-break: clone; }
 </style>
 </head>
 <body>
@@ -62,15 +54,12 @@ if (capa) stage.prepend(capa);
 const capaCam = modoCam ? crearCapa(stage, 'fondo') : modoGuia ? crearCapa(stage, 'guia') : quiero('marco') ? crearCapa(stage, 'marco') : null;
 if (capaCam) stage.prepend(capaCam.capa);
 let camaras = normalizar(null);
-// Subtítulos: lo que se escucha, abajo (o arriba) al centro. Se prenden desde la cabina.
-const subs = quiero('subtitulos') && !modoGuia ? Object.assign(document.createElement('div'), { className: 'subtitulos' }) : null;
-if (subs) { subs.append(document.createElement('span')); stage.append(subs); }
+// Subtítulos: lo que se escucha. Es un letrero más (su diseño y lugar se eligen en Diseño), pero el texto
+// cambia sin volver a animar; solo anima al aparecer y al irse.
 function subtitulos(state) {
-  if (!subs) return;
+  const b = tipos.subtitulos; if (!b) return;
   const s = state.subtitulos || {}, texto = s.on ? String(s.texto || '').slice(-200) : '';
-  subs.classList.toggle('arriba', state.settings?.subtitulosLugar === 'arriba');
-  if (texto) subs.firstChild.textContent = texto;
-  subs.classList.toggle('on', !!texto);
+  if (texto) b.actualizar('', texto); else b.hide();
 }
 function mensaje(state) {
   if (!capa) return;
@@ -106,7 +95,7 @@ function muestraGuia() {
 function show(state) {
   if (modoGuia) return muestraGuia();
   const ls = letreros(state);
-  for (const [k, b] of Object.entries(tipos)) pinta(k, b, ls[k]);
+  for (const [k, b] of Object.entries(tipos)) if (k !== 'subtitulos') pinta(k, b, ls[k]);
   if (speaker) pinta('speaker', speaker, state.speaker);
   mensaje(state);
   subtitulos(state);

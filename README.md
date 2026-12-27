@@ -139,7 +139,7 @@ Si el receptor (DJI) va a la laptop de la transmisión y la cabina se maneja en 
 
 ### Subtítulos, coros completos y resumen
 
-- **Subtítulos en la transmisión** (⋯ de Sugerencias): lo que se escucha aquí o en el Oído va en `state.subtitulos` (como mucho ~3 veces por segundo, se borra tras 4.5 s de silencio) y lo dibuja el overlay abajo o arriba (`settings.subtitulosLugar`). Pieza suelta para OBS: `?solo=subtitulos`.
+- **Subtítulos en la transmisión** (⋯ de Sugerencias): lo que se escucha aquí o en el Oído va en `state.subtitulos` (como mucho ~3 veces por segundo, se borra tras 4.5 s de silencio) y lo dibuja el overlay como un letrero más (`letreros.subtitulos` en el diseño: estilo, lugar, tamaño, arrastrable en Diseño, y entra en la escalera de `apilar`). El texto cambia con `actualizar()`, sin volver a animar; solo anima al aparecer y al irse. Pieza suelta para OBS: `?solo=subtitulos`.
 - **Coros completos**: en el libro de coros el coro viene una vez; `coroCompleto()` (`js/catalog.js`) lo repite después de cada estrofa (no después de Final, Coda, Introducción, Respuestas, ni entre dos mitades de la misma estrofa). Los himnos ya vienen completos.
 - **Resumen del culto**: `resumenRegistro()` (`js/registro.js`) arma el texto para WhatsApp (participantes, tema, himnos, coros, citas por punto, avisos); se copia, se abre en WhatsApp o se guarda en PDF con la ventana de impresión. En la cabina y en Salas → Registros.
 

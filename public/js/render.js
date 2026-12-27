@@ -88,7 +88,9 @@ export const LETREROS = {
   subtema:   { name: 'Subtema y punto', icon: 'tema', sample: ['El hogar como altar', 'La oración'], extra: { punto: 2 } },
   ubicacion: { name: 'Ubicación', icon: 'ubicacion', sample: ['Transmitiendo desde', 'Colonia, ciudad, estado'] },
   aviso:     { name: 'Letrero libre', icon: 'aviso', sample: ['Aviso', 'Lo que quieran mostrar'],
-    extra: { fecha: 'Domingo 15 de noviembre · 6:00 p.m.', lugar: 'Templo principal' } }
+    extra: { fecha: 'Domingo 15 de noviembre · 6:00 p.m.', lugar: 'Templo principal' } },
+  // Lo que se va diciendo (se prende en la cabina). Sin etiqueta: solo el texto, dos renglones como mucho.
+  subtitulos: { name: 'Subtítulos', icon: 'subtitulos', sample: ['', 'Así salen los subtítulos de lo que se va diciendo'] }
 };
 // Piezas que se pueden pedir por separado en el overlay (?solo=…), una fuente de OBS por cada una.
 export const PIEZAS_OBS = [
@@ -96,8 +98,7 @@ export const PIEZAS_OBS = [
   { id: 'expositor', name: 'Nombre', icon: 'usuario' },
   { id: 'logos', name: 'Logos fijos', icon: 'imagen' },
   { id: 'mensaje', name: 'Mensajes en pantalla completa', icon: 'texto' },
-  { id: 'marco', name: 'Marco de las cámaras', icon: 'camara' },
-  { id: 'subtitulos', name: 'Subtítulos', icon: 'subtitulos' }
+  { id: 'marco', name: 'Marco de las cámaras', icon: 'camara' }
 ];
 
 // Cada letrero arranca en un lugar distinto para que no se encimen cuando salen varios a la vez.
@@ -109,10 +110,11 @@ const LUGAR_INICIAL = {
   tema:      { position: 'abajo-centro', margin: { x: 70, y: 250 } },
   subtema:   { position: 'abajo-centro', margin: { x: 70, y: 110 } },  // justo debajo del tema
   ubicacion: { position: 'abajo-der',  margin: { x: 70, y: 210 } },
-  aviso:     { position: 'arriba-izq', margin: { x: 70, y: 420 } }
+  aviso:     { position: 'arriba-izq', margin: { x: 70, y: 420 } },
+  subtitulos: { position: 'abajo-centro', margin: { x: 70, y: 50 } }
 };
-const bannerDefault = (k = 'lectura') => lowerThird({ ...(LUGAR_INICIAL[k] || LUGAR_INICIAL.lectura),
-  tag: { x: 1180, y: 250 }, title: { x: 1180, y: 292, w: 680 } });
+const bannerDefault = (k = 'lectura') => ({ ...lowerThird({ ...(LUGAR_INICIAL[k] || LUGAR_INICIAL.lectura),
+  tag: { x: 1180, y: 250 }, title: { x: 1180, y: 292, w: 680 } }), ...(k === 'subtitulos' ? { style: 'cristal', anim: 'enfoque', speed: 'rapida' } : {}) });
 
 export const DEFAULT_DESIGN = {
   // Cantos, citas, tema y ubicación: de inicio arriba a la derecha, abajo del logo de la iglesia.
@@ -303,6 +305,14 @@ export function createBanner(stage, { kind = 'banner', path = kind === 'speaker'
         const n = parseInt(root.style.getPropertyValue('--n')) || 0; // letras del título que se va
         swapTimer = setTimeout(() => { fill(next); entrar(); }, duracionSalida(root.dataset.sale, n) * dur() / SPEEDS.normal * 1000 + 40);
       } else { fill(next); if (instant) root.classList.add('sin-anim'); entrar(); }
+    },
+    // Cambia el texto sin volver a animar (para los subtítulos, que cambian a cada rato).
+    actualizar(tag, title) {
+      if (!root.classList.contains('on') || !current) return this.show(tag, title);
+      clearTimeout(swapTimer);
+      if (current.tag === tag && current.title === title) return;
+      current = { ...current, tag, title };
+      fill(current);
     },
     hide() { clearTimeout(swapTimer); if (root.classList.contains('on')) root.classList.replace('on', 'off'); },
     root

@@ -217,7 +217,8 @@ for (const [k, info] of Object.entries(LETREROS)) {
 }
 tiposBox.append(el('button', { type: 'button', class: 'btn btn-mini', 'data-completo': true, text: 'Copiar este diseño a los demás', onclick: async () => {
   if (!(await modal({ title: 'Copiar a los demás letreros', text: `Los demás letreros quedarán igual que “${LETREROS[tipo].name}”: diseño, lugar y tamaño.`, ok: 'Copiar' }))) return;
-  for (const k of Object.keys(LETREROS)) if (k !== tipo) design.letreros[k] = clone(design.letreros[tipo]);
+  // Los subtítulos no entran: son otra cosa (texto corrido, abajo).
+  for (const k of Object.keys(LETREROS)) if (k !== tipo && k !== 'subtitulos') design.letreros[k] = clone(design.letreros[tipo]);
   changed(); toast('Listo: todos quedaron igual. Ya puedes ajustar cada uno.', 'ok');
 } }));
 const camToggle = () => {
@@ -424,7 +425,9 @@ $('animElegir').onclick = () => {
 function bindLetrero() {
   const k = editKind(); if (!k) return;
   const d = lt();
-  $('ltIntro').textContent = KINDS[k].intro;
+  $('ltIntro').textContent = k === 'banner' && tipo === 'subtitulos'
+    ? 'Subtítulos: lo que se va diciendo, mientras se escucha. Se prenden en la cabina (⋯ de Sugerencias). Llevan solo el texto, sin etiqueta, en dos renglones como mucho; si chocan con otro letrero, se acomodan en escalera como los demás.'
+    : KINDS[k].intro;
   [$('tagName').textContent, $('tagEx').textContent] = KINDS[k].tag;
   [$('titleName').textContent, $('titleEx').textContent] = KINDS[k].title;
   for (const input of document.querySelectorAll('[data-b]')) {
@@ -721,6 +724,8 @@ function startTurno(me) {
   bindLetrero(); bindScreenControls(); renderLayerRows();
   fitTx(); fitScreen();
   changed();
+  // ?editar=subtitulos (desde la cabina): abre directo ese letrero.
+  if (LETREROS[qs.get('editar')]) $('samples').querySelector(`[data-tipo="${qs.get('editar')}"]`)?.click();
   // Sin el papel Diseño: se ve el diseño (y los cambios que guarden otros), pero no se mueve nada.
   if (sinPapel) {
     setReadOnly(true, {});

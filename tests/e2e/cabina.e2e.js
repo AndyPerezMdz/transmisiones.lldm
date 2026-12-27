@@ -736,9 +736,14 @@ test('sin internet: la cabina manda directo a OBS, los subtítulos salen y el re
   await cab.click('#vozMenu .menu-boton'); await cab.click('#btnSubtitulos');
   assert.equal(await cab.isVisible('#subtitulosBox'), true);
   await cab.evaluate(() => window.simularVoz('y dijo el señor bienaventurados los que oyen'));
-  await ov.waitForFunction(() => document.querySelector('.subtitulos.on span')?.textContent.includes('bienaventurados'), null, { timeout: 8000 });
+  const subOn = '.lt[data-path="letreros.subtitulos"].on';
+  await ov.waitForFunction(s => document.querySelector(s + ' .lt-title')?.textContent.includes('bienaventurados'), subOn, { timeout: 8000 });
+  // El texto cambia sin volver a animar (no pasa por "off").
+  await cab.evaluate(() => window.simularVoz('y la guardan'));
+  await ov.waitForFunction(s => document.querySelector(s + ' .lt-title')?.textContent.includes('guardan'), subOn, { timeout: 8000 });
+  assert.equal(await ov.locator('.lt[data-path="letreros.subtitulos"].off').count(), 0);
   await cab.click('#subtitulosApagar');
-  await ov.waitForFunction(() => !document.querySelector('.subtitulos.on'), null, { timeout: 8000 });
+  await ov.waitForFunction(s => !document.querySelector(s), subOn, { timeout: 8000 });
 
   // Resumen del culto.
   await cab.click('#vozMenu .menu-boton'); await cab.click('#abrirResumen');

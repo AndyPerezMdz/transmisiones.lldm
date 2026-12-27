@@ -20,6 +20,8 @@ Es un sitio estático (sin build) en Vercel, con Supabase para la base de datos,
 
 Si se cae el internet a media reunión, las TVs conectadas a la laptop siguen funcionando.
 
+- **Dos cabinas a la vez** (dos computadoras, o dos pestañas): cada una escucha los cambios de la sala y adopta lo que pone la otra (`escucharOtrasCabinas` en `control.js`; cada estado lleva `de` = id de la cabina y `quien`). Así ninguna regresa al aire lo que la otra quitó. `rev` siempre crece desde lo último que se vio, aunque el reloj de una computadora vaya atrasado.
+
 ## Puesta en marcha
 
 ### 1. Supabase
@@ -190,9 +192,28 @@ Si el receptor (DJI) va a la laptop de la transmisión y la cabina se maneja en 
 - **Teclado**: no hay atajos de letras (escribir fuera de un campo ponía cosas al aire); lo que se teclee fuera de un campo va al buscador. Quedan las flechas y `AvPág`/`RePág` (control de presentaciones) y `F13`–`F16` para Stream Deck (siguiente, anterior, quitar, ocultar).
 - **Letreros en escalera**: si dos letreros al aire se enciman, el que salió después se recorre hacia abajo (o hacia arriba si ya no cabe).
 
+### Cómo está organizado el código de la cabina
+
+- `js/control.js`: lo de siempre (estado, acciones, pintar, voz, buscador, letreros, ajustes y el arranque).
+- `js/cabina/nucleo.js`: lo que comparten las partes: `state` (se importa en vivo; se cambia con `setState`), `cab` (lo que cambia mientras la cabina está abierta: catálogo, Solo ver, registro, micrófono, cámaras…), `room`, `practica`, `el()` y `g` (funciones de `control.js` que las partes usan, conectadas con getters para no importarse en círculo).
+- `js/cabina/salud.js` (semáforo, avisos, Revisar el sistema y simulacro), `tema.js` (subtema y puntos), `orden.js` (orden del culto, Lo que sigue y el Previo), `registro.js` (registro del culto y resumen), `subtitulos.js`, `turno.js` (nota para el siguiente turno) y `camaras.js` (fila Cámaras).
+- Si una parte necesita algo de `control.js`, va en `conectar({ get x() { return x; } })`; si `control.js` necesita algo de una parte, se importa.
+
+### Seguridad
+
+- **La contraseña de OBS** solo vive en el enlace de la fuente *Cámaras* y en el navegador de la computadora de la cabina. Los reportes de errores no la llevan: `js/secretos.js` quita los valores de `clave`, `token`, `code`… del enlace y de los mensajes.
+- **Puente con OBS** (`js/obs-puente.js`, canal público `obs-cmd-<sala>`): todo cifrado con AES-GCM y una llave sacada de la contraseña con PBKDF2 (210 000 vueltas). Cada orden lleva un *reto* que la fuente de OBS acaba de dar (sirve una vez, 60 s): una orden grabada no se puede repetir. La respuesta lleva el id de la pregunta. Versión `VERSION_CAMARAS = 5`.
+- **Salas**: sin sesión solo se lee la sala cuyo id va en el encabezado `x-sala` (`loadRoom`); nadie puede listar las salas de todas las congregaciones. Realtime no cambia. SQL `20261228000000_seguridad.sql` (trae al final cómo regresar la regla anterior si algo falla).
+- **Turnos** (quién tiene abierta la cabina o el diseño): canal privado del equipo.
+- **Prueba de Cámaras** (Probar en OBS): se quita sola a los 20 minutos (`PRUEBA_DURA` en `js/camaras.js`), y elegir algo en la cabina siempre la quita.
+- **Papel Transmitir**: esconde la página y el botón, pero la protección de verdad es la contraseña de OBS (para mandarle órdenes) y la cuenta de Google del canal (para YouTube). No hay servidor propio que lo pueda revisar.
+- **Lector de fotos** (Tesseract): vive en `public/vendor/tesseract/` (`npm run vendor`), no en un CDN.
+- **Iniciar sesión** con `?volver=`: solo regresa a páginas de este sitio (`destinoSeguro`).
+- **Service worker**: si la red no contesta en 4 s (8 s para archivos), usa la copia guardada.
+
 ### Calidad: pruebas, errores y respaldos
 
-- **Pruebas**: `npm test` (detector) y `npm run test:e2e` (abre la app con Playwright y revisa cabina, overlay, práctica, semáforo, registro y celular). Corren solas en GitHub en cada push (*Actions → Pruebas*). La primera vez en tu compu: `npm install` y `npx playwright install chromium`.
+- **Pruebas**: `npm test` (detector, lector de fotos, cámaras, secretos…) y `npm run test:e2e` (abre la app con Playwright; un archivo por tema en `tests/e2e/`: cabina, cantos, cámaras, equipo y transmisión, con los ayudantes en `comun.mjs`). Corren solas en GitHub en cada push (*Actions → Pruebas*). La primera vez en tu compu: `npm install` y `npx playwright install chromium`.
 - **Errores**: lo que truene en el navegador (cabina, overlay, etc.) queda en la tabla `errores` de Supabase (*Table Editor → errores*). Se borran solos a los 90 días.
 - **Respaldo automático**: cada domingo Supabase guarda una copia de cantos y diseños de cada equipo (tabla `respaldos`, últimas 8). Se descargan en *Equipo → Copias automáticas*. Usa la extensión `pg_cron`, que el SQL activa.
 - **Oído privado**: el canal del Oído es privado; solo los miembros del equipo de la sala pueden mandar o recibir texto.

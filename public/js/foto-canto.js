@@ -6,7 +6,9 @@ import { limpiarTexto, quitarEncabezados, encabezadoDe } from './foto-texto.js';
 import { cargarVocabulario } from './vocabulario.js';
 
 const LADO_MAX = 2200;
-const TESSERACT = 'https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.esm.min.js';
+// Todo el lector vive en este sitio (npm run vendor lo copia a public/vendor/tesseract): no depende de un CDN.
+const T = '/vendor/tesseract/';
+const TESSERACT = T + 'tesseract.esm.min.js';
 
 // Partitura: blanco y negro y sin las líneas del pentagrama (renglones oscuros muy largos),
 // para que el lector no las confunda con letras.
@@ -69,7 +71,10 @@ export async function leerFotos({ files, tipo, onEstado }) {
     try { mod = await import(TESSERACT); }
     catch { throw new Error('No se pudo cargar el lector. Revisa la conexión a internet e intenta de nuevo.'); }
     const { createWorker } = mod.default || mod;
-    worker = await createWorker('spa', 1, { logger: m => { if (m.status === 'recognizing text') avance?.(m.progress); } });
+    worker = await createWorker('spa', 1, {
+      workerPath: T + 'worker.min.js', corePath: T, langPath: T.slice(0, -1), workerBlobURL: false,
+      logger: m => { if (m.status === 'recognizing text') avance?.(m.progress); }
+    });
   }
   const textos = [];
   for (let i = 0; i < hojas.length; i++) {

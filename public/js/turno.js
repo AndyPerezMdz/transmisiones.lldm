@@ -2,6 +2,7 @@
 // los demás miran sin poder mover nada hasta que se vaya.
 // Con Supabase usa Presence (se libera solo al cerrar la pestaña o perder conexión);
 // en modo de prueba usa BroadcastChannel entre pestañas del mismo navegador.
+// El canal es privado: solo entran miembros del equipo de la sala (regla "Turnos" en supabase/todo.sql).
 import { demo, supa } from './db.js';
 
 export function createTurno(name, me, onChange) {
@@ -46,7 +47,7 @@ export function createTurno(name, me, onChange) {
   let channel = null;
   const track = () => channel?.track({ key, name: me.name, since });
   supa().then(sb => {
-    channel = sb.channel('turno-' + name, { config: { presence: { key } } });
+    channel = sb.channel('turno-' + name, { config: { private: true, presence: { key } } });
     channel.on('presence', { event: 'sync' }, () => decide(Object.values(channel.presenceState()).flat()))
       .subscribe(status => { if (status === 'SUBSCRIBED') track(); });
   });

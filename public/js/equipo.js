@@ -7,7 +7,6 @@ import { urlFoto } from './perfil-datos.js';
 
 let sb = null, team = null, me = null;
 const isAdmin = () => team?.role === 'admin';
-const ROLE = { admin: 'Administrador', miembro: 'Miembro' };
 let conPapeles = true; // false si todavía no se corre el SQL de papeles
 
 // Editor de papeles: Administrador, o Miembro con sus papeles (sin ninguno = Solo ver).

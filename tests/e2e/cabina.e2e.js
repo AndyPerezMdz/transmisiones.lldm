@@ -1,65 +1,11 @@
 // Pruebas de punta a punta: abren la app en modo demo con un navegador de verdad (Playwright)
-// y revisan que lo importante funcione: poner cosas al aire, que lleguen al overlay de OBS, etc.
-// Correr: npm run test:e2e   (la primera vez: npx playwright install chromium)
-import test, { before, after } from 'node:test';
+// y revisan que lo importante funcione. La cabina: poner cosas al aire, voz, letreros, tema, orden, sin internet y revisión. Correr: npm run test:e2e
+import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { createRequire } from 'node:module';
 import { readFile } from 'node:fs/promises';
+import { preparar, nuevo, sala, escribeTema, modoTema, descargarRegistro, buscarYPoner, letrerosEnObs, BASE, navegador, devices } from './comun.mjs';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
-const { VERSION } = await import('../../public/js/version.js');
-const PORT = 5199, BASE = `http://127.0.0.1:${PORT}`;
-let server, browser;
-
-before(async () => {
-  server = spawn(process.execPath, ['scripts/dev.mjs'], { env: { ...process.env, PORT: String(PORT) }, stdio: 'ignore' });
-  for (let i = 0; i < 50; i++) { try { await fetch(BASE + '/'); break; } catch { await new Promise(r => setTimeout(r, 100)); } }
-  browser = await chromium.launch();
-});
-after(async () => { await browser?.close(); server?.kill(); });
-
-// Contexto nuevo por prueba, con la guía de "primera vez" ya vista.
-// completo: con qué modo arranca (Sencillo o Completo); elegido: si ya se respondió la pregunta de la primera vez.
-// novedades: la versión de novedades que ya vio (por defecto la actual, para que no salga la ventana de "Lo nuevo").
-async function nuevo(viewport = { width: 1366, height: 768 }, { completo = true, elegido = true, novedades = VERSION } = {}) {
-  const ctx = await browser.newContext({ viewport, acceptDownloads: true });
-  await ctx.addInitScript(([completo, elegido, novedades]) => { try {
-    localStorage.setItem('cabina-guia-vista', '1');
-    if (novedades && !localStorage.getItem('cabina-novedades-vista')) localStorage.setItem('cabina-novedades-vista', novedades);
-    if (elegido) { localStorage.setItem('cabina-modo-elegido', '1'); if (!localStorage.getItem('cabina-experto')) localStorage.setItem('cabina-experto', JSON.stringify({ on: completo })); }
-  } catch {} }, [completo, elegido, novedades]);
-  const errores = [];
-  const abrir = async ruta => {
-    const p = await ctx.newPage();
-    p.on('pageerror', e => errores.push(ruta + ': ' + e.message));
-    await p.goto(BASE + ruta);
-    return p;
-  };
-  return { ctx, abrir, errores };
-}
-const sala = (extra = '') => `/control?sala=demo&demo${extra}`;
-// El tema se escribe en su pestaña, y sacarlo al aire siempre pregunta antes.
-async function escribeTema(p, texto) { await p.click('.tab[data-tab="tema"]'); await p.fill('#theme', texto); }
-// Solo pregunta al sacarlo de "Nada"; con el tema ya al aire, cambiar de opción es directo (sin ventana).
-async function modoTema(p, modo) {
-  const deNada = await p.getAttribute('#temaModo [data-modo="nada"]', 'aria-checked') === 'true';
-  await p.click(`#temaModo [data-modo="${modo}"]`);
-  if (modo !== 'nada' && deNada) await p.click('dialog[open] button[value=ok]');
-  if (modo !== 'nada' && !deNada) assert.equal(await p.locator('dialog[open]').count(), 0, 'no debería preguntar si el tema ya está al aire');
-}
-// El registro del culto está en el menú ⋯ de Sugerencias.
-async function descargarRegistro(p) {
-  await p.click('#vozMenu .menu-boton'); await p.click('#abrirRegistro');
-  return Promise.all([p.waitForEvent('download'), p.click('#regDescargar')]);
-}
-async function buscarYPoner(p, q) {
-  await p.click('.tab[data-tab="buscar"]');
-  await p.fill('#search', q);
-  await p.waitForSelector('#results li');
-  await p.press('#search', 'Enter');
-}
-const letrerosEnObs = ov => ov.locator('.lt.on .lt-card').allTextContents();
+preparar();
 
 test('poner un himno lo manda al aire y al overlay de OBS', async () => {
   const { ctx, abrir, errores } = await nuevo();
@@ -102,6 +48,24 @@ test('varios letreros al aire a la vez (tema y letrero libre)', async () => {
   await ov.waitForFunction(() => document.querySelectorAll('.lt.on .lt-card').length >= 3);
   const todo = (await letrerosEnObs(ov)).join(' | ');
   for (const t of ['Canto de prueba', 'La fe que vence', 'Santa Cena']) assert.ok(todo.includes(t), t + ' no salió: ' + todo);
+  await ctx.close();
+});
+
+test('dos cabinas a la vez: cada una ve lo que pone la otra y ninguna regresa lo que la otra quitó', async () => {
+  const { ctx, abrir, errores } = await nuevo();
+  const ov = await abrir('/overlay?sala=demo&demo');
+  const a = await abrir(sala()), b = await abrir(sala());
+  await a.waitForFunction(() => window.simularVoz); await b.waitForFunction(() => window.simularVoz);
+  await buscarYPoner(a, 'h1');
+  // La otra cabina ya ve el himno que puso la primera
+  await b.waitForFunction(() => document.querySelector('#onairLabel').textContent.startsWith('Himno 1'));
+  // Y si pone un aviso, el himno sigue al aire
+  await b.click('.tab[data-tab="aviso"]'); await b.fill('#avText', 'Santa Cena'); await b.click('#btnAviso');
+  await ov.waitForFunction(() => document.querySelectorAll('.lt.on .lt-card').length >= 2);
+  const todo = (await letrerosEnObs(ov)).join(' | ');
+  assert.ok(todo.includes('Canto de prueba') && todo.includes('Santa Cena'), todo);
+  await a.waitForFunction(() => document.body.innerText.includes('Santa Cena'));
+  assert.deepEqual(errores, []);
   await ctx.close();
 });
 
@@ -193,8 +157,7 @@ test('los letreros que se enciman se acomodan en escalera', async () => {
 });
 
 test('en el celular: escenario compacto, Escuchar plegado y aviso de usar el Oído', async () => {
-  const { devices } = createRequire(import.meta.url)('playwright');
-  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  const ctx = await navegador().newContext({ ...devices['iPhone 13'] });
   await ctx.addInitScript(() => { try { localStorage.setItem('cabina-guia-vista', '1'); localStorage.setItem('cabina-modo-elegido', '1'); localStorage.setItem('cabina-experto', '{"on":true}'); } catch {} });
   const p = await ctx.newPage();
   const errores = []; p.on('pageerror', e => errores.push(e.message));
@@ -208,65 +171,6 @@ test('en el celular: escenario compacto, Escuchar plegado y aviso de usar el Oí
   assert.ok(await p.locator('#btnMic').isVisible(), '"de todos modos" debería mostrar Escuchar');
   const [mon, tit] = await Promise.all(['.col-aire .monitor:not(.previo)', '.ahora-info'].map(s => p.locator(s).boundingBox()));
   assert.ok(Math.abs(mon.y - tit.y) < mon.height, 'el monitor debería ir junto al título');
-  assert.deepEqual(errores, []);
-  await ctx.close();
-});
-
-test('cantos: se juntan varias hojas de partitura, se reordenan y se quitan', async () => {
-  const { ctx, abrir, errores } = await nuevo();
-  const p = await abrir('/cantos?demo');
-  // Tres "fotos" chiquitas (PNG de 1×1) con nombres distintos
-  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
-  const foto = name => ({ name, mimeType: 'image/png', buffer: png });
-  await p.click('#btnFoto');
-  await p.click('#fotoDlg .foto-opcion[data-tipo="coro"]');
-  await p.setInputFiles('#fotoInput', [foto('a.png'), foto('b.png')]);
-  await p.setInputFiles('#fotoInput', [foto('c.png')]);
-  assert.equal(await p.locator('#fotoHojas li').count(), 3);
-  assert.equal((await p.textContent('#fotoLeer')).trim(), 'Leer las 3 hojas');
-  const srcs = () => p.$$eval('#fotoHojas img', is => is.map(i => i.src));
-  const antes = await srcs();
-  await p.click('#fotoHojas li:nth-child(1) .acc button:last-child');            // mover la 1 después
-  const despues = await srcs();
-  assert.deepEqual(despues, [antes[1], antes[0], antes[2]]);
-  await p.click('#fotoHojas li:nth-child(3) .acc button:nth-child(2)');           // quitar la 3
-  assert.equal(await p.locator('#fotoHojas li').count(), 2);
-  // El himnario solo admite 2 hojas
-  await p.press('#fotoDlg', 'Escape');
-  await p.click('#btnFoto');
-  assert.equal(await p.locator('#fotoHojas li').count(), 0, 'al volver a abrir empieza sin hojas');
-  await p.click('#fotoDlg .foto-opcion[data-tipo="himno"]');
-  await p.setInputFiles('#fotoInput', [foto('a.png'), foto('b.png'), foto('c.png')]);
-  assert.equal(await p.locator('#fotoHojas li').count(), 2);
-  assert.ok(await p.locator('#fotoAgregar').isHidden(), 'ya no se pueden agregar más');
-  assert.deepEqual(errores, []);
-  await ctx.close();
-});
-
-test('cantos: la foto del himnario con dos himnos deja escoger cuál pasar al editor', async () => {
-  const { ctx, abrir, errores } = await nuevo();
-  // El lector de verdad (OCR) es lento y baja cosas de internet: aquí se finge lo que leyó.
-  await ctx.route(/\/js\/foto-canto\.js/, r => r.fulfill({ contentType: 'text/javascript', body: `
-    export const MAX_HOJAS = { coro: 30, himno: 2 };
-    export async function leerFotos() { return {
-      numero: 142, titulo: 'Démosle gracias', secciones: [{ tipo: 'estrofa', lineas: ['Démosle gracias a Jehová'] }],
-      otros: [{ numero: 143, titulo: '¿De pesar estás rodeado?', secciones: [{ tipo: 'coro', lineas: ['//Sigue orando//'] }] }] }; }` }));
-  const p = await abrir('/cantos?demo');
-  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
-  await p.click('#btnFoto');
-  await p.click('#fotoDlg .foto-opcion[data-tipo="himno"]');
-  await p.setInputFiles('#fotoInput', [{ name: 'a.png', mimeType: 'image/png', buffer: png }]);
-  await p.click('#fotoLeer');
-  await p.waitForSelector('#fotoOtros:not([hidden])');
-  const form = p.locator('#fotoPanel').locator('xpath=ancestor::form');
-  assert.equal(await form.locator('[name=number]').inputValue(), '142');
-  assert.match(await form.locator('[name=lyrics]').inputValue(), /Démosle gracias a Jehová/);
-  assert.equal(await p.locator('#fotoOtrosBtns .chip-btn').count(), 2);
-  await p.click('#fotoOtrosBtns .chip-btn:nth-child(2)');
-  assert.equal(await form.locator('[name=number]').inputValue(), '143');
-  assert.equal(await form.locator('[name=title]').inputValue(), '¿De pesar estás rodeado?');
-  assert.match(await form.locator('[name=lyrics]').inputValue(), /\[Coro\]\n\/\/Sigue orando/);
-  assert.ok(await p.locator('#fotoOtrosBtns .chip-btn:nth-child(2).activo').count());
   assert.deepEqual(errores, []);
   await ctx.close();
 });
@@ -302,8 +206,7 @@ test('mensaje en pantalla completa: formato de WhatsApp, partes y ocultar', asyn
 });
 
 test('en un celular angosto nada se sale de su caja (pestañas, Ajustes, Ver en grande)', async () => {
-  const { devices } = createRequire(import.meta.url)('playwright');
-  const ctx = await browser.newContext({ ...devices['iPhone SE'] });
+  const ctx = await navegador().newContext({ ...devices['iPhone SE'] });
   await ctx.addInitScript(() => { try { localStorage.setItem('cabina-guia-vista', '1'); localStorage.setItem('cabina-voz-plegada', '0');
     localStorage.setItem('cabina-modo-elegido', '1'); localStorage.setItem('cabina-experto', '{"on":true}'); } catch {} });
   const p = await ctx.newPage();
@@ -468,71 +371,6 @@ test('Nombre: los cargos que usas o guardas quedan a un clic', async () => {
   await ctx.close();
 });
 
-test('Mi perfil: el nombre y la foto se ven en la barra de arriba', async () => {
-  const { ctx, abrir, errores } = await nuevo();
-  const p = await abrir('/perfil?demo');
-  await p.waitForSelector('.nav-avatar');
-  await p.fill('#nombre', 'Andrés Pérez'); await p.click('#guardarDatos');
-  await p.waitForFunction(() => document.querySelector('.nav-avatar').textContent === 'A');
-  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP4z8DwHwyBDCAGIYMBAJ1HCfcj/wZ+AAAAAElFTkSuQmCC', 'base64');
-  await p.setInputFiles('#fotoArchivo', { name: 'f.png', mimeType: 'image/png', buffer: png });
-  await p.waitForFunction(() => document.querySelector('.nav-avatar').classList.contains('con-foto'));
-  assert.ok(await p.locator('#fotoQuitar').isVisible());
-  // El tema elegido aquí se aplica al momento
-  await p.click('#temaSel [data-tema="claro"]');
-  assert.equal(await p.evaluate(() => document.documentElement.classList.contains('dark')), false);
-  // En la cabina se queda el avatar a la vista (no se esconde en el menú)
-  const cab = await abrir(sala());
-  await cab.waitForSelector('.nav-der .nav-perfil .nav-avatar.con-foto');
-  assert.deepEqual(errores, []);
-  await ctx.close();
-});
-
-test('papeles: Solo ver ve la cabina en vivo pero no pone nada; Diseño y Cantos se bloquean sin su papel', async () => {
-  const { ctx, abrir, errores } = await nuevo();
-  // Quien sí tiene Cabina pone un himno…
-  const cab = await abrir(sala());
-  await cab.waitForFunction(() => window.simularVoz);
-  // …y quien está en Solo ver lo ve llegar, sin poder cambiarlo
-  const ver = await abrir(sala('&papeles='));
-  await ver.waitForSelector('#soloVerBar:not([hidden])');
-  await buscarYPoner(cab, 'h1');
-  await ver.waitForFunction(() => /Himno 1/.test(document.querySelector('#onairLabel').textContent));
-  assert.equal(await ver.evaluate(() => getComputedStyle(document.querySelector('.controles')).pointerEvents), 'none');
-  await ver.keyboard.press('Escape');
-  await ver.evaluate(() => document.querySelector('#btnClear').click()); // aunque lo intente por debajo, no quita nada
-  await ver.waitForTimeout(400);
-  assert.match(await ver.textContent('#onairLabel'), /Himno 1/);
-  // Diseño sin su papel: solo mirar
-  const dis = await abrir('/diseno?sala=demo&demo&papeles=cabina');
-  await dis.waitForSelector('#turnoBar:not([hidden])');
-  assert.match(await dis.textContent('#turnoTxt'), /papel Diseño/);
-  // Cantos sin su papel: se leen, no se editan
-  const can = await abrir('/cantos?demo&papeles=cabina');
-  await can.waitForFunction(() => document.body.classList.contains('cantos-solo-ver'));
-  assert.equal(await can.locator('#btnNew').isVisible(), false);
-  // Con el papel sí
-  const can2 = await abrir('/cantos?demo&papeles=cantos');
-  await can2.waitForSelector('#btnNew');
-  assert.ok(await can2.locator('#btnNew').isVisible());
-  assert.deepEqual(errores, []);
-  await ctx.close();
-});
-
-test('Equipo: se eligen los papeles de cada quien y se ve la bitácora', async () => {
-  const { ctx, abrir, errores } = await nuevo();
-  const p = await abrir('/equipo?demo');
-  await p.waitForSelector('.editor-papeles');
-  await p.locator('.editor-papeles .papel').first().click(); // quita Cabina → Solo ver
-  await p.waitForSelector('.papeles.solo-ver');
-  await p.selectOption('#inviteForm select[name=role]', 'admin');
-  assert.equal(await p.locator('#invPapeles').isVisible(), false);
-  await p.click('#subtabs [data-sub="bitacora"]');
-  await p.waitForSelector('#bitacoraBox:not([hidden]) #bitLista li');
-  assert.deepEqual(errores, []);
-  await ctx.close();
-});
-
 test('orden del culto: se arma, "Poner lo que sigue" avanza, se palomea solo y el Previo enseña lo que sigue', async () => {
   const { ctx, abrir, errores } = await nuevo();
   const ov = await abrir('/overlay?sala=demo&demo');
@@ -564,181 +402,12 @@ test('orden del culto: se arma, "Poner lo que sigue" avanza, se palomea solo y e
   await ctx.close();
 });
 
-test('cámaras: se arma un acomodo, la cabina lo elige y OBS acomoda las cámaras (con marco, guía, probar y copiar)', async () => {
-  const { obsFalso } = await import('./obs-falso.mjs');
-  const obs = obsFalso({ puerto: 4467, clave: 'secreto' });
-  try {
-    const { ctx, abrir, errores } = await nuevo(undefined, { completo: false });
-    const fuente = await abrir('/overlay?sala=demo&demo&capa=camaras&clave=secreto&puerto=4467');
-    const graficos = await abrir('/overlay?sala=demo&demo');
-    const ed = await abrir('/camaras?sala=demo&demo');
-    // Arranca en "Paso a paso"; en Experto, sin acomodos, ofrece las plantillas base
-    await ed.waitForSelector('#pPasos:not([hidden])');
-    await ed.click('#modoCam [data-modo=experto]');
-    await ed.waitForFunction(() => !document.querySelector('#nuevoAcomodo').disabled);
-    await ed.waitForTimeout(300);
-    if (!(await ed.$('#plantillasDlg[open]'))) await ed.click('#nuevoAcomodo');
-    await ed.waitForSelector('#plantillasDlg[open] .plantilla');
-    await ed.locator('.plantilla', { hasText: 'Lado a lado con marco' }).click();
-    assert.equal(await ed.locator('#ranuras .ranura').count(), 2);
-    // Sin la contraseña, la página no puede preguntarle nada a OBS (todo va cifrado con ella)
-    await ed.click('#menuCam >> text=Cámaras de OBS');
-    await ed.click('#traerNombres');
-    await ed.waitForFunction(() => /contraseña de OBS/.test(document.querySelector('#nombresMsg').textContent));
-    await ed.click('#menuCam >> text=Conexión y guía');
-    await ed.fill('#clave', 'otra');
-    await ed.click('#revisar');
-    await ed.waitForFunction(() => /no contestó con esa contraseña/.test(document.querySelector('#estadoObs').textContent), null, { timeout: 9000 });
-    await ed.fill('#clave', 'secreto');
-    await ed.click('#menuCam >> text=Cámaras de OBS');
-    const enObs = ed.locator('#fuentes input[list=nombresObs]');
-    await enObs.nth(0).fill('Iriun 1'); await enObs.nth(1).fill('Iriun 2');
-    // La fuente "Cámaras" contesta qué hay en OBS
-    await ed.click('#traerNombres');
-    await ed.waitForFunction(() => /Iriun 1, Iriun 2/.test(document.querySelector('#nombresMsg').textContent));
-    // Las de otras escenas también salen (sin las de audio), con el aviso de que tienen que estar en la misma escena
-    assert.match(await ed.textContent('#nombresMsg'), /otras escenas: Cámara del coro\./);
-    assert.ok(await ed.locator('#nombresObs option[value="Cámara del coro"]').count());
-    assert.equal(await ed.locator('#nombresObs option[value="Mic/Aux"]').count(), 0);
-    await ed.click('#menuCam >> text=Conexión y guía');
-    await ed.fill('#clave', 'secreto');
-    assert.match(await ed.inputValue('#urlCamaras'), /capa=camaras.*clave=secreto/);
-    await ed.click('#revisar');
-    await ed.waitForFunction(() => /Conectado a OBS.*Culto/.test(document.querySelector('#estadoObs').textContent));
-    await ed.click('#btnSave');
-    await ed.waitForFunction(() => document.querySelector('#btnSave').disabled);
-
-    // La cabina tiene su botón; al elegirlo, OBS mueve y prende las cámaras
-    const cab = await abrir(sala());
-    await cab.waitForSelector('#camFila:not([hidden]) #camBotones [data-acomodo]');
-    assert.equal(await cab.getAttribute('#camBotones button:has-text("Sin marco")', 'aria-checked'), 'true', 'sin elegir nada: sin marco');
-    await cab.click('#camBotones [data-acomodo]');
-    const it = n => obs.items.find(i => i.sourceName === n);
-    await cab.waitForFunction(() => document.querySelector('#camBotones [data-acomodo]').getAttribute('aria-checked') === 'true');
-    // En la página de Cámaras, cada caja enseña su cámara de verdad (la imagen que manda OBS)
-    await ed.click('#menuCam >> text=Lado a lado con marco');
-    await ed.waitForFunction(() => document.querySelectorAll('.cam-ejemplo.en-vivo').length === 2, null, { timeout: 8000 });
-    assert.match(await ed.locator('.cam-ejemplo').first().evaluate(n => n.style.backgroundImage), /data:image\/png/);
-    for (let i = 0; i < 40 && !(it('Iriun 2').sceneItemEnabled && it('Iriun 2').t.positionX === 980 && it('Iriun 1').t.positionX === 60); i++) await cab.waitForTimeout(100);
-    assert.deepEqual([it('Iriun 1').t.positionX, it('Iriun 1').t.positionY, it('Iriun 1').t.boundsWidth, it('Iriun 1').t.boundsHeight], [60, 292, 880, 495]);
-    assert.equal(it('Iriun 1').t.cropLeft, 0, 'una cámara 16:9 en una ranura 16:9 no se recorta');
-    assert.equal(it('Iriun 2').sceneItemEnabled, true, 'la cámara que estaba apagada se prende');
-    assert.equal(it('Iriun 2').t.positionX, 980);
-    assert.equal(it('Gráficos').t.boundsWidth, undefined, 'lo que no es cámara no se toca');
-    // El marco sale en los gráficos de siempre
-    await graficos.waitForFunction(() => document.querySelectorAll('.cam-marco .cam-linea').length === 2);
-
-    // Probar en OBS (sin guardar): una sola cámara con acercamiento
-    await ed.click('#menuCam >> text=Lado a lado con marco');
-    await ed.locator('#ranuras .ranura').nth(1).getByRole('button', { name: 'Quitar' }).click();
-    await ed.locator('#ranuras .ranura').first().getByRole('button', { name: 'Pantalla completa' }).click();
-    const zoom = ed.locator('#ranuras .ranura').first().locator('input[type=range]').first();
-    await zoom.fill('2'); await zoom.dispatchEvent('input');
-    await ed.click('#probar');
-    for (let i = 0; i < 40 && (it('Iriun 2').sceneItemEnabled || it('Iriun 1').t.boundsWidth !== 1920); i++) await ed.waitForTimeout(100);
-    assert.equal(it('Iriun 2').sceneItemEnabled, false, 'la que no está en el acomodo se apaga');
-    assert.deepEqual([it('Iriun 1').t.boundsWidth, it('Iriun 1').t.cropLeft, it('Iriun 1').t.cropRight], [1920, 320, 320]);
-    // La prueba se queda en la transmisión: la cabina lo dice, y con "Sin marco" se quita el marco (sin mover cámaras).
-    await cab.waitForFunction(() => [...document.querySelectorAll('#camBotones button')].some(b => b.textContent === 'Prueba de Diseño' && b.getAttribute('aria-checked') === 'true'), null, { timeout: 8000 });
-    assert.equal(await ed.isVisible('#quitarPrueba'), true);
-    const antes = JSON.stringify(it('Iriun 1').t);
-    await cab.click('#camBotones button:has-text("Sin marco")');
-    await graficos.waitForFunction(() => !document.querySelector('.cam-marco .cam-linea'), null, { timeout: 8000 });
-    await cab.waitForTimeout(800);
-    assert.equal(JSON.stringify(it('Iriun 1').t), antes, 'Sin marco no mueve las cámaras');
-    assert.equal(await cab.locator('#camBotones button:has-text("Prueba de Diseño")').count(), 0);
-
-    // Copiar de como está en OBS
-    await ed.click('#leerObs');
-    await ed.waitForSelector('dialog[open]');
-    assert.match(await ed.textContent('dialog[open]'), /1 cámara en “Culto”/);
-    await ed.click('dialog[open] button[value=ok]');
-    assert.equal(await ed.inputValue('#ranuras .ranura >> nth=0 >> input[type=number] >> nth=2'), '1920');
-
-    // Guía de encuadre: una caja por cámara del acomodo
-    const guia = await abrir('/overlay?sala=demo&demo&guia=1');
-    await guia.waitForFunction(() => document.querySelectorAll('.guia-ranura').length >= 1);
-    assert.ok(await guia.locator('.guia-seguro').count());
-    assert.deepEqual(errores, []);
-    await fuente.close(); await ctx.close();
-  } finally { await obs.cerrar(); }
-});
-
-test('cámaras paso a paso: conectar, elegir cámaras y acomodos, guardar, y la cabina tiene los botones', async () => {
-  const { obsFalso } = await import('./obs-falso.mjs');
-  const obs = obsFalso({ puerto: 4468, clave: 'secreto' });
-  try {
-    const { ctx, abrir, errores } = await nuevo(undefined, { completo: false });
-    await abrir('/overlay?sala=demo&demo&capa=camaras&clave=secreto&puerto=4468');
-    const ed = await abrir('/camaras?sala=demo&demo');
-    await ed.waitForSelector('#pPasos:not([hidden]) #pasoCuerpo input[type=password]');
-    // 1. Conectar
-    await ed.fill('#pasoCuerpo input[type=password]', 'secreto');
-    await ed.click('#pasoCuerpo >> text=Revisar que funcione');
-    await ed.waitForFunction(() => /Listo/.test(document.querySelector('#pEstado').textContent));
-    // 2. Las cámaras: se proponen las que parecen cámara; la de otra escena trae aviso
-    await ed.click('#pasoSigue');
-    await ed.waitForSelector('.cam-opcion');
-    const marcadas = await ed.$$eval('.cam-opcion.marcada b', bs => bs.map(b => b.textContent));
-    assert.deepEqual(marcadas, ['Iriun 1', 'Iriun 2', 'Cámara del coro']);
-    assert.match(await ed.textContent('#avisoEscena'), /Agregar existente/);
-    await ed.locator('.cam-opcion', { hasText: 'Cámara del coro' }).locator('input[type=checkbox]').uncheck();
-    await ed.locator('.cam-opcion', { hasText: 'Iriun 1' }).locator('input.campo').fill('Púlpito');
-    // 3. Cómo se ven (solo las que caben con 2 cámaras)
-    await ed.click('#pasoSigue');
-    assert.equal(await ed.locator('.plantilla', { hasText: 'Cuatro cuadros' }).count(), 0);
-    await ed.locator('.plantilla', { hasText: 'Lado a lado con marco' }).click();
-    await ed.locator('.plantilla', { hasText: 'Una cámara' }).click();
-    // 4. Ajustar y 5. Guardar
-    await ed.click('#pasoSigue');
-    await ed.waitForSelector('#pasoCuerpo >> text=Probar en OBS');
-    await ed.click('#pasoSigue');
-    await ed.click('#pasoCuerpo button:has-text("Guardar")');
-    await ed.waitForSelector('#pasoCuerpo .paso-caja:not([hidden]) >> text=Ir a la cabina');
-    const cab = await abrir(sala());
-    await cab.waitForSelector('#camFila:not([hidden])');
-    assert.deepEqual(await cab.$$eval('#camBotones button', bs => bs.map(b => b.textContent)), ['Sin marco', 'Lado a lado con marco', 'Una cámara']);
-    await cab.click('#camBotones button:has-text("Una cámara")');
-    const it = n => obs.items.find(i => i.sourceName === n);
-    for (let i = 0; i < 40 && it('Iriun 1').t.boundsWidth !== 1920; i++) await cab.waitForTimeout(100);
-    assert.equal(it('Iriun 1').t.boundsWidth, 1920);
-    assert.deepEqual(errores, []);
-    await ctx.close();
-  } finally { await obs.cerrar(); }
-});
-
-test('modo Sencillo y Completo: se pregunta la primera vez y cada página enseña lo suyo', async () => {
-  const { ctx, abrir, errores } = await nuevo(undefined, { elegido: false });
-  const cab = await abrir(sala());
-  await cab.waitForSelector('dialog.dialogo-modo[open]');
-  await cab.click('dialog.dialogo-modo button[value=sencillo]');
-  await cab.waitForFunction(() => document.documentElement.classList.contains('modo-sencillo'));
-  // Sencillo: sin orden del culto, sin Libre ni Mensaje
-  assert.equal(await cab.isVisible('#orden'), false);
-  assert.equal(await cab.isVisible('.tab[data-tab="mensaje"]'), false);
-  assert.equal(await cab.isVisible('.tab[data-tab="buscar"]'), true);
-  // Se cambia desde el menú ⋯ y aparece todo, sin recargar
-  await cab.click('.nav-menu .menu-boton'); await cab.click('.nav-modo');
-  await cab.waitForFunction(() => document.documentElement.classList.contains('modo-completo'));
-  assert.equal(await cab.isVisible('#orden'), true);
-  assert.equal(await cab.isVisible('.tab[data-tab="mensaje"]'), true);
-  // No vuelve a preguntar; y otra página toma el mismo modo (Equipo: en Sencillo solo Personas)
-  await cab.click('.nav-menu .menu-boton'); await cab.click('.nav-modo');
-  const eq = await abrir('/equipo?demo');
-  await eq.waitForTimeout(1000);
-  assert.equal(await eq.locator('dialog.dialogo-modo[open]').count(), 0);
-  assert.equal(await eq.isVisible('#subtabs'), false);
-  assert.ok(await eq.isVisible('.como-se-usa'));
-  assert.deepEqual(errores, []);
-  await ctx.close();
-});
-
 test('sin internet: la cabina manda directo a OBS, los subtítulos salen y el resumen se arma', async t => {
   const { obsFalso } = await import('./obs-falso.mjs');
   const obs = obsFalso({ puerto: 4471, clave: 'secreta' });
   t.after(() => obs.cerrar());
   // Dos navegadores distintos (como dos computadoras): lo único que los une es el OBS.
-  const enObs = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const enObs = await navegador().newContext({ viewport: { width: 1280, height: 720 } });
   await enObs.addInitScript(() => { window.obsstudio = { pluginVersion: 'falso' }; });
   const errObs = [];
   // La fuente Cámaras trae la contraseña; los Gráficos (sin contraseña en su enlace) la toman de ahí.
@@ -836,118 +505,5 @@ test('revisar el sistema: prueba silenciosa, simulacro, salud y arranque de un c
   await tv.waitForLoadState();
   assert.match(tv.url(), /\/pantalla\?sala=demo/);
   await arr.waitForURL(/\/control\?sala=demo/);
-  assert.deepEqual(errores, []);
-});
-
-test('estilo del sistema: se elige en Mi perfil, pone su tema y se queda en todas las páginas', async t => {
-  const { ctx, abrir, errores } = await nuevo();
-  t.after(() => ctx.close().catch(() => {}));
-  const p = await abrir('/perfil?demo');
-  await p.waitForSelector('#estiloSel .estilo-op');
-  assert.equal(await p.locator('#estiloSel .estilo-op').count(), 4);
-  assert.equal(await p.getAttribute('#estiloSel [data-estilo="actual"]', 'aria-checked'), 'true');
-  await p.click('#estiloSel [data-estilo="atril"]');
-  assert.equal(await p.evaluate(() => document.documentElement.dataset.estilo), 'atril');
-  assert.equal(await p.evaluate(() => document.documentElement.classList.contains('dark')), false, 'Atril se pone en claro');
-  // En otra página ya sale desde que carga (sin parpadeo), y la transmisión no cambia.
-  const cab = await abrir(sala());
-  assert.equal(await cab.evaluate(() => document.documentElement.dataset.estilo), 'atril');
-  const ov = await abrir('/overlay?sala=demo&demo');
-  assert.equal(await ov.evaluate(() => document.documentElement.dataset.estilo), undefined);
-  // Regresar al actual.
-  await p.click('#estiloSel [data-estilo="actual"]');
-  assert.equal(await p.evaluate(() => document.documentElement.dataset.estilo), undefined);
-  assert.deepEqual(errores, []);
-});
-
-test('novedades: quien ya usaba la app ve lo nuevo una vez; cada ventana enlaza a su parte del manual', async t => {
-  const { ctx, abrir, errores } = await nuevo(undefined, { novedades: '1.7.0' });
-  t.after(() => ctx.close().catch(() => {}));
-  const p = await abrir('/?demo');
-  await p.waitForSelector('dialog.novedades[open]', { timeout: 8000 });
-  const txt = await p.innerText('dialog.novedades');
-  assert.match(txt, new RegExp('versión ' + VERSION.replace(/\./g, '\\.')));
-  assert.match(txt, /Revisar el sistema y simulacro/);
-  assert.match(txt, /Conexión directa con OBS/);
-  assert.doesNotMatch(txt, /Modo Sencillo y modo Completo/, 'lo que ya había visto (1.7.0) no se repite');
-  // El enlace al manual va a su página.
-  await p.waitForFunction(() => /#page=\d+/.test(document.querySelector('dialog.novedades .manual-link')?.href || ''));
-  await p.click('dialog.novedades .btn-primario');
-  await p.waitForFunction(v => localStorage.getItem('cabina-novedades-vista') === v, VERSION);
-  await p.reload(); await p.waitForTimeout(3500);
-  assert.equal(await p.locator('dialog.novedades[open]').count(), 0, 'no vuelve a salir');
-  // La versión, arriba a la derecha de Salas; en el menú solo dice "Novedades" (una vez).
-  assert.equal(await p.textContent('#versionApp'), 'Versión ' + VERSION);
-  await p.click('.nav-menu .menu-boton');
-  assert.equal((await p.innerText('.nav-novedades')).trim(), 'Novedades');
-  await p.click('.nav-novedades');
-  assert.match(await p.textContent('dialog.novedades[open]'), /Modo Sencillo y modo Completo/);
-  // Una ventana de la cabina lleva a su sección del manual (y el PDF viene dentro de la app).
-  const cab = await abrir(sala());
-  await cab.waitForFunction(() => window.simularVoz);
-  await cab.click('.nav-menu .menu-boton'); await cab.click('#abrirRevision');
-  await cab.waitForFunction(() => /#page=\d+/.test(document.querySelector('#revisionDlg .manual-link')?.href || ''));
-  const href = await cab.getAttribute('#revisionDlg .manual-link', 'href');
-  const paginas = JSON.parse(await readFile(new URL('../../public/manual/paginas.json', import.meta.url), 'utf8'));
-  assert.ok(href.endsWith('#page=' + paginas['Revisar el sistema (entre semana)']), href);
-  assert.equal((await fetch(BASE + '/manual/manual-cabina-en-vivo.pdf', { method: 'HEAD' })).status, 200);
-  // Quien entra por primera vez no la ve (para él todo es nuevo).
-  const nuevo2 = await browser.newContext();
-  const q = await nuevo2.newPage(); await q.goto(BASE + '/?demo'); await q.waitForTimeout(3000);
-  assert.equal(await q.locator('dialog.novedades[open]').count(), 0);
-  await nuevo2.close();
-  assert.deepEqual(errores, []);
-});
-
-test('transmisión de YouTube: entrar, programar, poner la clave en OBS, mandar señal, empezar y terminar', { timeout: 60000 }, async t => {
-  const { obsFalso } = await import('./obs-falso.mjs');
-  const obs = obsFalso({ puerto: 4473, clave: 'secreta' });
-  t.after(() => obs.cerrar());
-  const { ctx, abrir, errores } = await nuevo();
-  t.after(() => ctx.close().catch(() => {}));
-  await ctx.addInitScript(() => localStorage.setItem('cabina-obs-directo:demo', JSON.stringify({ on: false, donde: 'aqui', puerto: 4473, clave: '' })));
-  const cab = await abrir(sala());
-  await cab.waitForFunction(() => window.simularVoz);
-  await cab.click('.nav-menu .menu-boton');
-  assert.match(await cab.getAttribute('#irTransmision', 'href'), /\/transmision\?sala=demo/);
-  const p = await abrir('/transmision?sala=demo&demo');
-  await p.click('#txEntrar');
-  await p.waitForSelector('#txCanal:not([hidden])');
-  assert.match(await p.textContent('#txCanalNombre'), /Canal de prueba/);
-  // Sin en vivos: se abre el formulario con la plantilla y la próxima hora.
-  assert.equal(await p.evaluate(() => document.querySelector('#txNuevoBox').open), true);
-  assert.match(await p.inputValue('#txForm [name=titulo]'), /^Culto · /);
-  await p.fill('#txForm [name=titulo]', 'Culto dominical');
-  await p.click('#txForm [type=submit]');
-  await p.waitForSelector('#txLista li.sel', { state: 'attached' });
-  assert.match(await p.textContent('#txLista li.sel'), /Culto dominical/);
-  assert.equal(await p.textContent('#txSelTitulo'), 'Culto dominical');
-  assert.equal(await p.getAttribute('#txPaso2', 'data-ok'), '1');
-  // OBS: la contraseña se escribe aquí (se guarda solo en esta computadora) y se configura la clave.
-  await p.waitForFunction(() => document.querySelector('#txPaso3').dataset.ok === '0', null, { timeout: 10000 }); // sin contraseña, OBS no contesta
-  if (!(await p.isVisible('#txClaveObs'))) await p.click('#txPaso3 summary');
-  await p.fill('#txClaveObs', 'secreta'); await p.dispatchEvent('#txClaveObs', 'change');
-  await p.click('#txConfigurar');
-  await p.waitForFunction(() => /Listo: OBS ya manda a YouTube/.test(document.querySelector('#txObsMsg').textContent), null, { timeout: 10000 });
-  assert.equal(obs.servicio.streamServiceSettings.key, 'demo-abcd-1234');
-  assert.match(obs.servicio.streamServiceSettings.server, /^rtmps:\/\/a\.rtmps\.youtube\.com/);
-  assert.equal(await p.getAttribute('#txPaso3', 'data-ok'), '1');
-  // El día del culto: sin señal no se puede empezar.
-  assert.equal(await p.isDisabled('#txEmpezar'), true);
-  await p.click('#txSenal');
-  await p.waitForFunction(() => /recibe la señal/.test(document.querySelector('#txEstado').textContent), null, { timeout: 10000 });
-  assert.equal(obs.transmite, true);
-  await p.click('#txEmpezar'); await p.click('dialog[open] button[value=ok]');
-  await p.waitForFunction(() => /EN VIVO/.test(document.querySelector('#txEstado').textContent), null, { timeout: 8000 });
-  // La cabina ve que está EN VIVO (junto al semáforo), y el en vivo termina solo al detener OBS.
-  await cab.waitForFunction(() => /^EN VIVO \d/.test(document.querySelector('#ytChip:not([hidden])')?.textContent || ''), null, { timeout: 12000 });
-  assert.match(await p.textContent('#txSelChips'), /Termina solo al detener OBS/);
-  await p.click('#txTerminar'); await p.click('dialog[open] button[value=ok]');
-  await p.waitForFunction(() => /Terminó/.test(document.querySelector('#txEstado').textContent), null, { timeout: 8000 });
-  assert.equal(obs.transmite, false, 'al terminar, OBS deja de mandar');
-  // Salir de YouTube: se olvida el permiso y vuelve a pedir entrar.
-  await p.click('#txSalir');
-  await p.waitForSelector('#txSinCuenta:not([hidden])');
-  assert.equal(await p.isHidden('#txTablero'), true);
   assert.deepEqual(errores, []);
 });

@@ -109,8 +109,10 @@ const corregirMayusculas = l => l.replace(/(\p{Ll}[,;]?\s+)(\p{Lu})(\p{Ll}{2,})/
 function conPalabras(l, voc) {
   if (!voc) return true;
   const ps = l.match(/\p{L}{2,}/gu) || [];
-  const si = ps.filter(w => voc.tiene(w)).length;
-  return si >= 1 && si / ps.length >= 0.4;
+  const conocidas = ps.filter(w => voc.tiene(w));
+  const letras = ps.join('').length, buenas = conocidas.join('').length;
+  // Por palabras y por letras: "DE Asai" tiene una palabra conocida, pero casi todas sus letras son basura.
+  return conocidas.length >= 1 && conocidas.length / ps.length >= 0.4 && buenas / letras >= 0.5;
 }
 
 // Un canto: { numero, titulo, secciones: [{ tipo: 'estrofa'|'coro', lineas }] }
@@ -197,8 +199,21 @@ export function limpiarTexto(texto, tipo = 'himno', { voc = null } = {}) {
   const conEncabezado = cantos.filter(c => !c.previo);
   if (!conEncabezado.length) return limpiarSinEncabezado(lineas, tipo, voc);
   const leidos = conEncabezado.map(c => ({ numero: c.numero, titulo: c.titulo, secciones: partirLargas(leerCanto(c.lineas, tipo, voc, c.titulo), tipo) }));
+  // Himnario: si el título coincide con uno del himnario base, su número manda (el lector confunde 1 con 7).
+  if (tipo === 'himno' && voc?.himnos) for (const c of leidos) c.numero = numeroDelHimnario(c.numero, c.titulo, voc.himnos);
   const [principal, ...otros] = leidos;
   return { ...principal, otros: otros.filter(o => o.secciones.length || o.titulo) };
+}
+
+export function numeroDelHimnario(numero, titulo, himnos) {
+  const k = soloLetras(titulo);
+  if (k.length < 6) return numero;
+  const iguales = himnos.filter(h => {
+    const t = soloLetras(h.titulo);
+    return t === k || (t.length >= 8 && k.startsWith(t)) || (k.length >= 8 && t.startsWith(k));
+  });
+  if (iguales.some(h => h.numero === numero)) return numero;
+  return iguales.length === 1 ? iguales[0].numero : numero;
 }
 
 // En partitura los renglones son sistemas del pentagrama y a veces cortan la frase donde caiga.

@@ -2,13 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { crearVocabulario, arreglarLinea } from '../public/js/vocabulario.js';
-import { limpiarTexto, aTextoEditor, tituloBonito } from '../public/js/foto-texto.js';
+import { limpiarTexto, aTextoEditor, tituloBonito, numeroDelHimnario } from '../public/js/foto-texto.js';
 
 // El mismo vocabulario que arma el navegador: Biblia + himnario + coros.
 const textos = JSON.parse(readFileSync(new URL('../public/data/rv1909.json', import.meta.url))).books.flatMap(b => b.chapters.flat());
 for (const f of ['himnario', 'coros']) for (const s of JSON.parse(readFileSync(new URL(`../public/data/catalogo-base/${f}.json`, import.meta.url))))
   textos.push(s.title + ' ' + (s.sections || []).map(x => (x.lines || []).join(' ')).join(' '));
 const voc = crearVocabulario(textos);
+voc.himnos = JSON.parse(readFileSync(new URL('../public/data/catalogo-base/himnario.json', import.meta.url))).map(s => ({ numero: s.number, titulo: s.title }));
 
 test('vocabulario: junta sílabas de partitura y separa palabras pegadas', () => {
   assert.equal(arreglarLinea('Cierta men te ca sa deDios', voc), 'Ciertamente casa de Dios');
@@ -115,4 +116,16 @@ ca sa de Dios es es ta y puer ta del cie lo.`, 'coro', { voc });
   assert.equal(r.numero, 62);
   assert.equal(r.titulo, 'Ciertamente casa de Dios');
   assert.equal(aTextoEditor(r.secciones), '[Estrofa 1]\nCiertamente casa de Dios,\nciertamente casa de Dios;\nCiertamente casa de Dios es esta y puerta del cielo.');
+});
+
+test('himnario: el número sale del himnario base si el lector lo confundió (742 → 142)', () => {
+  const r = limpiarTexto(PAGINA.replace('142. DÉMOSLE', '742. DÉMOSLE'), 'himno', { voc });
+  assert.equal(r.numero, 142);
+  assert.equal(r.otros[0].numero, 143);
+  assert.equal(numeroDelHimnario(5, 'Un título que no existe en ningún lado', voc.himnos), 5);
+});
+
+test('basura del lector con una palabra suelta conocida no pasa ("DE Asai")', () => {
+  const r = limpiarTexto(PAGINA.replace('Sal. 9:3 ALABANZA / Gá. 6:9 LUCHAR', 'DE Asai'), 'himno', { voc });
+  assert.doesNotMatch(aTextoEditor(r.secciones), /Asai/);
 });

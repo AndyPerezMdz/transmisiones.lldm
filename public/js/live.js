@@ -63,7 +63,8 @@ export async function loadRoom(room) {
     return { id: room, name: 'Sala demo', state: {}, design, team_id: 'demo' };
   }
   const sb = await supa();
-  const { data, error } = await sb.from('rooms').select('id, name, state, design, team_id').eq('id', room).maybeSingle();
+  // x-sala: sin sesión (OBS, TVs) solo se puede leer la sala cuyo id se trae; nadie puede listar las salas de todos.
+  const { data, error } = await sb.from('rooms').select('id, name, state, design, team_id').eq('id', room).setHeader('x-sala', room).maybeSingle();
   if (error) throw new Error(error.message);
   return data;
 }

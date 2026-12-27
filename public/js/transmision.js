@@ -1,7 +1,7 @@
 // Transmisión: el en vivo de YouTube desde la app (programarlo, poner la clave en OBS, empezar y terminar).
 import { requireSession, roomId, qs, demo, miEquipo, puede } from './db.js';
 import { loadRoom } from './live.js';
-import { $, el, mountNav, toast, modal, withDemo } from './ui.js';
+import { $, el, mountNav, toast, modal } from './ui.js';
 import { leerDirecto, guardarDirecto } from './obs-directo.js';
 import { pedirObs } from './obs-control.js';
 import * as yt from './youtube.js';

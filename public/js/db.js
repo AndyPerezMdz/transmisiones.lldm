@@ -110,8 +110,4 @@ export async function currentTeam() { return pickTeam(await myTeams()); }
 // ---------- Manual de usuario (PDF) ----------
 // El manual viene dentro de la app (public/manual/): siempre es el de la versión que se está usando,
 // sin subir nada a mano. Se arma con `node docs/manual/armar-pdf.mjs`.
-export const MANUAL_ARCHIVO = 'manual-cabina-en-vivo.pdf';
-export const MANUAL_RUTA = '/manual/' + MANUAL_ARCHIVO;
-export async function manualUrl(pagina = 0) {
-  return MANUAL_RUTA + (pagina ? '#page=' + pagina : '');
-}
+export const MANUAL_RUTA = '/manual/manual-cabina-en-vivo.pdf';

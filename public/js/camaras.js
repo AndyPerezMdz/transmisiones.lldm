@@ -132,10 +132,19 @@ export function mezclar(a, b, u) {
   return out;
 }
 
-// Cuál acomodo está al aire: el último que se eligió, ya sea desde la cabina o con "Probar en OBS".
-export function acomodoActivo(state, camaras) {
+// "Probar en OBS" se apaga sola a los 20 minutos: si nadie la quita, no se queda en la transmisión del culto.
+export const PRUEBA_DURA = 20 * 60 * 1000;
+export const pruebaVigente = (p, ahora = Date.now()) => !!p?.acomodo && ahora - (p.at || 0) < PRUEBA_DURA;
+// ¿Manda la prueba sobre lo que se eligió en la cabina? (la cabina siempre elige con una hora posterior a la prueba)
+export const mandaLaPrueba = (state, camaras, ahora = Date.now()) => {
   const s = state?.camaras, p = camaras?.prueba;
-  const usarPrueba = p?.acomodo && (!s?.at || (p.at || 0) > s.at);
+  return pruebaVigente(p, ahora) && (!s?.at || (p.at || 0) > s.at);
+};
+
+// Cuál acomodo está al aire: el último que se eligió, ya sea desde la cabina o con "Probar en OBS".
+export function acomodoActivo(state, camaras, ahora = Date.now()) {
+  const s = state?.camaras, p = camaras?.prueba;
+  const usarPrueba = mandaLaPrueba(state, camaras, ahora);
   if (usarPrueba) {
     // "Probar en OBS" trae sus propias cámaras (pueden ser cambios que aún no se guardan).
     const fuentes = Array.isArray(p.fuentes) && p.fuentes.length ? normalizar({ fuentes: p.fuentes }).fuentes : camaras.fuentes;

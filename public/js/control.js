@@ -1,9 +1,7 @@
 // Cabina: escucha al expositor, sugiere lo que dijo y controla TVs y OBS.
-import { demo, requireSession, loadSongs, loadBible, roomId, qs, supa, miEquipo, puede } from './db.js';
-import { hoy, nuevoRegistro, textoRegistro, descargarTexto, juntar, subirRegistro, resumenRegistro, imprimirResumen } from './registro.js';
+import { demo, requireSession, loadSongs, loadBible, miEquipo, puede } from './db.js';
+import { hoy } from './registro.js';
 import { leerDirecto, guardarDirecto, crearEnvioDirecto, probarDirecto, hostDe, TEXTO_ESTADO } from './obs-directo.js';
-import { VERSION_APP } from './version.js';
-import { vigilar } from './presencia.js';
 import { createCatalog } from './catalog.js';
 import { createPublisher, loadRoom, subscribe } from './live.js';
 import { createTurno } from './turno.js';
@@ -13,39 +11,52 @@ import { icon } from './icons.js';
 import { openMeter, METER_TXT } from './voz.js';
 import { PIEZAS_OBS } from './render.js';
 import { armarMensaje, MAX_TEXTO } from './mensaje.js';
-import { detectarPuntos, juntarPropuesta, propuestaVacia, puntosDePropuesta } from './puntos.js';
 import { obsPushUrl, obsViewUrl } from './obs-vista.js';
-import { normalizar as normalizarCamaras } from './camaras.js';
 import { esCompleto, ponerModo } from './modo.js';
 import { createOidoLink } from './oido-link.js';
+import { cab, state, setState, room, practica, DEFAULT_SETTINGS, el, conectar } from './cabina/nucleo.js';
+import { conectarRegistroNube, hora, registrar } from './cabina/registro.js';
+import { mostrarTurno } from './cabina/turno.js';
+import { pintaSubtitulos, subtitulo } from './cabina/subtitulos.js';
+import { confirmarTema, mostrarTema, oirPuntos, pintaTema, preguntarPunto } from './cabina/tema.js';
+import { pintaSemaforo, vig } from './cabina/salud.js';
+import { palomear, pintaOrden, pintaPrevio, ponerLoQueSigue } from './cabina/orden.js';
+import { cargarCamaras, pintaCamaras } from './cabina/camaras.js';
 
-const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+// Lo que las partes de la cabina (cabina/*.js) usan de aquí: se lee cuando se usa (getters), no al importar.
+conectar({
+  get LT_TIPOS() { return LT_TIPOS; },
+  get SR() { return SR; },
+  get TYPE_OF() { return TYPE_OF; },
+  get actions() { return actions; },
+  get commit() { return commit; },
+  get hideLetrero() { return hideLetrero; },
+  get hideLetreros() { return hideLetreros; },
+  get ltOn() { return ltOn; },
+  get pintaPlegar() { return pintaPlegar; },
+  get publicar() { return publicar; },
+  get setTab() { return setTab; },
+  get showLetrero() { return showLetrero; }
+});
+
 const ICON_NAME = { bible: 'biblia', hymn: 'himno', coro: 'coro', theme: 'tema', mensaje: 'texto' };
 const kindIcon = (kind, size = 18) => icon(ICON_NAME[kind] || 'texto', { size });
 const KIND = { bible: 'Cita', hymn: 'Himno', coro: 'Coro', theme: 'Tema' };
-const DEFAULT_SETTINGS = { bannerSeconds: 25, speakerSeconds: 0, location: '', showBanner: true, voiceLang: 'es-MX' };
 
-const room = roomId();
-const practica = qs.has('practica');
-let catalog = null, ctx = {};
+let ctx = {};
 let suggestions = [];
 const seen = new Map();
-let results = [], sel = 0;
-let state = { rev: 0, item: null, index: 0, blank: false, theme: '', tema: { subtema: '', puntos: [], punto: -1 }, letreros: {}, cola: [],
-  speaker: { visible: false, tag: '', title: '', seq: 0, until: 0 }, speakers: [], cargos: [], avisos: [], orden: { pasos: [] },
-  settings: { ...DEFAULT_SETTINGS }, history: [], subtitulos: { on: false, texto: '' } };
 
-let camCfg = normalizarCamaras(null), fuentesCam = 0; // acomodos de cámara (ver más abajo)
+
 
 // ---------- utilidades ----------
 const ago = t => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? 'ahora' : 'hace ' + Math.round(s / 60) + ' min'; };
 
 // ---------- estado y acciones ----------
-let sync = { status: '', message: '' };
 function pintaSync() {
   const s = $('navSala');
   if (!s) return;
-  const { status, message } = sync, directo = envioDirecto?.estado === 'conectado';
+  const { status, message } = cab.sync, directo = cab.envioDirecto?.estado === 'conectado';
   s.dataset.sync = status === 'error' && directo ? 'directo' : status;
   s.title = status === 'ok' ? 'Conectado: la transmisión recibe los cambios' + (directo ? ' (y también directo a OBS)' : '')
     : status === 'demo' ? 'Modo de prueba: solo esta computadora'
@@ -57,29 +68,32 @@ function pintaSync() {
 const publisher = createPublisher(room, {
   practica,
   getState: () => state,
-  onSyncChange(status, message) { sync = { status, message }; pintaSync(); }
+  onSyncChange(status, message) { cab.sync = { status, message }; pintaSync(); }
 });
 // Sin internet: además de la nube, todo se manda directo al OBS (configurado en Ajustes, solo en esta computadora).
 let directoAviso = '';
-const envioDirecto = practica ? null : crearEnvioDirecto(room, { getState: () => state, onEco: e => vig?.recibir(e), onEstado: e => {
+cab.envioDirecto = practica ? null : crearEnvioDirecto(room, { getState: () => state, onEco: e => vig?.recibir(e), onEstado: e => {
   pintaSync();
   if ($('directoEstado') && $('settings').open) $('directoEstado').textContent = TEXTO_ESTADO[e] || '';
   // Se avisa una vez si se pierde la conexión directa que sí estaba.
   if (e === 'conectado') directoAviso = 'ok';
   else if (directoAviso === 'ok' && e !== 'apagado') { directoAviso = 'perdida'; toast('Se perdió la conexión directa con OBS. Se reintenta sola.', 'info'); }
 } });
-envioDirecto?.configurar(leerDirecto(room));
+cab.envioDirecto?.configurar(leerDirecto(room));
+// Cada cabina abierta (cada pestaña) tiene su id: así se sabe si un cambio que llega es de otra.
+const ESTA_CABINA = Math.random().toString(36).slice(2, 10);
 function publicar() {
+  // rev siempre crece desde lo último que se vio (también lo de otras cabinas): un reloj atrasado no se queda atrás.
   state.rev = Math.max(state.rev + 1, Date.now());
+  state.de = ESTA_CABINA; state.quien = cab.yoNombre || '';
   publisher.publish(state);
-  envioDirecto?.enviar(state);
+  cab.envioDirecto?.enviar(state);
 }
 
 // Solo ver (sin el papel Cabina): la cabina muestra lo que está al aire, pero no cambia nada.
-let soloVer = false, remoto = null, avisoSoloVer = 0;
-let yoNombre = ''; // quien tiene la sesión abierta (para el registro del culto)
+let remoto = null, avisoSoloVer = 0;
 function commit() {
-  if (soloVer) {
+  if (cab.soloVer) {
     if (remoto) aplicarRemoto(remoto, false);
     if (Date.now() - avisoSoloVer > 4000) { avisoSoloVer = Date.now(); toast('Estás en Solo ver: tu papel no te deja poner cosas al aire.', 'info'); }
     return render();
@@ -111,6 +125,7 @@ function hideLetreros() { for (const t of LT_TIPOS) hideLetrero(t); }
 // Al abrir la cabina se vuelven a programar los que tenían tiempo.
 function reprogramar() {
   for (const t of LT_TIPOS) {
+    clearTimeout(ltTimers[t]);
     const o = state.letreros[t]; if (!o?.visible) continue;
     if (o.until && o.until <= Date.now()) { o.visible = false; continue; }
     if (o.until) ltTimers[t] = setTimeout(() => { hideLetrero(t); commit(); }, o.until - Date.now());
@@ -139,7 +154,7 @@ function hideSpeaker() { clearTimeout(speakerTimer); state.speaker = { ...state.
 
 const actions = {
   air(ref, confirmado = false) {
-    const item = catalog?.resolve(ref);
+    const item = cab.catalog?.resolve(ref);
     if (!item) return toast('No se encontró eso en el catálogo.');
     // El tema nunca sale de un solo clic: se pregunta antes.
     if (item.kind === 'theme' && !confirmado && !ltOn('tema')) { confirmarTema(item.banner.title).then(si => { if (si) actions.air(ref, true); }); return; }
@@ -376,7 +391,7 @@ setInterval(() => { if (suggestions.length) renderSuggestions(); }, 30000);
 
 // ---------- voz ----------
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let rec = null, listening = false, lastFinal = '', heardWords = '', restartDelay = 250;
+let rec = null, lastFinal = '', heardWords = '', restartDelay = 250;
 const micBtn = $('btnMic'), micStatus = $('micStatus');
 const finalsEl = el('div'), interimEl = el('div', 'interim');
 $('transcript').append(interimEl, finalsEl);
@@ -403,19 +418,19 @@ function stopLiveMeter() { liveMeter?.close(); liveMeter = null; $('micNivelBox'
 
 function startListening() {
   if (!SR) return toast('El reconocimiento de voz solo funciona en Google Chrome o Microsoft Edge.');
-  if (!catalog) return toast('Aún se está cargando el catálogo, intenta en un segundo.', 'info');
-  listening = true;
+  if (!cab.catalog) return toast('Aún se está cargando el catálogo, intenta en un segundo.', 'info');
+  cab.listening = true;
   if (document.body.classList.contains('voz-plegada')) setVozPlegada(false);
   rec = new SR();
   rec.lang = state.settings.voiceLang || 'es-MX';
   rec.continuous = true;
   rec.interimResults = true;
-  rec.onstart = () => { restartDelay = 250; ultimaVoz = Math.max(ultimaVoz, Date.now() - 1000); setMic(true, 'Escuchando… Habla cerca del micrófono para probar: di “Juan tres dieciséis”.'); if (!micTest) startLiveMeter(); };
+  rec.onstart = () => { restartDelay = 250; cab.ultimaVoz = Math.max(cab.ultimaVoz, Date.now() - 1000); setMic(true, 'Escuchando… Habla cerca del micrófono para probar: di “Juan tres dieciséis”.'); if (!micTest) startLiveMeter(); };
   rec.onresult = e => {
     let interim = '';
     for (let i = e.resultIndex; i < e.results.length; i++) {
       const r = e.results[i];
-      ultimaVoz = Date.now();
+      cab.ultimaVoz = Date.now();
       if (r.isFinal) { const t = r[0].transcript.trim(); heard(t); if (!micTest) subtitulo(t, true); } else interim += r[0].transcript;
     }
     interimEl.textContent = interim;
@@ -424,7 +439,7 @@ function startListening() {
   rec.onerror = e => {
     if (e.error === 'no-speech' || e.error === 'aborted') return;
     if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
-      listening = false; setMic(false, 'El navegador no tiene permiso para usar el micrófono. Da clic en el candado de la barra de direcciones.');
+      cab.listening = false; setMic(false, 'El navegador no tiene permiso para usar el micrófono. Da clic en el candado de la barra de direcciones.');
     } else if (e.error === 'audio-capture') {
       micStatus.textContent = 'No se detecta micrófono. Revisa que el receptor esté conectado.';
     } else if (e.error === 'network') {
@@ -433,15 +448,15 @@ function startListening() {
     } else micStatus.textContent = 'Error de voz: ' + e.error;
   };
   rec.onend = () => {
-    if (listening) setTimeout(() => { if (listening) try { rec.start(); } catch {} }, restartDelay);
+    if (cab.listening) setTimeout(() => { if (cab.listening) try { rec.start(); } catch {} }, restartDelay);
     else setMic(false, 'El micrófono está apagado. Presiona Escuchar para volver a empezar.');
   };
   try { rec.start(); } catch (err) { toast('No se pudo iniciar el micrófono: ' + err.message); }
 }
-function stopListening() { listening = false; stopLiveMeter(); try { rec?.stop(); } catch {} setMic(false, 'El micrófono está apagado. Presiona Escuchar para volver a empezar.'); interimEl.textContent = ''; }
+function stopListening() { cab.listening = false; stopLiveMeter(); try { rec?.stop(); } catch {} setMic(false, 'El micrófono está apagado. Presiona Escuchar para volver a empezar.'); interimEl.textContent = ''; }
 micBtn.onclick = async () => {
-  if (listening) return stopListening();
-  if (oidoVisto && $('oidoRemoto').dataset.estado !== 'pausa' && !(await modal({ title: 'Ya se está escuchando en otra computadora',
+  if (cab.listening) return stopListening();
+  if (cab.oidoVisto && $('oidoRemoto').dataset.estado !== 'pausa' && !(await modal({ title: 'Ya se está escuchando en otra computadora',
     text: 'El Oído de la otra laptop ya está mandando lo que dice el expositor. Si también escuchas aquí, las sugerencias pueden salir repetidas o mezcladas.', ok: 'Escuchar de todos modos', cancel: 'Cancelar' }))) return;
   startListening();
 };
@@ -449,13 +464,13 @@ micBtn.replaceChildren(icon('mic'), 'Escuchar');
 if (!SR) { micBtn.disabled = true; micStatus.textContent = 'Abre la cabina en Google Chrome o Edge para usar la voz. El buscador funciona igual.'; }
 
 function heard(text) {
-  if (!text || !catalog) return;
+  if (!text || !cab.catalog) return;
   // Se analiza junto con el fragmento anterior para no perder citas partidas en dos.
-  const { items, context } = catalog.detector.detect(lastFinal + ' ' + text, { mode: 'speech', context: ctx });
+  const { items, context } = cab.catalog.detector.detect(lastFinal + ' ' + text, { mode: 'speech', context: ctx });
   ctx = context; lastFinal = text;
   // Si leyó el versículo sin decir la cita, se busca por lo que dijo.
   heardWords = (heardWords + ' ' + text).split(/\s+/).slice(-60).join(' ');
-  const [verse] = catalog.findVerses(heardWords, { mode: 'speech', limit: 1 });
+  const [verse] = cab.catalog.findVerses(heardWords, { mode: 'speech', limit: 1 });
   if (verse && !items.some(i => i.key === verse.key)) { items.push(verse); ctx = { ...ctx, book: verse.book, chapter: verse.chapter }; }
   if (!micTest) {
     registrar('oido', text);
@@ -474,18 +489,17 @@ window.simularVoz = t => { heard(t); if (!micTest) subtitulo(t, true); }; // par
 
 // ---------- Oído en otra computadora ----------
 // La laptop que tiene el micrófono abre /oido y manda aquí el texto que reconoce.
-let oidoVisto = 0, oidoNombre = '', oidoVersion = '', ultimaVoz = 0;
 const oido = createOidoLink(room, msg => {
-  if (msg.t === 'voz' || msg.t === 'parcial') ultimaVoz = Date.now();
-  if (msg.t === 'estado') oidoVersion = msg.version || '';
+  if (msg.t === 'voz' || msg.t === 'parcial') cab.ultimaVoz = Date.now();
+  if (msg.t === 'estado') cab.oidoVersion = msg.version || '';
   if (msg.t === 'voz') { const t = String(msg.text || '').slice(0, 500); heard(t); subtitulo(t, true); }
   else if (msg.t === 'parcial') { $('oidoParcial').textContent = String(msg.text || '').slice(-160); subtitulo(String(msg.text || '').slice(-300), false); }
   else if (msg.t === 'estado') {
-    oidoVisto = msg.bye ? 0 : Date.now(); oidoNombre = msg.name || '';
+    cab.oidoVisto = msg.bye ? 0 : Date.now(); cab.oidoNombre = msg.name || '';
     const box = $('oidoRemoto');
-    box.hidden = !oidoVisto;
+    box.hidden = !cab.oidoVisto;
     box.dataset.estado = msg.on ? msg.verdict : 'pausa';
-    $('oidoTitulo').textContent = msg.on ? `Escuchando desde otra computadora${oidoNombre ? ' (' + oidoNombre + ')' : ''}` : 'La otra computadora está conectada, pero no está escuchando';
+    $('oidoTitulo').textContent = msg.on ? `Escuchando desde otra computadora${cab.oidoNombre ? ' (' + cab.oidoNombre + ')' : ''}` : 'La otra computadora está conectada, pero no está escuchando';
     $('oidoNivel').style.width = (msg.on ? msg.level : 0) + '%';
     $('oidoDevice').textContent = msg.on && msg.device ? 'Micrófono: ' + msg.device : '';
     $('oidoAviso').textContent = msg.on ? (METER_TXT[msg.verdict] || '') : '';
@@ -495,8 +509,8 @@ const oido = createOidoLink(room, msg => {
 let pingN = 0;
 setInterval(() => {
   if (++pingN % 2 === 0) oido.send({ t: 'cabina', name: '' }); // cada 4 s
-  if (oidoVisto && Date.now() - oidoVisto > 12000) {
-    oidoVisto = 0;
+  if (cab.oidoVisto && Date.now() - cab.oidoVisto > 12000) {
+    cab.oidoVisto = 0;
     $('oidoRemoto').hidden = false; $('oidoRemoto').dataset.estado = 'pausa';
     $('oidoTitulo').textContent = 'Se perdió la conexión con la otra computadora';
     $('oidoAviso').textContent = 'Revisa que la página del Oído siga abierta y que haya internet.';
@@ -581,14 +595,14 @@ async function openMicTest() {
     $('micName').textContent = 'No hay permiso para usar el micrófono';
     $('micHint').textContent = 'Da clic en el candado de la barra de direcciones y permite el micrófono.';
   }
-  if (!listening && SR) { micTest.startedListening = true; startListening(); }
+  if (!cab.listening && SR) { micTest.startedListening = true; startListening(); }
 }
 function closeMicTest() {
   if (!micTest) return;
   micTest.meter?.close();
   if (micTest.startedListening) stopListening();
   micTest = null;
-  if (listening) startLiveMeter();
+  if (cab.listening) startLiveMeter();
 }
 $('btnMicTest').onclick = openMicTest;
 $('micTestClose').onclick = () => $('micTest').close();
@@ -599,27 +613,27 @@ const search = $('search');
 let searchTimer;
 search.addEventListener('input', () => {
   clearTimeout(searchTimer);
-  searchTimer = setTimeout(() => { results = catalog ? catalog.search(search.value) : []; sel = 0; renderResults(); }, 60);
+  searchTimer = setTimeout(() => { cab.results = cab.catalog ? cab.catalog.search(search.value) : []; cab.sel = 0; renderResults(); }, 60);
 });
 search.addEventListener('keydown', e => {
-  if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(results.length - 1, sel + 1); renderResults(); }
-  else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(0, sel - 1); renderResults(); }
-  else if (e.key === 'Enter') { e.preventDefault(); if (results[sel]) { actions.air(results[sel]); search.select(); } }
-  else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); search.value = ''; results = []; renderResults(); search.blur(); }
+  if (e.key === 'ArrowDown') { e.preventDefault(); cab.sel = Math.min(cab.results.length - 1, cab.sel + 1); renderResults(); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); cab.sel = Math.max(0, cab.sel - 1); renderResults(); }
+  else if (e.key === 'Enter') { e.preventDefault(); if (cab.results[cab.sel]) { actions.air(cab.results[cab.sel]); search.select(); } }
+  else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); search.value = ''; cab.results = []; renderResults(); search.blur(); }
 });
 function renderResults() {
   const ol = $('results'); ol.replaceChildren();
-  results.forEach((r, i) => {
-    const li = el('li', i === sel ? 'sel' : '');
+  cab.results.forEach((r, i) => {
+    const li = el('li', i === cab.sel ? 'sel' : '');
     const k = el('span', 'k'); k.append(kindIcon(r.kind));
     li.append(k, el('span', 't', r.label));
-    if (i === sel) li.append(el('span', 'hint', 'Enter para poner'));
+    if (i === cab.sel) li.append(el('span', 'hint', 'Enter para poner'));
     li.title = 'Poner en pantalla';
     li.onclick = () => actions.air(r);
     li.append(botonDespues(r));
     ol.append(li);
   });
-  ol.children[sel]?.scrollIntoView({ block: 'nearest' });
+  ol.children[cab.sel]?.scrollIntoView({ block: 'nearest' });
   pintaPrevio();
 }
 
@@ -671,362 +685,8 @@ function renderCola() {
 }
 $('colaVaciar').onclick = () => { state.cola = []; commit(); };
 
-// ---------- Registro del culto (lo que se escuchó y lo que se puso) ----------
-// Se guarda en esta computadora y, con Supabase, también en la nube (por sala y por día).
-// Así se puede descargar después desde Salas aunque se cierre o se cambie de laptop.
-const REG_KEY = 'cabina-registro:' + room + (practica ? ':practica' : '');
-let registro = (() => { try { const r = JSON.parse(localStorage.getItem(REG_KEY) || 'null'); if (r?.fecha === hoy()) return r; } catch {} return null; })()
-  || nuevoRegistro();
-let regTimer, nubeTimer, nube = null; // nube: { sb, teamId } cuando se puede subir
-function registrar(tipo, dato) {
-  if (registro.fecha !== hoy()) registro = nuevoRegistro();
-  const lista = registro[tipo];
-  if (tipo !== 'oido' && lista.length && lista[lista.length - 1].label === dato.label && Date.now() - lista[lista.length - 1].at < 60000) return;
-  // Lo que se pone en pantalla lleva quién lo puso (útil cuando hay dos cabinas abiertas o cambio de turno).
-  lista.push(tipo === 'oido' ? { at: Date.now(), text: dato } : { at: Date.now(), ...(tipo === 'puestos' && yoNombre ? { quien: yoNombre } : {}), ...dato });
-  clearTimeout(regTimer);
-  regTimer = setTimeout(() => { try { localStorage.setItem(REG_KEY, JSON.stringify(registro)); } catch {} pintaRegistro(); }, 800);
-  programarSubida();
-}
-// Se sube como mucho cada 20 s (y al cerrar), para no gastar peticiones.
-function programarSubida(ya = false) {
-  if (!nube || nubeTimer && !ya) return;
-  clearTimeout(nubeTimer);
-  nubeTimer = setTimeout(async () => {
-    nubeTimer = null;
-    const err = await subirRegistro(nube.sb, { room, teamId: nube.teamId, registro }).catch(e => e);
-    $('registroNube').textContent = err ? 'No se pudo guardar en la nube; queda en esta computadora.' : 'Guardado en la nube a las ' + hora(Date.now()) + '.';
-  }, ya ? 0 : 20000);
-}
-addEventListener('pagehide', () => { if (nubeTimer) programarSubida(true); });
-async function conectarRegistroNube(teamId) {
-  if (demo || practica || !teamId || soloVer) return;
-  const sb = await supa();
-  const { data } = await sb.from('registros').select('datos').eq('room_id', room).eq('fecha', hoy()).maybeSingle();
-  if (data?.datos) { registro = juntar(registro, data.datos); pintaRegistro(); }
-  nube = { sb, teamId };
-  $('registroNube').textContent = 'Se guarda también en la nube. Lo descargas después desde Salas.';
-}
-// La cita que se acaba de poner queda anotada con su punto del tema.
-function marcarPunto(label, i) {
-  const e = [...registro.puestos].reverse().find(x => x.label === label);
-  if (!e) return;
-  if (i < 0) delete e.punto; else e.punto = `${i + 1}. ${state.tema.puntos[i] || ''}`.trim();
-  clearTimeout(regTimer);
-  regTimer = setTimeout(() => { try { localStorage.setItem(REG_KEY, JSON.stringify(registro)); } catch {} pintaRegistro(); }, 800);
-  programarSubida();
-}
-function pintaRegistro() {
-  const n = registro.oido.length, p = registro.puestos.length;
-  $('registroInfo').textContent = n || p ? `${n} frases escuchadas · ${p} cosas puestas en pantalla` : 'Todavía no hay nada.';
-}
-const hora = t => new Date(t).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' });
-$('regDescargar').onclick = () => descargarTexto(textoRegistro(registro, { sala: $('navSala')?.textContent || '', practica }),
-  `culto-${registro.fecha}${practica ? '-practica' : ''}.txt`);
-$('regBorrar').onclick = async () => {
-  if (!(await modal({ title: 'Empezar un registro nuevo', text: 'Se borra lo que se ha guardado hoy de esta sala (aquí y en la nube). Si lo quieres, descárgalo antes.', ok: 'Borrar y empezar', danger: true }))) return;
-  registro = nuevoRegistro();
-  try { localStorage.removeItem(REG_KEY); } catch {}
-  pintaRegistro();
-  if (nube) programarSubida(true);
-};
-pintaRegistro();
-
-// ---------- Semáforo de conexiones ----------
-let fuentesObs = 0, fuentes = [];
-const vig = vigilar(practica ? 'practica:' + room : room, lista => {
-  fuentes = lista; fuentesObs = lista.filter(x => x.tipo === 'obs').length; fuentesCam = lista.filter(x => x.tipo === 'camaras').length;
-  pintaSemaforo(); pintaCamaras();
-}, { onYoutube: d => { ytAviso = d; ytVisto = Date.now(); pintaYt(); } });
-// En vivo de YouTube (lo cuenta la página de Transmisión si alguien la tiene abierta).
-let ytAviso = null, ytVisto = 0, ytReloj = null;
-const ytDur = desde => { const s = Math.max(0, Math.floor((Date.now() - new Date(desde)) / 1000)); return (s >= 3600 ? Math.floor(s / 3600) + ':' : '') + [Math.floor(s / 60) % 60, s % 60].map(n => String(n).padStart(2, '0')).join(':'); };
-function pintaYt() {
-  const c = $('ytChip'); if (!c) return;
-  const fresco = ytAviso && Date.now() - ytVisto < 30000;
-  c.hidden = !fresco || ytAviso.estado === 'terminado' || ytAviso.estado === 'sin-senal';
-  clearInterval(ytReloj);
-  if (c.hidden) return;
-  c.dataset.e = ytAviso.estado;
-  c.href = withDemo('/transmision', { sala: room });
-  const pinta = () => { c.textContent = ytAviso.estado === 'vivo' ? 'EN VIVO ' + ytDur(ytAviso.empezo || Date.now()) : 'YouTube: llega la señal'; };
-  pinta();
-  if (ytAviso.estado === 'vivo') ytReloj = setInterval(pinta, 1000);
-  c.title = (ytAviso.titulo ? ytAviso.titulo + ' · ' : '') + (ytAviso.estado === 'vivo' ? 'En vivo en YouTube' : 'YouTube recibe la señal; todavía no empieza') + '. Clic: abrir Transmisión.';
-}
-setInterval(pintaYt, 10000);
-function pintaSemaforo() {
-  const set = (k, ok, txt, title) => { const n = document.querySelector(`#semaforo [data-s="${k}"]`); if (!n) return; n.dataset.ok = ok; n.textContent = txt; n.title = title; };
-  const sync = $('navSala')?.dataset.sync;
-  const red = navigator.onLine && sync !== 'error';
-  set('red', red ? 'si' : 'no', 'Red', red ? 'Hay conexión' : 'Sin conexión: OBS no recibe cambios y la voz no funciona');
-  if (practica) set('obs', 'na', 'OBS', 'Modo práctica: no se manda nada a OBS');
-  else set('obs', fuentesObs ? 'si' : 'no', fuentesObs > 1 ? `OBS ×${fuentesObs}` : 'OBS',
-    fuentesObs ? `OBS está recibiendo (${fuentesObs} ${fuentesObs > 1 ? 'fuentes' : 'fuente'} de Navegador)` : 'No hay ninguna fuente de OBS conectada a esta sala');
-  const mic = listening || (oidoVisto && $('oidoRemoto').dataset.estado !== 'pausa');
-  set('mic', mic ? 'si' : 'apagado', 'Mic', mic ? (listening ? 'Escuchando en esta computadora' : 'Escuchando desde otra computadora (Oído)') : 'Nadie está escuchando');
-}
-setInterval(pintaSemaforo, 2000);
-addEventListener('online', pintaSemaforo); addEventListener('offline', pintaSemaforo);
-
-// ---------- Estado de salud en vivo ----------
-// Una barrita que solo aparece cuando algo falla: sin internet, OBS sin fuentes, una fuente con versión vieja,
-// la conexión directa perdida o el micrófono callado. Cada problema que empieza o se resuelve queda en la
-// bitácora del día (registro del culto → "Problemas y reconexiones").
-const NOMBRE_FUENTE = { obs: 'Gráficos', camaras: 'Cámaras', letra: 'Letra completa' };
-const nombreFuente = f => (NOMBRE_FUENTE[f.tipo] || f.tipo) + (f.solo ? ` (${f.solo})` : '') + (f.tipo === 'letra' && !f.obs ? ' en una TV' : '');
-const viejas = () => fuentes.filter(f => f.version !== VERSION_APP && (!f.version || f.version < VERSION_APP));
-const masNueva = () => fuentes.some(f => f.version && f.version > VERSION_APP) || (oidoVersion && oidoVersion > VERSION_APP);
-const desde = {}; // problema → desde cuándo
-let ocultos = {}, saludAntes = new Map();
-const REV_KEY = 'cabina-revision:' + room;
-const ultimaRevision = () => { try { return JSON.parse(localStorage.getItem(REV_KEY) || 'null'); } catch { return null; } };
-function problemas() {
-  const p = [], ahora = Date.now();
-  const mantener = (k, si) => { if (si) desde[k] ??= ahora; else delete desde[k]; return si && ahora - desde[k] >= 0; };
-  const pasaron = (k, ms) => desde[k] && ahora - desde[k] >= ms;
-  if (practica || demo && !qs.has('salud')) return p;
-  const directo = envioDirecto?.estado === 'conectado';
-  if (mantener('red', sync.status === 'error' || !navigator.onLine) && pasaron('red', 3000))
-    p.push(directo ? { k: 'red', nivel: 'info', txt: 'Sin internet, pero OBS recibe por la conexión directa.' }
-      : { k: 'red', nivel: 'mal', txt: 'Sin internet: OBS no recibe los cambios.', accion: ['Configurar la conexión directa', () => $('btnSettings').click()] });
-  if (mantener('obs', !fuentesObs && !soloVer) && pasaron('obs', 12000))
-    p.push({ k: 'obs', nivel: 'mal', txt: 'Ninguna fuente de Gráficos de OBS está conectada a esta sala.', accion: ['Cómo conectar OBS', () => $('obsConfig').click()] });
-  const vs = viejas();
-  if (mantener('version', vs.length > 0) && vs.length)
-    p.push({ k: 'version', nivel: 'aviso', txt: `Versión vieja en OBS: ${[...new Set(vs.map(nombreFuente))].join(', ')}. Clic derecho en la fuente → Propiedades → Actualizar caché de la página actual.` });
-  if (mantener('cabina-vieja', masNueva()))
-    p.push({ k: 'cabina-vieja', nivel: 'aviso', txt: 'Esta cabina tiene una versión más vieja que OBS: recárgala con Ctrl + Shift + R.', accion: ['Recargar', () => location.reload()] });
-  const cfg = leerDirecto(room);
-  if (mantener('directo', cfg.on && envioDirecto && envioDirecto.estado !== 'conectado') && pasaron('directo', 10000))
-    p.push({ k: 'directo', nivel: 'aviso', txt: 'La conexión directa con OBS no está conectada (se reintenta sola). ' + (TEXTO_ESTADO[envioDirecto.estado] || '') });
-  const micActivo = listening || (oidoVisto && $('oidoRemoto').dataset.estado !== 'pausa');
-  if (mantener('mic', micActivo && ultimaVoz && ahora - ultimaVoz > 120000))
-    p.push({ k: 'mic', nivel: 'aviso', txt: `El micrófono lleva ${Math.round((ahora - ultimaVoz) / 60000)} minutos sin oír nada. ¿Está prendido el receptor?`, accion: ['Probar el micrófono', () => $('btnMicTest').click()] });
-  const r = ultimaRevision();
-  if (!r || ahora - r.at > 7 * 864e5)
-    p.push({ k: 'revision', nivel: 'info', txt: r ? 'Hace más de una semana que no se revisa el sistema.' : 'Todavía no se ha revisado el sistema en esta computadora.', accion: ['Revisar ahora', () => abrirRevision(true)] });
-  return p;
-}
-const TEXTO_EVENTO = { red: ['Se fue el internet', 'Regresó el internet'], obs: ['OBS se quedó sin fuentes de Gráficos', 'OBS volvió a conectarse'],
-  directo: ['Se perdió la conexión directa con OBS', 'Regresó la conexión directa con OBS'], mic: ['El micrófono se quedó callado', 'El micrófono volvió a oír'],
-  version: ['Una fuente de OBS tiene versión vieja', 'Todas las fuentes de OBS están al día'] };
-function anotarEvento(text) {
-  if (practica) return;
-  if (registro.fecha !== hoy()) registro = nuevoRegistro();
-  (registro.eventos ??= []).push({ at: Date.now(), text });
-  try { localStorage.setItem(REG_KEY, JSON.stringify(registro)); } catch {}
-  programarSubida();
-  if ($('revisionDlg').open) pintaEventos();
-}
-function pintaSalud() {
-  const lista = problemas();
-  // Bitácora: lo que empieza y lo que se resuelve (con cuánto duró).
-  const ahora = new Map(lista.map(x => [x.k, x]));
-  for (const [k, x] of ahora) if (!saludAntes.has(k) && TEXTO_EVENTO[k]) anotarEvento(TEXTO_EVENTO[k][0] + (x.k === 'red' && x.nivel === 'info' ? ' (OBS siguió por la conexión directa)' : ''));
-  for (const [k, x] of saludAntes) if (!ahora.has(k) && TEXTO_EVENTO[k]) anotarEvento(TEXTO_EVENTO[k][1] + (x.desde ? ` (duró ${Math.max(1, Math.round((Date.now() - x.desde) / 60000))} min)` : ''));
-  for (const x of lista) x.desde = saludAntes.get(x.k)?.desde || Date.now();
-  saludAntes = new Map(lista.map(x => [x.k, x]));
-  const ver = lista.filter(x => ocultos[x.k] !== x.txt);
-  const box = $('salud');
-  box.hidden = !ver.length;
-  box.replaceChildren(...ver.map(x => {
-    const li = el('div', 'salud-item ' + x.nivel);
-    li.append(el('span', 'salud-txt', x.txt));
-    if (x.accion) { const b = el('button', 'btn btn-mini', x.accion[0]); b.type = 'button'; b.onclick = x.accion[1]; li.append(b); }
-    const c = el('button', 'btn btn-mini salud-ocultar', 'Ocultar'); c.type = 'button'; c.onclick = () => { ocultos[x.k] = x.txt; pintaSalud(); }; li.append(c);
-    return li;
-  }));
-}
-setInterval(pintaSalud, 2000);
-setTimeout(pintaSalud, 4000);
-
-// ---------- Revisar el sistema (y simulacro) ----------
-const ICONO_CHECK = { ok: 'ok', mal: 'cerrar', aviso: 'aviso', info: 'ayuda', espera: 'refrescar' };
-function fila(lista, estado, titulo, detalle = '') {
-  const li = el('li', 'check ' + estado);
-  li.append(icon(ICONO_CHECK[estado] || 'ayuda', { size: 16 }), el('div', '', null));
-  li.lastChild.append(el('b', '', titulo), detalle ? el('span', 'chico', detalle) : '');
-  lista.append(li);
-  return li;
-}
-function pintaEventos() {
-  const ev = registro.fecha === hoy() ? registro.eventos || [] : [];
-  $('revEventos').replaceChildren(...(ev.length ? ev.map(x => el('li', '', `${hora(x.at)} · ${x.text}`)) : [el('li', 'chico', 'Hoy no ha pasado nada raro.')]));
-}
-function pintaUltima() {
-  const r = ultimaRevision();
-  $('revUltima').textContent = r ? `Última revisión en esta computadora: ${new Date(r.at).toLocaleString('es-MX', { weekday: 'long', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })} · ${r.mal ? r.mal + ' cosa(s) por arreglar' : 'todo bien'}.` : 'Esta computadora todavía no se ha revisado.';
-}
-function abrirRevision(correr = false) {
-  pintaEventos(); pintaUltima();
-  if (!$('revisionDlg').open) $('revisionDlg').showModal();
-  if (correr) revisar();
-}
-$('abrirRevision').onclick = () => abrirRevision($('revChecks').children.length === 0);
-let revisando = false, ecosRevision = [], saladeEquipo = null;
-async function revisar() {
-  ecosRevision = [];
-  if (revisando) return;
-  revisando = true; $('revCorrer').disabled = $('revSimulacro').disabled = true;
-  const ul = $('revChecks'); ul.replaceChildren();
-  let mal = 0;
-  const marca = (estado, t, d) => { if (estado === 'mal') mal++; return fila(ul, estado, t, d); };
-  // 1. Internet y la nube
-  if (demo) marca('info', 'Modo de prueba', 'Sin nube: todo se queda en esta computadora.');
-  else if (!navigator.onLine) marca('mal', 'Sin internet', 'Revisa el wifi o el cable. Con la conexión directa, OBS sigue recibiendo.');
-  else {
-    const t0 = performance.now();
-    const ok = await loadRoom(room).then(() => true, () => false);
-    marca(ok ? 'ok' : 'mal', ok ? 'Internet y nube' : 'No se pudo leer la sala de la nube', ok ? `Contesta en ${Math.round(performance.now() - t0)} ms.` : 'Revisa el internet; si sigue, puede ser Supabase.');
-  }
-  // 2. Cantos y Biblia
-  if (catalog) marca(catalog.counts.songs ? 'ok' : 'aviso', 'Cantos y Biblia', `${catalog.counts.hymns} himnos y ${catalog.counts.coros} coros cargados; la Biblia está lista.`);
-  else marca('mal', 'Cantos y Biblia', 'Todavía no se cargan. Espera unos segundos o recarga la página.');
-  // 3. Fuentes de OBS
-  if (practica) marca('info', 'OBS', 'Modo práctica: no se manda nada a OBS.');
-  else {
-    const graf = fuentes.filter(f => f.tipo === 'obs'), cams = fuentes.filter(f => f.tipo === 'camaras'), letra = fuentes.filter(f => f.tipo === 'letra');
-    marca(graf.length ? 'ok' : 'mal', graf.length ? `OBS: ${graf.length} fuente(s) de Gráficos` : 'OBS: ninguna fuente de Gráficos', graf.length
-      ? [cams.length ? 'Cámaras conectada' : 'Sin fuente Cámaras (opcional)', letra.length ? `Letra completa: ${letra.length}` : ''].filter(Boolean).join(' · ')
-      : 'En OBS agrega la fuente de Navegador con el enlace de Gráficos (menú ⋯ → Cómo conectar OBS).');
-    const vs = viejas();
-    if (fuentes.length) marca(vs.length ? 'aviso' : 'ok', vs.length ? 'Versión vieja en OBS' : 'Versión al día', vs.length
-      ? `${[...new Set(vs.map(nombreFuente))].join(', ')}: clic derecho → Propiedades → Actualizar caché de la página actual.` : `Todas las fuentes tienen la versión ${VERSION_APP}.`);
-    // 4. Prueba silenciosa: ¿llega a OBS? (no sale nada en pantalla)
-    const cargando = marca('espera', 'Probando que llegue a OBS…', 'Se manda una pregunta a cada fuente; no sale nada en pantalla.');
-    // El mismo ping va también por la conexión directa (si está), para probar los dos caminos de una vez.
-    const ecos = ecosRevision = await vig.ping(4500, id => envioDirecto?.estado === 'conectado' && envioDirecto.ping(id));
-    cargando.remove();
-    const porNube = ecos.filter(e => e.via !== 'directo'), unicos = new Set(porNube.map(e => e.de));
-    if (demo) marca(unicos.size ? 'ok' : 'mal', unicos.size ? `Llega a OBS (${unicos.size} fuente(s) contestaron)` : 'No contestó ninguna fuente', unicos.size ? '' : 'Abre la fuente de OBS de esta sala.');
-    else marca(unicos.size ? 'ok' : graf.length ? 'mal' : 'aviso', unicos.size ? `Llega a OBS por internet (${unicos.size} fuente(s) contestaron)` : 'Ninguna fuente contestó por internet',
-      unicos.size ? '' : 'Si OBS está abierto, revisa su internet o dale Actualizar caché a la fuente.');
-  }
-  // 5. Conexión directa (sin internet)
-  const cfg = leerDirecto(room);
-  if (practica) {}
-  else if (!cfg.on) marca('aviso', 'Conexión directa con OBS: apagada', 'Si se va el internet, OBS deja de recibir. Se prende en Ajustes → Sin internet.');
-  else {
-    const r = envioDirecto?.estado === 'conectado' ? 'conectado' : await probarDirecto(cfg);
-    const contestan = new Set(ecosRevision.filter(e => e.via === 'directo').map(e => e.de)).size;
-    marca(r === 'conectado' ? (contestan ? 'ok' : 'aviso') : 'mal', r === 'conectado' ? 'Conexión directa con OBS' : 'La conexión directa no conecta',
-      r === 'conectado' ? (contestan ? `${contestan} fuente(s) de OBS contestaron sin pasar por internet.` : 'OBS contesta, pero ninguna fuente escucha: falta la fuente Cámaras (con contraseña) o el enlace de Gráficos con la contraseña.')
-        : TEXTO_ESTADO[r] || 'Revisa la dirección, el puerto y la contraseña en Ajustes.');
-  }
-  // 6. Micrófono
-  if (oidoVisto) marca('ok', 'Micrófono en otra laptop (Oído)', oidoNombre ? 'Conectado: ' + oidoNombre : 'Conectado.');
-  else if (!SR) marca('aviso', 'Micrófono', 'Este navegador no reconoce voz: usa Chrome o Edge (o el Oído en otra laptop).');
-  else {
-    const cargando = marca('espera', 'Escuchando el micrófono 3 segundos…', 'Habla o haz ruido cerca del micrófono.');
-    let max = 0, label = '';
-    try {
-      const m = await openMeter(f => { max = Math.max(max, f.level); });
-      label = m.label;
-      await new Promise(r => setTimeout(r, 3000));
-      m.close();
-      cargando.remove();
-      marca(max > 4 ? 'ok' : 'aviso', max > 4 ? 'Micrófono' : 'El micrófono no oyó nada', `${label}${max > 4 ? '' : ': revisa que esté prendido y que sea el que usa el navegador.'}`);
-    } catch (err) {
-      cargando.remove();
-      marca('mal', 'Micrófono', err.name === 'NotFoundError' ? 'No hay ningún micrófono conectado a esta computadora (si está en otra laptop, usa el Oído).'
-        : err.name === 'NotAllowedError' ? 'El navegador no tiene permiso: da clic en el candado de la barra de direcciones → Micrófono → Permitir.'
-        : 'No se pudo abrir: ' + (err.message || err.name) + '.');
-    }
-  }
-  // 7. Respaldo
-  if (!demo && saladeEquipo) {
-    const sb = await supa();
-    const { data, error } = await sb.from('respaldos').select('creado').eq('team_id', saladeEquipo).order('creado', { ascending: false }).limit(1);
-    if (!error) {
-      const ult = data?.[0]?.creado, dias = ult ? (Date.now() - new Date(ult)) / 864e5 : Infinity;
-      marca(dias <= 8 ? 'ok' : 'aviso', 'Respaldo de cantos y diseño', ult ? `El último es del ${new Date(ult).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })}.` : 'Todavía no hay respaldos: un administrador puede hacer uno en Equipo → Respaldos.');
-    }
-  }
-  try { localStorage.setItem(REV_KEY, JSON.stringify({ at: Date.now(), mal })); } catch {}
-  pintaUltima(); pintaSalud();
-  revisando = false; $('revCorrer').disabled = $('revSimulacro').disabled = false;
-}
-$('revCorrer').onclick = () => revisar();
-
-// Simulacro: un culto de prueba cortito que SÍ sale en OBS y en las TVs (para hacerlo entre semana).
-// Al terminar, todo regresa a como estaba.
-$('revSimulacro').onclick = async () => {
-  if (soloVer || practica) return toast(practica ? 'En modo práctica no sale nada a OBS: el simulacro se hace en la cabina normal.' : 'Tu papel no te deja poner cosas al aire.', 'info');
-  if (!catalog) return toast('Espera a que carguen los cantos.', 'info');
-  if (!(await modal({ title: 'Simulacro', text: 'Durante unos 30 segundos salen en OBS y en las TVs un himno, una cita, el tema y subtítulos de prueba. Hazlo cuando no estés transmitiendo. Al terminar, todo regresa a como estaba.', ok: 'Empezar el simulacro' }))) return;
-  revisando = true; $('revCorrer').disabled = $('revSimulacro').disabled = true;
-  const antes = structuredClone(state);
-  const ol = $('revSim'); ol.replaceChildren(); $('revSimBox').hidden = false;
-  const espera = ms => new Promise(r => setTimeout(r, ms));
-  const llego = async () => { const ecos = await vig.ping(2500); return ecos.filter(e => (e.rev || 0) >= state.rev); };
-  const paso = async (titulo, hacer) => {
-    const li = fila(ol, 'espera', titulo);
-    hacer(); commit();
-    await espera(1500);
-    const ok = await llego(), nombres = [...new Set(ok.map(nombreFuente))];
-    li.remove();
-    fila(ol, ok.length ? 'ok' : 'mal', titulo, ok.length ? 'Llegó a: ' + nombres.join(', ') : 'No lo confirmó ninguna fuente de OBS.');
-    return ok.length;
-  };
-  try {
-    const himno = catalog.search('h1')[0] || catalog.search('c1')[0];
-    const cita = catalog.search('Juan 3:16')[0];
-    const sinAviso = { ...state.settings, showBanner: true, bannerSeconds: 0 };
-    state.settings = sinAviso;
-    let bien = 0, total = 0;
-    if (himno) { total++; bien += await paso('Himno', () => { const it = catalog.resolve(himno); state.item = it; state.index = 0; state.blank = false; showLetrero(TYPE_OF[it.kind], it.banner.tag, it.banner.title, { secs: 0 }); }) ? 1 : 0; }
-    if (himno) { total++; bien += await paso('Siguiente parte del himno', () => { state.index = Math.min(1, state.item.slides.length - 1); }) ? 1 : 0; }
-    if (cita) { total++; bien += await paso('Cita bíblica', () => { const it = catalog.resolve(cita); state.item = it; state.index = 0; showLetrero('lectura', it.banner.tag, it.banner.title, { secs: 0 }); }) ? 1 : 0; }
-    total++; bien += await paso('Tema', () => { showLetrero('tema', 'Tema', 'Simulacro de Cabina en Vivo', { secs: 0 }); }) ? 1 : 0;
-    total++; bien += await paso('Subtítulos', () => { state.subtitulos = { on: true, texto: 'Esto es un simulacro: así se verían los subtítulos.' }; }) ? 1 : 0;
-    total++; bien += await paso('Quitar todo', () => { state.item = null; hideLetreros(); state.subtitulos = { on: false, texto: '' }; }) ? 1 : 0;
-    fila(ol, bien === total ? 'ok' : 'mal', bien === total ? 'Simulacro completo: todo llegó a OBS.' : `Llegaron ${bien} de ${total} pasos. Revisa las fuentes de OBS.`);
-    anotarEvento(`Simulacro: llegaron ${bien} de ${total} pasos a OBS`);
-  } finally {
-    state = { ...antes, rev: state.rev };
-    commit();
-    revisando = false; $('revCorrer').disabled = $('revSimulacro').disabled = false;
-  }
-};
-
-// ---------- Cambio de turno: nota y lo que ya está listo ----------
-$('abrirNota').onclick = () => {
-  if (soloVer) return toast('Tu papel no te deja cambiar la sala.', 'info');
-  $('notaTexto').value = state.notaTurno?.texto || '';
-  $('notaDlg').showModal();
-};
-$('notaDlg').addEventListener('close', () => {
-  const v = $('notaDlg').returnValue;
-  if (v === 'ok') { const t = $('notaTexto').value.trim().slice(0, 600); state.notaTurno = t ? { texto: t, quien: yoNombre || '', de: miCompu, at: Date.now() } : null; commit(); toast(t ? 'Nota guardada: la verá quien abra la cabina.' : 'Nota borrada.', 'ok'); }
-  else if (v === 'borrar') { state.notaTurno = null; commit(); toast('Nota borrada.', 'ok'); }
-});
-// Al abrir la cabina: si alguien dejó una nota (o ya hay cosas preparadas), se enseña una vez.
-const TURNO_KEY = 'cabina-turno-visto:' + room;
-// Esta computadora (para no enseñarle su propia nota a quien la escribió).
-const miCompu = (() => { try { let id = localStorage.getItem('cabina-compu'); if (!id) { id = Math.random().toString(36).slice(2, 10); localStorage.setItem('cabina-compu', id); } return id; } catch { return 'x'; } })();
-function mostrarTurno() {
-  if (practica || demo && !qs.has('turno')) return;
-  const n = state.notaTurno, pasos = state.orden?.pasos || [], avisos = state.avisos || [], cola = state.cola || [];
-  const tema = state.theme || '', puntos = state.tema?.puntos || [];
-  let visto = {}; try { visto = JSON.parse(localStorage.getItem(TURNO_KEY) || '{}'); } catch {}
-  const notaNueva = n?.at && n.at > (visto.nota || 0) && n.de !== miCompu;
-  const preparado = pasos.length || avisos.length || cola.length || tema;
-  if (!notaNueva && (!preparado || visto.dia === hoy())) return;
-  try { localStorage.setItem(TURNO_KEY, JSON.stringify({ nota: n?.at || visto.nota || 0, dia: hoy() })); } catch {}
-  $('turnoNota').hidden = !n?.texto;
-  if (n?.texto) $('turnoNota').replaceChildren(el('b', '', `Nota${n.quien ? ' de ' + n.quien : ''} (${new Date(n.at).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'short' })}):`), el('p', '', n.texto));
-  const items = [];
-  if (pasos.length) items.push(`Orden del culto: ${pasos.length} pasos (${pasos.slice(0, 3).map(p => p.texto || p.label || '').filter(Boolean).join(', ')}${pasos.length > 3 ? '…' : ''})`);
-  if (tema) items.push(`Tema: ${tema}${puntos.length ? ` (${puntos.length} puntos)` : ''}`);
-  if (avisos.length) items.push(`Letreros guardados: ${avisos.length}`);
-  if (cola.length) items.push(`Para después: ${cola.map(c => c.label).slice(0, 4).join(', ')}${cola.length > 4 ? '…' : ''}`);
-  $('turnoListo').replaceChildren(...items.map(t => el('li', '', t)));
-  $('turnoTitulo').textContent = items.length ? 'Ya está listo para este culto' : 'Te dejaron una nota';
-  $('turnoDlg').showModal();
-}
-$('irArranque').href = withDemo('/arranque', { sala: room });
-$('irTransmision').href = withDemo('/transmision', { sala: room });
+// (registro: ver cabina/registro.js)
+// (turno: ver cabina/turno.js)
 
 // ---------- pestañas de la columna "Poner" ----------
 function setTab(t) {
@@ -1039,14 +699,29 @@ $('temaCual').onclick = () => { setTab('tema'); $(state.theme ? (state.tema.punt
 // ---------- Solo ver ----------
 function aplicarRemoto(s, pintar = true) {
   if (!s?.rev) return;
-  state = { ...state, ...structuredClone(s), settings: { ...DEFAULT_SETTINGS, ...s.settings } };
+  setState({ ...state, ...structuredClone(s), settings: { ...DEFAULT_SETTINGS, ...s.settings } });
   state.tema = { subtema: '', puntos: [], punto: -1, ...(s.tema || {}) };
   state.letreros ??= {}; state.speakers ??= []; state.cargos ??= []; state.avisos ??= []; state.cola ??= []; state.history ??= [];
   if (!Array.isArray(state.orden?.pasos)) state.orden = { pasos: [] };
   if (pintar) render();
 }
+// Dos cabinas a la vez (dos computadoras, o la laptop y otra pestaña): cada una adopta lo que pone la otra,
+// así ninguna regresa al aire lo que la otra ya quitó.
+let avisoOtraCabina = 0;
+function escucharOtrasCabinas() {
+  subscribe(room, s => {
+    if (cab.soloVer || !s?.rev || s.de === ESTA_CABINA || s.rev <= state.rev) return;
+    aplicarRemoto(s, false);
+    reprogramar();
+    render();
+    if (s.de && Date.now() - avisoOtraCabina > 60000) {
+      avisoOtraCabina = Date.now();
+      toast(`${s.quien || 'Otra cabina'} cambió lo que está al aire desde otra computadora. Aquí ya se ve igual.`, 'info');
+    }
+  });
+}
 function activarSoloVer(inicial) {
-  soloVer = true;
+  cab.soloVer = true;
   document.body.classList.add('solo-ver');
   $('soloVerBar').hidden = false;
   remoto = inicial?.rev ? inicial : null;
@@ -1058,74 +733,7 @@ function activarSoloVer(inicial) {
 $('abrirOido').onclick = () => $('oidoDlg').showModal();
 $('abrirRegistro').onclick = () => $('registroDlg').showModal();
 
-// ---------- Resumen del culto (para WhatsApp o PDF) ----------
-const nombreSala = () => $('navSala')?.textContent || '';
-function abrirResumen() {
-  $('resumenTexto').value = resumenRegistro(registro, { sala: nombreSala() });
-  pintaResumen();
-  $('resumenCompartir').hidden = !navigator.share;
-  if ($('registroDlg').open) $('registroDlg').close();
-  $('resumenDlg').showModal();
-}
-function pintaResumen() { $('resumenWhats').href = 'https://wa.me/?text=' + encodeURIComponent($('resumenTexto').value); }
-$('abrirResumen').onclick = abrirResumen;
-$('regResumen').onclick = abrirResumen;
-$('resumenTexto').addEventListener('input', pintaResumen);
-$('resumenCopiar').onclick = async () => {
-  try { await navigator.clipboard.writeText($('resumenTexto').value); toast('Resumen copiado. Pégalo en WhatsApp.', 'ok'); }
-  catch { $('resumenTexto').select(); toast('Selecciónalo y cópialo con Ctrl + C.', 'info'); }
-};
-$('resumenCompartir').onclick = () => navigator.share({ title: 'Resumen del culto', text: $('resumenTexto').value }).catch(() => {});
-$('resumenPdf').onclick = () => imprimirResumen($('resumenTexto').value, `Culto ${registro.fecha}${nombreSala() ? ' · ' + nombreSala() : ''}`);
-
-// ---------- Subtítulos en la transmisión ----------
-// Lo que se escucha (con Escuchar o con el Oído) sale como subtítulo en OBS. Se manda seguido pero
-// sin saturar: como mucho unas 3 veces por segundo, y se borra solo tras unos segundos de silencio.
-let subFinales = [], subTimer = null, subBorrar = null, subUltimo = '';
-const SUB_MAX = 120;
-function recorta(t) {
-  t = t.replace(/\s+/g, ' ').trim();
-  if (t.length <= SUB_MAX) return t;
-  t = t.slice(-SUB_MAX);
-  const i = t.indexOf(' ');
-  return i > 0 && i < 30 ? t.slice(i + 1) : t;
-}
-function subtitulo(texto, final) {
-  if (!state.subtitulos?.on || soloVer) return;
-  if (final) { subFinales.push(texto); subFinales = subFinales.slice(-3); }
-  const t = recorta([...subFinales, final ? '' : texto].join(' '));
-  if (t === subUltimo) return;
-  subUltimo = t;
-  $('subtitulosTexto').textContent = t || 'Esperando voz…';
-  clearTimeout(subBorrar);
-  subBorrar = setTimeout(() => { subFinales = []; subUltimo = ''; mandarSub(''); $('subtitulosTexto').textContent = 'Esperando voz…'; }, 4500);
-  if (subTimer) return;
-  subTimer = setTimeout(() => { subTimer = null; mandarSub(subUltimo); }, 320);
-}
-function mandarSub(texto) {
-  if (!state.subtitulos?.on || state.subtitulos.texto === texto) return;
-  state.subtitulos = { ...state.subtitulos, texto };
-  publicar(); // sin volver a dibujar la cabina
-}
-function pintaSubtitulos() {
-  const on = !!state.subtitulos?.on;
-  $('btnSubtitulos').setAttribute('aria-checked', String(on));
-  $('btnSubtitulos').textContent = on ? 'Apagar los subtítulos' : 'Subtítulos en la transmisión';
-  $('subtitulosBox').hidden = !on;
-}
-function ponerSubtitulos(on) {
-  if (soloVer) return commit();
-  clearTimeout(subBorrar); subFinales = []; subUltimo = '';
-  state.subtitulos = { on, texto: '' };
-  $('subtitulosTexto').textContent = listening || oidoVisto ? 'Esperando voz…' : 'Salen en OBS mientras se escucha: presiona Escuchar (o usa el Oído en otra laptop).';
-  commit();
-  if (on) toast('Subtítulos encendidos: lo que se escuche sale en la transmisión.', 'ok');
-}
-$('btnSubtitulos').onclick = () => ponerSubtitulos(!state.subtitulos?.on);
-$('subtitulosDiseno').href = withDemo('/diseno', { sala: room, editar: 'subtitulos' });
-$('subtitulosApagar').onclick = () => ponerSubtitulos(false);
-for (const b of document.querySelectorAll('dialog [data-cerrar]')) b.onclick = () => b.closest('dialog').close();
-
+// (subtitulos: ver cabina/subtitulos.js)
 // ---------- mensaje en pantalla completa ----------
 {
   const titulo = $('msgTitulo'), texto = $('msgTexto');
@@ -1145,278 +753,7 @@ for (const b of document.querySelectorAll('dialog [data-cerrar]')) b.onclick = (
   $('msgLimpiar').onclick = () => { titulo.value = ''; texto.value = ''; info(); texto.focus(); };
 }
 
-// ---------- subtema y puntos del tema ----------
-// Se escriben a mano junto al tema o los propone la voz. El punto en el que van sale debajo
-// del tema en el letrero, y al poner una cita la cabina pregunta (sin estorbar) de qué punto es.
-// Letrero de subtema y punto (debajo del tema). Qué lleva lo decide state.tema.ver:
-//   sub        → "Subtema" / "El hogar como altar"
-//   sub-punto  → "El hogar como altar" / "Punto 2: La oración"
-//   punto      → "Punto 2" / "La oración"
-function puntoActual() {
-  const t = state.tema, i = t.punto ?? -1;
-  return i >= 0 && i < t.puntos.length ? { n: i + 1, texto: t.puntos[i] } : null;
-}
-function textoSubtema(ver = state.tema.ver || 'sub') {
-  const t = state.tema, p = puntoActual();
-  if (ver === 'sub') return t.subtema ? ['Subtema', t.subtema] : null;
-  // Con punto: [etiqueta, texto del punto, número]; el número sale en su bloque de "PUNTO" parado.
-  if (ver === 'punto') return p ? ['', p.texto || `Punto ${p.n}`, p.n] : null;
-  return t.subtema && p ? [t.subtema, p.texto || `Punto ${p.n}`, p.n] : null;
-}
-// Lo mismo, para leerlo en la cabina: "El hogar · Punto 2: La oración".
-const leerSubtema = x => !x ? [] : (x[2] ? [x[0], `Punto ${x[2]}: ${x[1]}`] : x).filter(Boolean);
-function showSubtema() {
-  const x = textoSubtema();
-  if (!x) { hideLetrero('subtema'); return false; }
-  showLetrero('subtema', x[0], x[1], { punto: x[2] || 0 });
-  return true;
-}
-function mostrarTema() {
-  if (!state.theme) return;
-  showLetrero('tema', 'Tema', state.theme);
-}
-// Cambió el tema, el subtema o el punto: se actualiza lo que YA está al aire.
-// Marcar un punto nunca saca nada nuevo a la pantalla.
-function refrescarLetreroTema() {
-  if (ltOn('tema')) { if (state.theme) showLetrero('tema', 'Tema', state.theme); else hideLetrero('tema'); }
-  if (ltOn('subtema')) showSubtema();
-}
-function setPunto(i, { label } = {}) {
-  state.tema.punto = i;
-  if (label) marcarPunto(label, i);
-  refrescarLetreroTema();
-  commit();
-}
-// Las opciones de la fila Tema (una a la vez): qué letreros prende y qué lleva el de abajo.
-const MODOS_TEMA = {
-  nada: { tema: false, ver: null, que: '' },
-  tema: { tema: true, ver: null, que: 'el tema' },
-  'tema-sub': { tema: true, ver: 'sub', que: 'el tema y el subtema' },
-  sub: { tema: false, ver: 'sub', que: 'solo el subtema' },
-  'sub-punto': { tema: false, ver: 'sub-punto', que: 'el subtema y el punto' },
-  punto: { tema: false, ver: 'punto', que: 'solo el punto' }
-};
-// Qué del tema está al aire, según los letreros.
-function modoTema() {
-  if (!ltOn('subtema')) return ltOn('tema') ? 'tema' : 'nada';
-  if (ltOn('tema')) return 'tema-sub';
-  return MODOS_TEMA[state.tema.ver] ? state.tema.ver : 'sub';
-}
-// Qué falta para poder poner esa opción (texto del aviso), o '' si se puede.
-function faltaParaModo(modo) {
-  const m = MODOS_TEMA[modo], t = state.tema;
-  if (m.tema && !state.theme) return 'Primero escribe el tema.';
-  if ((m.ver === 'sub' || m.ver === 'sub-punto') && !t.subtema) return 'Primero escribe el subtema.';
-  if ((m.ver === 'punto' || m.ver === 'sub-punto') && !t.puntos.length) return 'Primero escribe los puntos del tema.';
-  return '';
-}
-// Pregunta antes de sacar el tema a la transmisión (se pica por accidente muy fácil).
-function confirmarTema(texto, que = 'el tema') {
-  return modal({ title: '¿Poner ' + que + ' en la transmisión?', text: texto ? '“' + texto + '”' : '', ok: 'Sí, ponerlo' });
-}
-// Si la opción lleva el punto y no hay ninguno marcado, se escoge ahí mismo.
-function elegirPunto() {
-  return new Promise(resolve => {
-    const dlg = el('dialog'), caja = el('div', 'dialogo');
-    caja.append(el('h2', 'titulo', '¿En qué punto van?'), el('p', 'ayuda', 'Escoge el punto que sale en la pantalla.'));
-    const lista = el('div', 'elegir-punto');
-    state.tema.puntos.forEach((txt, i) => {
-      const b = el('button', 'btn btn-sec', `${i + 1}. ${txt || 'Punto ' + (i + 1)}`); b.type = 'button';
-      b.onclick = () => { dlg.returnValue = String(i); dlg.close(); };
-      lista.append(b);
-    });
-    const no = el('button', 'btn btn-mini', 'Cancelar'); no.type = 'button'; no.onclick = () => dlg.close();
-    const pie = el('div', 'dialogo-pie'); pie.append(no);
-    caja.append(lista, pie); dlg.append(caja); document.body.append(dlg);
-    dlg.addEventListener('close', () => { const v = dlg.returnValue; dlg.remove(); resolve(v === '' ? -1 : Number(v)); });
-    dlg.returnValue = ''; dlg.showModal();
-  });
-}
-async function setModoTema(modo) {
-  const m = MODOS_TEMA[modo];
-  if (!m) return;
-  if (modo === 'nada') { hideLetrero('tema'); hideLetrero('subtema'); return commit(); }
-  if (modo === modoTema()) return;
-  const falta = faltaParaModo(modo);
-  if (falta) { toast(falta, 'info'); setTab('tema'); return; }
-  const antes = modoTema();
-  // Lleva el punto y no hay ninguno marcado: escoger cuál (eso ya cuenta como confirmar).
-  let escogido = false;
-  if ((m.ver === 'punto' || m.ver === 'sub-punto') && !puntoActual()) {
-    const i = await elegirPunto();
-    if (i < 0) return;
-    state.tema.punto = i; escogido = true;
-  }
-  // Solo se pregunta al sacar el tema de la nada; si ya está al aire, cambiar de opción es directo.
-  if (antes === 'nada' && !escogido) {
-    const x = textoSubtema(m.ver || 'sub');
-    const texto = [m.tema ? state.theme : '', ...(m.ver ? leerSubtema(x) : [])].filter(Boolean).join(' · ');
-    if (!(await confirmarTema(texto, m.que))) return;
-  }
-  if (m.tema) showLetrero('tema', 'Tema', state.theme); else hideLetrero('tema');
-  if (m.ver) { state.tema.ver = m.ver; showSubtema(); } else hideLetrero('subtema');
-  commit();
-}
-for (const b of $('temaModo').children) b.onclick = () => setModoTema(b.dataset.modo);
-
-function pintaTema(forzar = false) {
-  const t = state.tema;
-  if (forzar || document.activeElement !== $('theme')) $('theme').value = state.theme || '';
-  if (forzar || document.activeElement !== $('subtema')) $('subtema').value = t.subtema || '';
-  // La lista no se redibuja mientras escribes en un punto (no pierdes el cursor); solo se mueve la marca.
-  const lista = $('puntosLista');
-  if (forzar || !lista.contains(document.activeElement) || lista.children.length !== t.puntos.length) lista.replaceChildren(...t.puntos.map(filaPunto));
-  [...lista.children].forEach((li, i) => { li.classList.toggle('actual', i === t.punto); li.querySelector('.punto-sel').setAttribute('aria-pressed', String(i === t.punto)); });
-  // En pantalla
-  const modo = modoTema(), x = textoSubtema();
-  for (const b of $('temaModo').children) {
-    const m = b.dataset.modo;
-    b.classList.toggle('activo', m === modo); b.setAttribute('aria-checked', String(m === modo));
-    // No se deshabilita: si falta algo, al picarle te dice qué (y en el punto te deja escogerlo).
-    b.classList.toggle('falta', m !== 'nada' && m !== modo && !!faltaParaModo(m));
-  }
-  const tema = ltOn('tema'), sub = ltOn('subtema') ? leerSubtema(textoSubtema()) : null;
-  const txt = { [modo]: modo === 'nada' ? 'Nada del tema está en la transmisión.'
-    : 'Al aire: ' + [tema ? 'el tema' : '', sub?.length ? sub.join(' · ') : ''].filter(Boolean).join(' y, debajo, ') + '.' };
-  $('temaAire').textContent = txt[modo];
-  $('temaAire').classList.toggle('vivo', modo !== 'nada');
-  $('tabTemaOn').hidden = modo === 'nada';
-  // Abajo del video: en qué punto van (o un atajo para escribir el tema).
-  $('temaCual').textContent = t.punto >= 0 && t.puntos.length ? `Punto ${t.punto + 1} de ${t.puntos.length}` : state.theme ? 'Editar tema' : 'Escribir tema';
-}
-function filaPunto(texto, i) {
-  const li = el('li');
-  const sel = el('button', 'punto-sel', String(i + 1)); sel.type = 'button';
-  sel.title = 'Marcar como el punto en el que van (no saca nada a la pantalla)';
-  sel.onclick = () => setPunto(state.tema.punto === i ? -1 : i);
-  const inp = el('textarea', 'campo crece-solo'); inp.rows = 1; inp.value = texto; inp.maxLength = 120; inp.placeholder = 'Punto ' + (i + 1); inp.setAttribute('aria-label', 'Punto ' + (i + 1));
-  inp.oninput = () => { state.tema.puntos[i] = inp.value.replace(/\s*\n\s*/g, ' ').trim(); pintaTema(); guardarTema(); };
-  inp.onkeydown = e => {
-    if (e.key !== 'Enter') return;
-    e.preventDefault();
-    const sig = $('puntosLista').children[i + 1]?.querySelector('.campo');
-    if (sig) sig.focus(); else agregarPunto();
-  };
-  const va = el('span', 'punto-va', 'van aquí');
-  const del = el('button', 'quitar'); del.type = 'button'; del.title = 'Borrar este punto'; del.append(icon('cerrar', { size: 14 }));
-  del.onclick = () => {
-    const t = state.tema;
-    t.puntos.splice(i, 1);
-    if (t.punto === i) t.punto = -1; else if (t.punto > i) t.punto--;
-    guardarTema(true);
-  };
-  li.append(sel, inp, va, del);
-  return li;
-}
-function agregarPunto() {
-  if (state.tema.puntos.length >= 12) return toast('Caben hasta 12 puntos.', 'info');
-  state.tema.puntos.push('');
-  pintaTema(true);
-  $('puntosLista').lastElementChild?.querySelector('.campo').focus();
-  guardarTema();
-}
-// Guarda lo escrito (sin sacar nada nuevo: solo actualiza lo que ya esté al aire).
-let temaTimer;
-function guardarTema(redibujar = false) {
-  if (redibujar) pintaTema(true);
-  clearTimeout(temaTimer);
-  temaTimer = setTimeout(() => { refrescarLetreroTema(); commit(); }, redibujar ? 0 : 450);
-}
-// Tema y subtema se ven completos (crecen a varios renglones), pero son de un solo renglón: Enter no hace salto.
-for (const id of ['theme', 'subtema']) $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
-$('theme').addEventListener('input', () => { state.theme = $('theme').value.replace(/\s*\n\s*/g, ' ').trim().slice(0, 200); pintaTema(); guardarTema(); });
-$('theme').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); $('theme').blur(); } });
-$('subtema').addEventListener('input', () => { state.tema.subtema = $('subtema').value.replace(/\s*\n\s*/g, ' ').trim().slice(0, 160); pintaTema(); guardarTema(); });
-$('subtema').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); $('subtema').blur(); } });
-$('puntoAgregar').onclick = agregarPunto;
-// Corregir el tema ya no borra los puntos: para empezar otro tema está este botón.
-$('temaLimpiar').onclick = async () => {
-  if ((state.theme || state.tema.subtema || state.tema.puntos.length) &&
-    !(await modal({ title: 'Tema nuevo', text: 'Se borran el tema, el subtema y los puntos, y se quitan sus letreros de la transmisión.', ok: 'Borrar y empezar', danger: true }))) return;
-  state.theme = ''; state.tema = { subtema: '', puntos: [], punto: -1 };
-  hideLetrero('tema'); hideLetrero('subtema');
-  pintaTema(true); commit();
-  $('theme').focus();
-};
-
-// Pregunta discreta: no tapa nada, se va sola y propone el punto en el que iban.
-let preguntaTimer;
-function preguntarPunto({ label = '', cambio = null } = {}) {
-  const t = state.tema; if (!t.puntos.length) return;
-  clearTimeout(preguntaTimer);
-  $('preguntaTxt').textContent = cambio != null ? `¿Pasaron al punto ${cambio + 1}?` : `¿${label} es de algún punto?`;
-  const ops = $('preguntaOps'); ops.replaceChildren();
-  const opciones = cambio != null ? [cambio] : t.puntos.map((_, i) => i);
-  for (const i of opciones) {
-    const b = el('button', 'chip' + (i === (cambio ?? t.punto) ? ' activo' : ''), cambio != null ? `Sí, punto ${i + 1}` : String(i + 1));
-    b.type = 'button'; b.title = t.puntos[i] ? `Punto ${i + 1}: ${t.puntos[i]}` : `Punto ${i + 1}`;
-    b.onclick = () => { $('preguntaPunto').hidden = true; setPunto(i, { label }); };
-    ops.append(b);
-  }
-  const no = el('button', 'btn btn-mini', cambio != null ? 'No' : 'Ninguno'); no.type = 'button';
-  no.onclick = () => { $('preguntaPunto').hidden = true; };
-  ops.append(no);
-  $('preguntaPunto').hidden = false;
-  preguntaTimer = setTimeout(() => { $('preguntaPunto').hidden = true; }, 30000);
-}
-
-// Lo que propone la voz ("hablaremos de cinco puntos…"): se junta frase por frase y tú decides.
-let propuesta = null, fraseAnterior = '';
-function oirPuntos(text) {
-  const t = state.tema;
-  const huecos = t.puntos.some(p => !p);
-  // ¿Ya anunció cuántos puntos son y faltan algunos? Entonces "primero…", "en segundo lugar…" también cuentan.
-  const esperando = huecos || (!!propuesta?.total && puntosDePropuesta(propuesta).some(p => !p));
-  // El micrófono entrega el texto por pedazos: se lee junto con el anterior ("el primer punto" | "la fe").
-  const d = detectarPuntos(fraseAnterior + ' ' + text, { esperando });
-  const solo = detectarPuntos(text, { esperando }); // lo nuevo de este pedazo
-  fraseAnterior = text;
-  if (propuestaVacia(d) && !solo.menciones.length) return;
-  if (t.puntos.length) {
-    // Los puntos ya están en la cabina: los que faltan se escriben solos (los que ya tienen texto no se tocan).
-    const nuevos = d.puntos.filter(p => p.n - 1 < t.puntos.length && !t.puntos[p.n - 1]);
-    if (nuevos.length) {
-      for (const p of nuevos) t.puntos[p.n - 1] = p.texto;
-      if (ltOn('tema') || ltOn('subtema')) refrescarLetreroTema();
-      commit();
-      toast(nuevos.map(p => `Punto ${p.n}: ${p.texto}`).join(' · '), 'ok');
-      return;
-    }
-    // Solo mencionó un punto que ya está escrito: ¿pasaron a ese punto?
-    if (!solo.total && !solo.subtema && solo.menciones.length === 1) {
-      const i = solo.menciones[0] - 1;
-      if (i < t.puntos.length && i !== t.punto) preguntarPunto({ cambio: i });
-      return;
-    }
-    // Anunció otra cantidad o un subtema: va a la propuesta, como al principio.
-    if (!solo.total && !solo.subtema) return;
-  }
-  propuesta = juntarPropuesta(propuesta, d);
-  pintaPropuesta();
-}
-function pintaPropuesta() {
-  const box = $('propPuntos');
-  box.hidden = propuestaVacia(propuesta);
-  pintaPlegar();
-  if (box.hidden) return;
-  const lista = puntosDePropuesta(propuesta);
-  $('propTit').textContent = lista.length ? `Escuché ${lista.length} puntos del tema` : 'Escuché el subtema';
-  $('propSub').textContent = propuesta.subtema ? 'Subtema: ' + propuesta.subtema : '';
-  $('propLista').replaceChildren(...lista.map(p => el('li', p ? '' : 'falta', p || '(todavía no lo dice)')));
-}
-$('propUsar').onclick = () => {
-  const lista = puntosDePropuesta(propuesta);
-  const antes = state.tema.puntos;
-  state.tema = { ...state.tema,
-    subtema: propuesta.subtema || state.tema.subtema,
-    puntos: lista.length ? lista.map((p, i) => p || antes[i] || '') : antes };
-  if (state.tema.punto >= state.tema.puntos.length) state.tema.punto = -1;
-  propuesta = null; pintaPropuesta(); pintaTema(true);
-  if (ltOn('tema') || ltOn('subtema')) refrescarLetreroTema();
-  commit(); toast('Listo: subtema y puntos del tema actualizados.', 'ok');
-};
-$('propDescartar').onclick = () => { propuesta = null; pintaPropuesta(); };
-
+// (tema: ver cabina/tema.js)
 // ---------- botones y teclado ----------
 $('btnPrev').onclick = actions.prev;
 $('mPrev').onclick = actions.prev;
@@ -1528,7 +865,7 @@ $('btnSettings').onclick = () => {
   form.directoPuerto.value = d.puerto || 4455;
   form.directoClave.value = d.clave || '';
   pintaDirecto();
-  $('directoEstado').textContent = d.on ? TEXTO_ESTADO[envioDirecto?.estado] || '' : '';
+  $('directoEstado').textContent = d.on ? TEXTO_ESTADO[cab.envioDirecto?.estado] || '' : '';
   $('urlObs').textContent = absolute('/overlay', { sala: room });
   $('urlTv').textContent = absolute('/pantalla', { sala: room });
   $('urlPiezas').replaceChildren(...PIEZAS_OBS.flatMap(p => [el('span', 'chico', p.name), el('code', '', absolute('/overlay', { sala: room, solo: p.id }))]));
@@ -1542,10 +879,10 @@ dlg.addEventListener('close', () => {
     showBanner: form.showBanner.checked, voiceLang: form.voiceLang.value };
   const d = directoForm();
   guardarDirecto(room, d);
-  envioDirecto?.configurar(d);
+  cab.envioDirecto?.configurar(d);
   if (!state.settings.showBanner) hideLetreros();
   commit();
-  if (listening) { stopListening(); setTimeout(startListening, 400); }
+  if (cab.listening) { stopListening(); setTimeout(startListening, 400); }
 });
 
 // Conexión directa con OBS (sin internet): se guarda solo en esta computadora.
@@ -1689,12 +1026,12 @@ if (practica) { $('practicaBar').hidden = false; document.body.classList.add('pr
   pintaSemaforo();
   // Aviso si alguien más tiene abierta la cabina de esta sala (no bloquea: solo avisa).
   const meta = session.user.user_metadata || {};
-  yoNombre = demo ? '' : (meta.name || session.user.email || '');
-  miPerfil().then(p => { if (p?.nombre) yoNombre = p.nombre; }).catch(() => {});
+  cab.yoNombre = demo ? '' : (meta.name || session.user.email || '');
+  miPerfil().then(p => { if (p?.nombre) cab.yoNombre = p.nombre; }).catch(() => {});
   createTurno((practica ? 'cabina-practica-' : 'cabina-') + room, { id: session.user.id, name: demo ? 'Otra pestaña' : (meta.name || session.user.email || 'Alguien') }, st => {
     const names = [...new Set(st.others.map(o => o.name))];
     $('otrosBar').hidden = !names.length;
-    $('otrosTxt').textContent = names.length ? `${names.join(', ')} también ${names.length > 1 ? 'tienen' : 'tiene'} abierta esta cabina. Pónganse de acuerdo: lo que uno ponga reemplaza lo del otro.` : '';
+    $('otrosTxt').textContent = names.length ? `${names.join(', ')} también ${names.length > 1 ? 'tienen' : 'tiene'} abierta esta cabina. Pónganse de acuerdo: lo que ponga uno se ve también en la otra.` : '';
   });
   setupGuide();
   setVista(vistaGuardada());
@@ -1703,7 +1040,7 @@ if (practica) { $('practicaBar').hidden = false; document.body.classList.add('pr
     const saved = demo ? { team_id: 'demo' } : await loadRoom(room);
     if (!demo && !saved) { toast('Esa sala no existe. Elige una desde el inicio.'); setTimeout(() => location.href = '/', 2500); return; }
     if (saved?.state?.rev && !practica) {
-      state = { ...state, ...saved.state, settings: { ...DEFAULT_SETTINGS, ...saved.state.settings } };
+      setState({ ...state, ...saved.state, settings: { ...DEFAULT_SETTINGS, ...saved.state.settings } });
       state.tema = { subtema: '', puntos: [], punto: -1, ...(saved.state.tema || {}) };
       // Salas guardadas antes de separar los letreros: el único que había pasa a su tipo.
       if (!state.letreros || typeof state.letreros !== 'object') {
@@ -1726,224 +1063,26 @@ if (practica) { $('practicaBar').hidden = false; document.body.classList.add('pr
       $('irTransmision').hidden = !(demo || eq && puede(eq, 'transmision'));
       if (eq && !puede(eq, 'cabina')) activarSoloVer(saved.state);
     }
+    if (!practica && !cab.soloVer) escucharOtrasCabinas();
     document.title = (saved?.name ? saved.name + ' · ' : '') + 'Cabina en Vivo';
     if ($('navSala')) $('navSala').textContent = saved?.name || 'Sala de prueba';
     conectarRegistroNube(saved?.team_id).catch(() => {});
-    saladeEquipo = saved?.team_id && saved.team_id !== 'demo' ? saved.team_id : null;
+    cab.saladeEquipo = saved?.team_id && saved.team_id !== 'demo' ? saved.team_id : null;
     setTimeout(mostrarTurno, 1200); // nota del turno anterior y lo que ya está listo
     cargarCamaras();
     const [songs, bible] = await Promise.all([loadSongs(saved?.team_id), loadBible()]);
-    catalog = createCatalog({ songs, bible });
-    setTimeout(() => catalog.warmUp(), 300); // arma el índice de versículos antes de que se necesite
-    if (!catalog.counts.songs) toast('Aún no hay cantos. Agrégalos en la pestaña Cantos (arriba).', 'info');
+    cab.catalog = createCatalog({ songs, bible });
+    setTimeout(() => cab.catalog.warmUp(), 300); // arma el índice de versículos antes de que se necesite
+    if (!cab.catalog.counts.songs) toast('Aún no hay cantos. Agrégalos en la pestaña Cantos (arriba).', 'info');
     commit();
   } catch (err) { toast(err.message); }
 })();
-// ---------- Orden del culto, lo que sigue y la vista previa ----------
-// El orden vive en el estado de la sala (lo ven todas las cabinas); se va palomeando solo al poner cada cosa.
-const ORDEN_KEY = 'cabina-orden:' + room;
-const pasos = () => state.orden?.pasos || [];
-const siguePaso = () => pasos().find(p => !p.hecho) || null;
-function palomear(key) { const p = pasos().find(x => !x.hecho && x.key && x.key === key); if (p) p.hecho = true; }
-// Un renglón del orden: con número (Himno 25, Coro 7, Juan 3:16) se busca para poderlo poner; sin número solo marca el paso.
-function interpretar(linea) {
-  const texto = linea.trim().slice(0, 120);
-  if (!texto) return null;
-  let ref = null;
-  if (/\d/.test(texto) && catalog) {
-    const r = catalog.search(texto)[0];
-    if (r) { ref = { ...r }; delete ref.slides; delete ref.banner; }
-  }
-  return { texto, label: ref ? ref.label : texto, ref, key: ref?.key || null, hecho: false };
-}
-// Lo que sigue: el siguiente paso del orden; si no hay orden, lo primero de Para después.
-function loQueSigue() {
-  const p = siguePaso();
-  if (p) return { tipo: 'orden', paso: p, ref: p.ref, label: p.label };
-  const c = (state.cola || [])[0];
-  return c ? { tipo: 'cola', c, ref: c.ref, label: c.label } : null;
-}
-function ponerLoQueSigue() {
-  const s = loQueSigue(); if (!s) return;
-  if (soloVer) return commit();
-  if (s.tipo === 'cola') { state.cola = state.cola.filter(x => x !== s.c); return actions.air(s.c.ref); }
-  if (s.ref) { actions.air(s.ref); if (s.ref.kind !== 'theme' && !s.paso.hecho) { s.paso.hecho = true; commit(); } }
-  else { s.paso.hecho = true; commit(); }
-}
-function pintaOrden() {
-  const ol = $('ordenPasos'); ol.replaceChildren();
-  const sig = siguePaso(), ahora = state.item?.key;
-  for (const p of pasos()) {
-    const li = el('li', 'paso' + (p.hecho ? ' hecho' : '') + (p.saltado ? ' saltado' : '') + (p.key && p.key === ahora && !state.blank ? ' ahora' : '') + (p === sig ? ' sigue' : ''), p.label);
-    li.title = p.ref ? (previoOn() ? 'Verlo en el Previo' : 'Ponerlo') : p.hecho ? 'Quitarle la palomita' : 'Marcarlo como hecho';
-    li.onclick = () => clicPaso(p);
-    ol.append(li);
-  }
-  if (!pasos().length) ol.append(el('li', 'orden-vacio', 'Todavía no hay orden. Ármalo para ir poniendo todo con "Poner lo que sigue".'));
-  $('ordenEditar').textContent = pasos().length ? 'Editar' : 'Armar el orden';
-  ol.querySelector('.sigue, .ahora')?.scrollIntoView({ block: 'nearest', inline: 'center' });
-  const s = loQueSigue();
-  $('sigueFila').hidden = !s;
-  if (s) {
-    $('sigueDe').textContent = s.tipo === 'orden' ? 'Sigue · del orden del culto' : 'Sigue · de Para después';
-    $('sigueTxt').textContent = s.label + (s.tipo === 'orden' && !s.ref ? ' (solo se marca)' : '');
-    $('sigueSaltar').textContent = s.tipo === 'orden' ? 'Saltar' : 'Quitar';
-    $('siguePoner').textContent = s.tipo === 'orden' && !s.ref ? 'Ya pasó' : 'Poner lo que sigue';
-  }
-  pintaPrevio();
-}
-function clicPaso(p) {
-  if (soloVer) return commit();
-  if (p.ref) {
-    if (previoOn()) { previoFijo = p.ref; pintaPrevio(); }
-    else actions.air(p.ref);
-  } else { p.hecho = !p.hecho; p.saltado = false; commit(); }
-}
-$('siguePoner').onclick = ponerLoQueSigue;
-$('sigueSaltar').onclick = () => {
-  const s = loQueSigue(); if (!s) return;
-  if (s.tipo === 'cola') state.cola = state.cola.filter(x => x !== s.c);
-  else { s.paso.hecho = true; s.paso.saltado = true; }
-  commit();
-};
-// Editor del orden: un paso por renglón.
-const ordenDlg = $('ordenDlg');
-function vistaOrden() {
-  const lineas = $('ordenTexto').value.split('\n').map(interpretar).filter(Boolean);
-  $('ordenVista').replaceChildren(...lineas.map(p => el('li', p.ref ? 'con-ref' : 'marca', p.ref ? p.label : p.texto + ' · solo se marca')));
-  let ant = null; try { ant = JSON.parse(localStorage.getItem(ORDEN_KEY) || 'null'); } catch {}
-  $('ordenAnterior').hidden = !ant?.texto || ant.texto.trim() === $('ordenTexto').value.trim();
-}
-let vistaTimer;
-$('ordenTexto').addEventListener('input', () => { clearTimeout(vistaTimer); vistaTimer = setTimeout(vistaOrden, 250); });
-$('ordenEditar').onclick = () => {
-  if (soloVer) return commit();
-  $('ordenTexto').value = pasos().map(p => p.texto || p.label).join('\n');
-  vistaOrden(); ordenDlg.showModal(); $('ordenTexto').focus();
-};
-$('ordenAnterior').onclick = () => { try { $('ordenTexto').value = JSON.parse(localStorage.getItem(ORDEN_KEY)).texto; } catch {} vistaOrden(); };
-$('ordenReiniciar').onclick = () => { for (const p of pasos()) { p.hecho = false; p.saltado = false; } commit(); toast('Listo: el orden empieza de nuevo.', 'ok'); };
-ordenDlg.addEventListener('close', () => {
-  if (ordenDlg.returnValue !== 'ok') return;
-  const antes = [...pasos()];
-  state.orden = { pasos: $('ordenTexto').value.split('\n').map(interpretar).filter(Boolean).slice(0, 60).map(p => {
-    // Un renglón que ya estaba conserva su palomita.
-    const i = antes.findIndex(a => (a.texto || a.label) === p.texto);
-    if (i < 0) return p;
-    const [a] = antes.splice(i, 1);
-    return { ...p, hecho: a.hecho, saltado: a.saltado };
-  }) };
-  try { localStorage.setItem(ORDEN_KEY, JSON.stringify({ texto: $('ordenTexto').value, fecha: hoy() })); } catch {}
-  commit();
-});
-
-// Previo (como el modo estudio de OBS): así saldría lo que escogiste en el buscador, en el orden
-// o lo que sigue, antes de ponerlo. Viaja solo a esta computadora; nunca sale a OBS ni a las TVs.
-const PREVIO_KEY = 'cabina-previo';
-function previoOn() { if (!esCompleto()) return false; try { return localStorage.getItem(PREVIO_KEY) !== '0'; } catch { return true; } }
-let previoFijo = null, previoRef = null, previoEstado = null, previoFirma = '', previoTimer;
-// ---------- Cámaras: acomodos (se diseñan en la página Cámaras) ----------
-// Elegir uno lo pone en state.camaras; la fuente "Cámaras" de OBS mueve las cámaras y el overlay cambia marco y fondo.
-async function cargarCamaras() {
-  try { const r = await loadRoom(room); camCfg = normalizarCamaras(r?.design?.camaras); pintaCamaras(); } catch {}
-}
-function pintaCamaras() {
-  const fila = $('camFila'); if (!fila) return;
-  fila.hidden = !camCfg.acomodos.length;
-  $('camAjustar').href = withDemo('/camaras', { sala: room });
-  const act = state.camaras?.acomodo;
-  // La prueba de Diseño → Cámaras manda mientras nadie elija un acomodo aquí después de ella.
-  const p = camCfg.prueba, enPrueba = !!(p?.acomodo && (!state.camaras?.at || (p.at || 0) > state.camaras.at));
-  fila.hidden = !camCfg.acomodos.length && !enPrueba;
-  const firma = JSON.stringify([camCfg.acomodos.map(a => [a.id, a.nombre]), act, fuentesCam, enPrueba]);
-  if (fila.dataset.firma === firma) return;
-  fila.dataset.firma = firma;
-  fila.classList.toggle('sin-obs', !fuentesCam && !practica && !demo);
-  fila.title = !fuentesCam && !practica && !demo ? 'La fuente “Cámaras” no está abierta en OBS: el marco y el fondo cambian, pero las cámaras no se mueven solas.' : '';
-  const boton = (texto, activo, onclick, title = '') => {
-    const b = document.createElement('button');
-    b.type = 'button'; b.setAttribute('role', 'radio'); b.textContent = texto; b.title = title;
-    b.setAttribute('aria-checked', String(activo));
-    b.onclick = onclick;
-    return b;
-  };
-  $('camBotones').replaceChildren(
-    // Sin acomodo: quita el marco y el fondo de la transmisión; las cámaras se quedan donde están.
-    boton('Sin marco', !enPrueba && !act, () => ponerAcomodo(null), 'Quita el marco y el fondo de la transmisión. Las cámaras se quedan como están en OBS.'),
-    ...(enPrueba ? [boton('Prueba de Diseño', true, () => {}, 'Es la prueba de Diseño → Cámaras (Probar en OBS). Elige “Sin marco” u otro acomodo para quitarla.')] : []),
-    ...camCfg.acomodos.map(a => { const b = boton(a.nombre, !enPrueba && a.id === act, () => ponerAcomodo(a)); b.dataset.acomodo = a.id; return b; }));
-}
-function ponerAcomodo(a) {
-  state.camaras = { acomodo: a ? a.id : null, at: Date.now() };
-  commit();
-  if (!a) toast('Sin marco: se quitó el marco y el fondo de la transmisión. Las cámaras se quedan como están.', 'ok');
-}
-addEventListener('focus', cargarCamaras);
-setInterval(cargarCamaras, 30000);
-if ('BroadcastChannel' in window) new BroadcastChannel('cabina-en-vivo:' + room).addEventListener('message', e => {
-  if (e.data?.type === 'design') { camCfg = normalizarCamaras(e.data.design?.camaras); pintaCamaras(); }
-});
-
-const bcPrevio = 'BroadcastChannel' in window ? new BroadcastChannel('cabina-en-vivo:previo:' + room) : null;
-bcPrevio?.addEventListener('message', e => { if (e.data?.type === 'hello' && previoEstado) bcPrevio.postMessage({ type: 'state', state: previoEstado }); });
-function refPrevio() {
-  const ahora = state.item?.key, nuevo = r => r && r.key !== ahora;
-  if (search.value.trim() && nuevo(results[sel])) return { ref: results[sel], de: 'busqueda' };
-  if (nuevo(previoFijo)) return { ref: previoFijo, de: 'orden' };
-  const s = loQueSigue();
-  return nuevo(s?.ref) ? { ref: s.ref, de: 'sigue' } : null;
-}
-function pintaPrevio() { clearTimeout(previoTimer); previoTimer = setTimeout(pintaPrevioYa, 80); }
-function pintaPrevioYa() {
-  // Como las demás opciones del menú: ícono a la izquierda, el texto y, a la derecha, si está prendida.
-  const on = previoOn(), pt = $('previoToggle');
-  pt.setAttribute('role', 'menuitemcheckbox'); pt.setAttribute('aria-checked', String(on));
-  pt.replaceChildren(icon('ojo', { size: 16 }), el('span', '', 'Vista previa antes del aire'), el('span', 'menu-estado' + (on ? ' on' : ''), on ? 'Sí' : 'No'));
-  const r = previoOn() && catalog && !soloVer ? refPrevio() : null;
-  const item = r ? catalog.resolve(r.ref) : null;
-  const box = $('previo');
-  box.hidden = !item; document.body.classList.toggle('con-previo', !!item);
-  previoRef = item ? r.ref : null;
-  if (!item) return;
-  if (!box.querySelector('iframe')) {
-    const f = document.createElement('iframe'); f.title = 'Previo: así saldría'; f.tabIndex = -1;
-    f.src = withDemo('/overlay', { sala: room, preview: 'cam', previo: '1' }); box.prepend(f);
-  }
-  $('previoQue').textContent = (r.de === 'sigue' ? 'Sigue: ' : '') + item.label;
-  const firma = item.key + '|' + (state.item?.key || '') + '|' + LT_TIPOS.filter(ltOn).join(',') + '|' + state.blank;
-  if (firma === previoFirma) return;
-  previoFirma = firma;
-  // Así quedaría la transmisión si lo pones (sin tocar lo que está al aire de verdad).
-  const s = structuredClone(state);
-  if (!(item.kind === 'theme' && s.item && s.item.kind !== 'theme')) { s.item = item; s.index = 0; s.blank = false; }
-  const t = TYPE_OF[item.kind];
-  if (t && s.settings.showBanner !== false) {
-    if (t === 'himno' && s.letreros.coro) s.letreros.coro.visible = false;
-    if (t === 'coro' && s.letreros.himno) s.letreros.himno.visible = false;
-    s.letreros[t] = { ...(s.letreros[t] || {}), visible: true, tag: item.banner.tag, title: item.banner.title, until: 0, seq: (s.letreros[t]?.seq || 0) + 1 };
-  }
-  s.rev = Date.now();
-  previoEstado = s;
-  bcPrevio?.postMessage({ type: 'state', state: s });
-}
-$('previoPoner').onclick = () => {
-  if (!previoRef) return;
-  const ref = previoRef;
-  if (previoFijo && ref === previoFijo) previoFijo = null;
-  actions.air(ref);
-};
-$('previoToggle').onclick = () => {
-  try { localStorage.setItem(PREVIO_KEY, previoOn() ? '0' : '1'); } catch {}
-  previoFirma = ''; pintaPrevio();
-  toast(previoOn() ? 'Vista previa prendida: verás lo que sigue antes de ponerlo.' : 'Vista previa apagada.', 'info');
-};
-search.addEventListener('input', () => { previoFijo = null; });
-addEventListener('preferencias', e => { if (e.detail.cambiadas.includes(PREVIO_KEY)) { previoFirma = ''; pintaPrevio(); } });
-
+// (orden: ver cabina/orden.js)
+// (camaras: ver cabina/camaras.js)
 // Reloj y tiempo del culto (desde lo primero que se puso hoy)
 function pintaReloj() {
   $('relojHora').textContent = new Date().toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' });
-  const t0 = registro?.fecha === hoy() ? registro.puestos?.[0]?.at : null, e = $('enCulto');
+  const t0 = cab.registro?.fecha === hoy() ? cab.registro.puestos?.[0]?.at : null, e = $('enCulto');
   e.hidden = !t0;
   if (!t0) return;
   const s = Math.max(0, Math.floor((Date.now() - t0) / 1000));

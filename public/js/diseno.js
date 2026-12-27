@@ -76,7 +76,6 @@ for (const [id, n] of Object.entries(POSITIONS)) posSel.append(new Option(n, id)
 for (const [id, n] of Object.entries(LADOS)) document.querySelector('[data-b="lado"]').append(new Option(n, id));
 
 // ---------- Vista previa de la transmisión (logos + letrero + expositor) ----------
-const SAMPLES = [['Lectura', 'Juan 3:16'], ['Himno', 'Un título de himno algo largo para probar'], ['Tema', 'La fe que vence al mundo'], ['Transmitiendo desde', 'Colonia, ciudad, estado']];
 let selected = 'tag';
 const txStage = $('bannerStage'), txBox = $('bannerBox');
 const fitTx = fitStage(txStage, txBox, { center: false });

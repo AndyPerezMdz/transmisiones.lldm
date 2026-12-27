@@ -2,6 +2,12 @@
 // Para cada versión nueva: súbela en js/version.js (VERSION) y agrega aquí su entrada.
 // donde: en qué parte de la app está; ir: a qué página lleva el botón (se le agrega la sala abierta).
 export const NOVEDADES = [
+  { version: '1.13.0', fecha: '2026-12-28', titulo: 'Más seguro y sin pisarse', items: [
+    { icono: 'escudo', titulo: 'Puente con OBS blindado', texto: 'Las órdenes a OBS (transmitir, cámaras) ya no se pueden grabar y volver a mandar, y la contraseña de OBS ya no se puede adivinar escuchando. Hay que darle “Actualizar caché” a las fuentes de OBS una vez.', donde: 'OBS → fuentes de Navegador' },
+    { icono: 'refrescar', titulo: 'Dos cabinas a la vez', texto: 'Si dos computadoras tienen abierta la cabina, cada una ve lo que pone la otra. Ya no se regresan al aire cosas que alguien quitó.', donde: 'Cabina', ir: '/control' },
+    { icono: 'camara', titulo: 'La prueba de Cámaras se quita sola', texto: 'Probar en OBS se apaga sola a los 20 minutos, aunque nadie la quite.', donde: 'Cámaras → Probar en OBS', ir: '/camaras' },
+    { icono: 'aviso', titulo: 'Arranca aunque el wifi no tenga internet', texto: 'Si la red no contesta en unos segundos, la app abre con lo último que guardó en vez de quedarse esperando.', donde: 'Todas las páginas' }
+  ] },
   { version: '1.12.0', fecha: '2026-12-27', titulo: 'Leer cantos de una foto, mejor', items: [
     { icono: 'coro', titulo: 'Entiende el himnario', texto: 'Separa las estrofas por el número suelto, reconoce CORO arriba del coro y quita la cita bíblica y el pie de página. Si en la página vienen dos o tres himnos, escoges cuál pasar al editor.', donde: 'Cantos → Leer de una foto', ir: '/cantos' },
     { icono: 'texto', titulo: 'Partituras más limpias', texto: 'Junta las sílabas sueltas ("Cier ta men te" → "Ciertamente"), separa palabras pegadas ("deDios"), quita autores y créditos, y lee cada hoja de dos formas para quedarse con la mejor.', donde: 'Cantos → Leer de una foto', ir: '/cantos' }

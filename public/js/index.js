@@ -5,6 +5,7 @@ import { $, el, toast, mountNav, themeButton, withDemo, absolute, modal } from '
 import { VERSION } from './version.js';
 import { mostrarNovedades } from './novedades.js';
 import { textoRegistro, descargarTexto, resumenRegistro, imprimirResumen } from './registro.js';
+import { destinoSeguro } from './secretos.js';
 
 function copyBox(url) {
   const copy = el('button', { class: 'btn btn-sec', type: 'button', text: 'Copiar' });
@@ -212,8 +213,8 @@ async function showNoTeam(sb) {
   $('temaLogin').replaceWith(themeButton('auth-tema'));
   const { data } = await sb.auth.getSession();
   const after = () => {
-    const back = qs.get('volver');
-    if (back && back.startsWith('/') && !back.startsWith('//')) location.href = back; else showHome(sb);
+    const back = destinoSeguro(qs.get('volver'), location.origin);
+    if (back) location.href = back; else showHome(sb);
   };
   if (qs.has('nueva-contrasena')) { /* se muestra el formulario de contraseña nueva más abajo */ }
   else if (data.session) after(); else $('login').hidden = false;
@@ -317,3 +318,4 @@ async function showNoTeam(sb) {
 // La versión, arriba a la derecha de Salas (clic: las novedades).
 $('versionApp').textContent = 'Versión ' + VERSION;
 $('versionApp').onclick = () => mostrarNovedades({ todas: true });
+

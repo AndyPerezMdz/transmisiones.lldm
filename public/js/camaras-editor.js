@@ -7,7 +7,7 @@ import { createTurno } from './turno.js';
 import { $, el, toast, mountNav, modal, absolute, withDemo } from './ui.js';
 import { esCompleto, ponerModo as ponerModoGlobal } from './modo.js';
 import { createBanner, fitStage, LETREROS, mergeDesign } from './render.js';
-import { PLANTILLAS, W, H, normalizar, desdePlantilla, acomodoLimpio, ranuraLimpia, nuevoId, crearCapa } from './camaras.js';
+import { PLANTILLAS, W, H, normalizar, desdePlantilla, acomodoLimpio, ranuraLimpia, nuevoId, crearCapa, pruebaVigente } from './camaras.js';
 import { preguntar, FaltaClave } from './obs-puente.js';
 import { VERSION_CAMARAS } from './camaras-obs.js';
 const VIEJA = 'La fuente “Cámaras” de OBS tiene una versión anterior de la página. En OBS: clic derecho en la fuente “Cámaras” → Propiedades → Actualizar caché de la página actual.';
@@ -186,9 +186,9 @@ $('borrar').onclick = async () => {
   todo(); changed();
 };
 
-// La prueba se queda en la transmisión (con su marco y fondo) hasta que alguien elija un acomodo en la cabina,
+// La prueba se queda en la transmisión (con su marco y fondo) hasta 20 minutos, o hasta que alguien elija un acomodo en la cabina,
 // o se quita aquí.
-function pintaQuitarPrueba(design) { $('quitarPrueba').hidden = !normalizar(design?.camaras).prueba?.acomodo; }
+function pintaQuitarPrueba(design) { $('quitarPrueba').hidden = !pruebaVigente(normalizar(design?.camaras).prueba); }
 $('quitarPrueba').onclick = async () => {
   try {
     const fresco = (await loadRoom(room))?.design || {};
@@ -212,7 +212,7 @@ $('probar').onclick = async () => {
     await saveDesign(room, { ...fresco, camaras: camGuardado });
     disenoGuardado = { ...fresco, camaras: camGuardado };
     pintaQuitarPrueba(disenoGuardado);
-    msg.textContent = 'Listo: OBS debe estar acomodándose. La prueba (con su marco) se queda en la transmisión hasta que elijas un acomodo en la cabina o presiones “Quitar la prueba”.';
+    msg.textContent = 'Listo: OBS debe estar acomodándose. La prueba (con su marco) se queda en la transmisión hasta que elijas un acomodo en la cabina, presiones “Quitar la prueba” o pasen 20 minutos (se quita sola).';
     if (!demo) setTimeout(async () => {
       try {
         const e = await pregunta('estado');
@@ -471,7 +471,9 @@ let modo = esCompleto() ? 'experto' : 'pasos';
 let paso = 1, pasoListo = { 1: false }, fuentesObs = null;
 const PASOS = ['Conectar OBS', 'Tus cámaras', 'Cómo se ven', 'Ajustar', 'Guardar'];
 const h = (tag, attrs, ...hijos) => el(tag, attrs, ...hijos);
+// html(): solo para textos fijos de esta página. Todo lo que venga de OBS o de lo que escribe la gente pasa por esc().
 const html = (tag, attrs, texto) => { const n = el(tag, attrs); n.innerHTML = texto; return n; };
+const esc = s => String(s ?? '').replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
 $('modoCam').addEventListener('click', e => { const b = e.target.closest('[data-modo]'); if (b) ponerModoGlobal(b.dataset.modo === 'experto'); });
 addEventListener('modo', e => verModo(e.detail.completo ? 'experto' : 'pasos'));
 function verModo(m) {
@@ -576,7 +578,7 @@ function paso2(c) {
     const fueraMarcadas = fuentesObs.enEscena ? fuentesObs.lista.filter(f => f.marcada && !fuentesObs.enEscena.has(f.obs)) : [];
     $('avisoEscena')?.remove();
     if (fueraMarcadas.length) lista.after(html('p', { class: 'aviso-paso', id: 'avisoEscena' },
-      `Para acomodarlas juntas, todas tienen que estar en la escena al aire (<b>${fuentesObs.escena}</b>). En OBS, en esa escena: <b>+</b> → el tipo de tu cámara → <b>Agregar existente</b> → ${fueraMarcadas.map(f => '<b>' + f.obs + '</b>').join(', ')}. Es la misma cámara, no una copia.`));
+      `Para acomodarlas juntas, todas tienen que estar en la escena al aire (<b>${esc(fuentesObs.escena)}</b>). En OBS, en esa escena: <b>+</b> → el tipo de tu cámara → <b>Agregar existente</b> → ${fueraMarcadas.map(f => '<b>' + esc(f.obs) + '</b>').join(', ')}. Es la misma cámara, no una copia.`));
   };
   c.append(lista); pinta();
   const mano = h('input', { class: 'campo', placeholder: 'Nombre exacto de la fuente en OBS' });
@@ -657,7 +659,7 @@ function paso5(c) {
   c.append(h('h2', { text: 'Guarda y listo' }), h('p', { class: 'ayuda', text: 'Estos serán los botones de la fila Cámaras en la cabina. Puedes cambiarles el nombre:' }));
   cam.acomodos.forEach(a => { const i = h('input', { class: 'campo', value: a.nombre, maxlength: 40 }); i.oninput = () => { a.nombre = i.value.slice(0, 40) || 'Acomodo'; changed(); }; c.append(i); });
   const listo = h('div', { class: 'paso-caja', hidden: JSON.stringify(cam) !== savedJson || !cam.acomodos.length });
-  listo.append(html('p', {}, `<b>¡Listo!</b> En la cabina, abajo del video, está la fila <b>Cámaras</b> con: ${cam.acomodos.map(a => '<b>' + a.nombre + '</b>').join(', ')}. Un clic y OBS acomoda las cámaras.`),
+  listo.append(html('p', {}, `<b>¡Listo!</b> En la cabina, abajo del video, está la fila <b>Cámaras</b> con: ${cam.acomodos.map(a => '<b>' + esc(a.nombre) + '</b>').join(', ')}. Un clic y OBS acomoda las cámaras.`),
     h('a', { class: 'btn btn-sec', href: withDemo('/control', { sala: qs.get('sala') }), text: 'Ir a la cabina' }));
   c.append(h('button', { type: 'button', class: 'btn btn-primario btn-bloque', text: 'Guardar', disabled: readOnly || JSON.stringify(cam) === savedJson,
     onclick: async () => { await $('btnSave').onclick(); pintaPasos(); } }), listo,

@@ -138,6 +138,8 @@ if (control) atender(roomId(), qs.get('clave') || '', async (tipo, datos) => {
 const quienSoy = Math.random().toString(36).slice(2, 10);
 const eco = () => ({ de: quienSoy, tipo: modoCam ? 'camaras' : 'obs', solo: qs.get('solo') || '', version: VERSION_APP, rev: last?.rev || 0 });
 if (!qs.has('preview') && !qs.has('practica') && !modoGuia) anunciar(roomId(), { tipo: modoCam ? 'camaras' : 'obs', solo: qs.get('solo') || '' }, eco);
+// La prueba de Diseño → Cámaras caduca sola: se revisa cada medio minuto.
+if (capaCam) setInterval(camarasAlAire, 30000);
 subscribe(roomId(), state => { last = state; show(state); camarasAlAire(); }, design => {
   camaras = normalizar(design.camaras);
   layers?.setDesign(design.layers || {});

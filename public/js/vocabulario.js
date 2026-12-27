@@ -101,9 +101,11 @@ function corregir(w, voc) {
 let cargado = null;
 // En el navegador: la Biblia y los cantos base (se guardan en el navegador después de la primera vez).
 export function cargarVocabulario() {
+  let himnos = [];
   return cargado ??= Promise.all([
     fetch('/data/rv1909.json').then(r => r.json()).then(b => b.books.flatMap(x => x.chapters.flat())),
     ...['himnario', 'coros'].map(f => fetch(`/data/catalogo-base/${f}.json`).then(r => r.json())
+      .then(l => { if (f === 'himnario') himnos = l.map(s => ({ numero: s.number, titulo: s.title })); return l; })
       .then(l => l.map(s => (s.sections || []).map(x => (x.lines || []).join(' ')).join(' ') + ' ' + s.title)))
-  ]).then(partes => crearVocabulario(partes.flat())).catch(() => { cargado = null; return null; });
+  ]).then(partes => Object.assign(crearVocabulario(partes.flat()), { himnos })).catch(() => { cargado = null; return null; });
 }

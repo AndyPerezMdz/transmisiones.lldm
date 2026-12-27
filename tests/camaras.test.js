@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { transformar, desdeTransform, normalizar, desdePlantilla, acomodoActivo, mezclar, vista } from '../public/js/camaras.js';
+import { transformar, desdeTransform, normalizar, desdePlantilla, acomodoActivo, mezclar, vista, PRUEBA_DURA } from '../public/js/camaras.js';
 
 test('una cámara 16:9 en una ranura angosta se recorta a los lados, sin deformarse', () => {
   const t = transformar({ x: 0, y: 0, w: 960, h: 1080, zoom: 1, fx: 0.5, fy: 0.5 }, { w: 1280, h: 720 });
@@ -55,8 +55,11 @@ test('el acomodo al aire es el último elegido: cabina o "Probar en OBS"', () =>
   const c = normalizar({ acomodos: [{ id: 'a1', nombre: 'Uno', ranuras: [] }, { id: 'a2', nombre: 'Dos', ranuras: [] }] });
   assert.equal(acomodoActivo({ camaras: { acomodo: 'a2', at: 10 } }, c).acomodo.nombre, 'Dos');
   c.prueba = { at: 20, acomodo: { id: 'p', nombre: 'Prueba', ranuras: [] } };
-  assert.equal(acomodoActivo({ camaras: { acomodo: 'a2', at: 10 } }, c).acomodo.nombre, 'Prueba');
-  assert.equal(acomodoActivo({ camaras: { acomodo: 'a1', at: 30 } }, c).acomodo.nombre, 'Uno');
+  assert.equal(acomodoActivo({ camaras: { acomodo: 'a2', at: 10 } }, c, 1000).acomodo.nombre, 'Prueba');
+  assert.equal(acomodoActivo({ camaras: { acomodo: 'a1', at: 30 } }, c, 1000).acomodo.nombre, 'Uno');
+  // La prueba se apaga sola a los 20 minutos: vuelve lo de la cabina (o nada).
+  assert.equal(acomodoActivo({ camaras: { acomodo: 'a2', at: 10 } }, c, 20 + PRUEBA_DURA).acomodo.nombre, 'Dos');
+  assert.equal(acomodoActivo({}, c, 20 + PRUEBA_DURA), null);
   assert.equal(acomodoActivo({}, normalizar(null)), null);
 });
 

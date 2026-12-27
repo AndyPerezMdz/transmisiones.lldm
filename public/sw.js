@@ -13,17 +13,29 @@ self.addEventListener('activate', e => e.waitUntil((async () => {
 // Al cerrar sesión se borra la copia de los datos de la base.
 self.addEventListener('message', e => { if (e.data === 'olvidar-datos') e.waitUntil(caches.delete(DATOS)); });
 
-async function redPrimero(req, cache, clave = req) {
+// Red primero, pero sin quedarse esperando: con un wifi "conectado" pero sin internet (pasa mucho en el templo)
+// el navegador tarda muchísimo en rendirse. Si en unos segundos no contesta y hay copia guardada, se usa la copia
+// (y lo que llegue después de la red se guarda para la próxima).
+async function redPrimero(req, cache, clave = req, espera = 4000) {
   const c = await caches.open(cache);
-  try {
-    const res = await fetch(req);
+  const red = fetch(req).then(res => {
     if (res.ok && res.type !== 'opaque') c.put(clave, res.clone()).catch(() => {});
     return res;
+  });
+  red.catch(() => {}); // si ya se contestó con la copia, que un fallo después no truene
+  const guardada = c.match(clave, { ignoreVary: true });
+  let reloj;
+  const tarde = new Promise(res => { reloj = setTimeout(res, espera, 'tarde'); });
+  try {
+    const r = await Promise.race([red, tarde]);
+    if (r !== 'tarde') return r;
+    const g = await guardada;
+    return g || await red;
   } catch (err) {
-    const guardada = await c.match(clave, { ignoreVary: true });
-    if (guardada) return guardada;
+    const g = await guardada;
+    if (g) return g;
     throw err;
-  }
+  } finally { clearTimeout(reloj); }
 }
 
 self.addEventListener('fetch', e => {
@@ -34,8 +46,8 @@ self.addEventListener('fetch', e => {
     if (url.pathname === '/sw.js') return;
     // La página se guarda sin su ?sala=…, para que abra con cualquier sala.
     const clave = req.mode === 'navigate' ? new Request(url.origin + url.pathname) : req;
-    e.respondWith(redPrimero(req, APP, clave));
+    e.respondWith(redPrimero(req, APP, clave, req.mode === 'navigate' ? 4000 : 8000));
   } else if (/\.supabase\.co$/.test(url.hostname) && url.pathname.startsWith('/rest/v1/')) {
-    e.respondWith(redPrimero(req, DATOS));
+    e.respondWith(redPrimero(req, DATOS, req, 5000));
   }
 });

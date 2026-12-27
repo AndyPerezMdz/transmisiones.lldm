@@ -30,9 +30,18 @@ export function anunciar(room, info, eco = () => ({})) {
   });
 }
 
+// Lo llama la página de Transmisión: cuenta a las cabinas de la sala cómo va el en vivo de YouTube
+// (estado, desde cuándo, salud de la señal, título). Nada secreto: ni clave ni permiso de Google.
+export function avisarYoutube(room) {
+  if (demo) { const bc = new BroadcastChannel(nombre(room)); return datos => bc.postMessage({ youtube: { ...datos, at: Date.now() } }); }
+  const ch = supa().then(sb => { const c = sb.channel(nombre(room)); c.subscribe(); return c; });
+  return datos => ch.then(c => c.send({ type: 'broadcast', event: 'youtube', payload: { ...datos, at: Date.now() } }));
+}
+
 // Lo llama la cabina: avisa con la lista de fuentes de OBS conectadas cada vez que cambia.
+// onYoutube(datos): cómo va el en vivo de YouTube (si alguien tiene abierta la página de Transmisión).
 // Devuelve ping(): pregunta a todas las fuentes y junta lo que contesten en ms milisegundos.
-export function vigilar(room, onCambio) {
+export function vigilar(room, onCambio, { onYoutube = () => {} } = {}) {
   const ecos = new Map(); // id del ping → lista de ecos
   const recibir = e => { if (e?.id && ecos.has(e.id)) ecos.get(e.id).push(e); };
   let mandarPing = () => {};
@@ -42,6 +51,7 @@ export function vigilar(room, onCambio) {
     const avisa = () => { for (const [k, v] of vistos) if (Date.now() - v.at > 8000) vistos.delete(k); onCambio([...vistos.values()]); };
     bc.onmessage = e => {
       if (e.data?.eco) return recibir(e.data.eco);
+      if (e.data?.youtube) return onYoutube(e.data.youtube);
       if (e.data?.id) { vistos.set(e.data.id, { ...e.data, at: Date.now() }); avisa(); }
     };
     bc.postMessage({ pregunta: true });
@@ -52,6 +62,7 @@ export function vigilar(room, onCambio) {
       const ch = sb.channel(nombre(room));
       ch.on('presence', { event: 'sync' }, () => onCambio(Object.values(ch.presenceState()).flat()))
         .on('broadcast', { event: 'eco' }, ({ payload }) => recibir(payload))
+        .on('broadcast', { event: 'youtube' }, ({ payload }) => onYoutube(payload || {}))
         .subscribe();
       return ch;
     });

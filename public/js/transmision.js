@@ -5,9 +5,11 @@ import { $, el, mountNav, toast, modal, withDemo } from './ui.js';
 import { leerDirecto, guardarDirecto } from './obs-directo.js';
 import { pedirObs } from './obs-control.js';
 import * as yt from './youtube.js';
+import { avisarYoutube } from './presencia.js';
 
 const room = roomId();
 const SEL_KEY = 'cabina-yt-envivo:' + room, PLANTILLA_KEY = 'cabina-yt-plantilla';
+const avisar = avisarYoutube(room); // la cabina ve si está EN VIVO
 let canal = null, stream = null, lista = [], sel = null, obsActivo = null, sondeo = null, ocupado = false;
 const ls = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
 const fechaHora = t => t ? new Date(t).toLocaleString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }) : 'sin hora';
@@ -20,7 +22,7 @@ function error(err) {
   if (err?.code === 'sin-sesion') {
     if (canal && !$('txReentrar').hidden) return; // ya se avisó
     if (!canal) pintaSesion();
-    else { $('txReentrar').hidden = false; $('txDetalle').textContent = 'Se venció el permiso de YouTube (dura una hora). El en vivo sigue normal; vuelve a entrar para poder terminarlo desde aquí.'; }
+    else { $('txReentrar').hidden = false; $('txDetalle').textContent = 'Se venció el permiso de YouTube (dura una hora). El en vivo sigue normal; vuelve a entrar para poder terminarlo desde aquí' + (lista.find(x => x.id === sel)?.terminarSolo ? ', o solo detén OBS: este en vivo termina solo.' : '.'); }
   }
   toast(err.message || String(err));
 }
@@ -86,7 +88,8 @@ function pintaElegido(e) {
   $('txSelTitulo').textContent = e ? e.titulo : 'Ningún en vivo elegido';
   $('txSelHora').textContent = e ? fechaHora(e.inicio) : 'Elige o programa uno en Preparación.';
   $('txSelFoto').style.backgroundImage = e?.foto ? `url("${e.foto}")` : '';
-  $('txSelChips').replaceChildren(...(e ? [el('span', { class: 'tx-chip' + (e.estado === 'live' ? ' vivo' : ''), text: ESTADO[e.estado] || e.estado }), el('span', { class: 'tx-chip', text: PRIV[e.privacidad] || e.privacidad })] : []));
+  $('txSelChips').replaceChildren(...(e ? [el('span', { class: 'tx-chip' + (e.estado === 'live' ? ' vivo' : ''), text: ESTADO[e.estado] || e.estado }), el('span', { class: 'tx-chip', text: PRIV[e.privacidad] || e.privacidad }),
+    e.terminarSolo ? el('span', { class: 'tx-chip', text: 'Termina solo al detener OBS', title: 'YouTube lo termina cuando OBS deja de mandar la señal' }) : null] : []));
 }
 // Cada paso de la preparación: palomita si ya está, y se abre el primero que falte.
 const pasos = {};
@@ -104,6 +107,7 @@ function llenarForm() {
   f.titulo.value = p.titulo || 'Culto · ' + d.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
   f.descripcion.value = p.descripcion || '';
   f.privacidad.value = p.privacidad || 'public';
+  f.terminarSolo.checked = p.terminarSolo !== false;
 }
 $('txForm').onsubmit = async e => {
   e.preventDefault();
@@ -113,10 +117,10 @@ $('txForm').onsubmit = async e => {
   ocupado = true; btn.disabled = true;
   try {
     stream ??= await yt.streamFijo();
-    const nuevo = await yt.programar({ titulo: f.titulo.value.trim(), descripcion: f.descripcion.value.trim(), inicio: f.inicio.value, privacidad: f.privacidad.value }, stream.id);
+    const nuevo = await yt.programar({ titulo: f.titulo.value.trim(), descripcion: f.descripcion.value.trim(), inicio: f.inicio.value, privacidad: f.privacidad.value, terminarSolo: f.terminarSolo.checked }, stream.id);
     const img = f.miniatura.files[0];
     if (img) await yt.miniatura(nuevo.id, img).catch(err => toast('El en vivo quedó, pero la miniatura no: ' + err.message, 'info'));
-    if (f.recordar.checked) ls.set(PLANTILLA_KEY, JSON.stringify({ titulo: f.titulo.value.replace(/·.*$/, '· ').trim() === 'Culto ·' ? '' : f.titulo.value.trim(), descripcion: f.descripcion.value.trim(), privacidad: f.privacidad.value }));
+    if (f.recordar.checked) ls.set(PLANTILLA_KEY, JSON.stringify({ terminarSolo: f.terminarSolo.checked, titulo: f.titulo.value.replace(/·.*$/, '· ').trim() === 'Culto ·' ? '' : f.titulo.value.trim(), descripcion: f.descripcion.value.trim(), privacidad: f.privacidad.value }));
     ls.set(SEL_KEY, nuevo.id);
     toast('Listo: el en vivo quedó programado en YouTube.', 'ok');
     $('txNuevoBox').open = false;
@@ -168,6 +172,8 @@ async function vivo() {
 const SALUD = { good: 'buena', ok: 'regular', bad: 'mala', noData: 'sin datos todavía' };
 function pintaVivo(e) {
   const est = $('txEstado'), det = $('txDetalle');
+  try { avisar({ estado: e?.estado === 'live' ? 'vivo' : e?.estado === 'complete' ? 'terminado' : stream?.estado === 'active' ? 'senal' : 'sin-senal',
+    empezo: e?.empezo || '', salud: stream?.salud || '', titulo: e?.titulo || '' }); } catch {}
   const salud = stream?.estado === 'active' ? stream.salud : 'none';
   $('txSalud').dataset.s = salud;
   $('txSaludTxt').textContent = 'Señal: ' + (salud === 'none' ? 'no llega' : SALUD[salud] || salud);
@@ -184,7 +190,7 @@ function pintaVivo(e) {
     est.dataset.e = 'vivo';
     const pinta = () => { est.textContent = 'EN VIVO · ' + dur(e.empezo || Date.now()); };
     pinta(); reloj = setInterval(pinta, 1000);
-    det.textContent = `${e.titulo}. Señal: ${SALUD[stream?.salud] || '—'}. Al terminar el culto, presiona Terminar en vivo.`;
+    det.textContent = `Señal: ${SALUD[stream?.salud] || '—'}. Al terminar el culto, presiona Terminar en vivo` + (e.terminarSolo ? ' (o solo detén OBS: este en vivo termina solo).' : '.');
   } else if (e.estado === 'complete') {
     est.dataset.e = 'nada'; est.textContent = 'Terminó'; det.textContent = 'Este en vivo ya terminó. Para el siguiente culto, programa uno nuevo.';
   } else if (llega) {

@@ -170,6 +170,7 @@
                   <select class="campo" name="privacidad"><option value="public">Público</option><option value="unlisted">No listado</option><option value="private">Privado</option></select>
                 </label>
                 <label class="etiqueta ancho">Miniatura (opcional)<input class="campo" name="miniatura" type="file" accept="image/jpeg,image/png"><span class="chico">JPG o PNG, 1280 × 720, menos de 2 MB (canal verificado).</span></label>
+                <label class="fila etiqueta ancho"><input type="checkbox" name="terminarSolo" checked> <span>Terminar solo cuando OBS deje de mandar la señal<small class="chico" style="display:block">Así basta con detener OBS al final, aunque se haya vencido el permiso de YouTube. Ojo: si se cae el internet de OBS un buen rato, YouTube también lo da por terminado.</small></span></label>
                 <label class="fila etiqueta ancho"><input type="checkbox" name="recordar" checked> Recordar título y descripción como plantilla</label>
                 <div class="ancho"><button class="btn btn-primario" type="submit" data-icon="calendario">Programar en YouTube</button></div>
               </form>

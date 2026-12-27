@@ -111,7 +111,7 @@ export async function saludStream(id) {
 
 const envivoDe = b => ({ id: b.id, titulo: b.snippet?.title || '', descripcion: b.snippet?.description || '', inicio: b.snippet?.scheduledStartTime || '',
   empezo: b.snippet?.actualStartTime || '', estado: b.status?.lifeCycleStatus || '', privacidad: b.status?.privacyStatus || '',
-  stream: b.contentDetails?.boundStreamId || '', foto: b.snippet?.thumbnails?.medium?.url || '' });
+  stream: b.contentDetails?.boundStreamId || '', foto: b.snippet?.thumbnails?.medium?.url || '', terminarSolo: !!b.contentDetails?.enableAutoStop });
 // Los en vivo programados y el que está al aire.
 export async function proximos() {
   if (demo) return falso.envivos.filter(e => e.estado !== 'complete').map(e => ({ ...e }));
@@ -125,15 +125,16 @@ export async function envivo(id) {
 }
 
 // Programa un en vivo y lo engancha a la transmisión fija. Empieza con el botón (no solo).
-export async function programar({ titulo, descripcion = '', inicio, privacidad = 'public' }, streamId) {
+// terminarSolo: YouTube termina el en vivo cuando OBS deja de mandar la señal (aunque se haya vencido el permiso de Google).
+export async function programar({ titulo, descripcion = '', inicio, privacidad = 'public', terminarSolo = true }, streamId) {
   if (demo) {
-    const e = { id: 'v' + (falso.envivos.length + 1), titulo, descripcion, inicio, empezo: '', estado: 'ready', privacidad, stream: streamId, foto: '' };
+    const e = { id: 'v' + (falso.envivos.length + 1), titulo, descripcion, inicio, empezo: '', estado: 'ready', privacidad, stream: streamId, foto: '', terminarSolo };
     falso.envivos.push(e); return { ...e };
   }
   const b = await api('liveBroadcasts', { method: 'POST', query: { part: 'snippet,status,contentDetails' },
     body: { snippet: { title: titulo.slice(0, 100), description: descripcion.slice(0, 4900), scheduledStartTime: new Date(inicio).toISOString() },
       status: { privacyStatus: privacidad, selfDeclaredMadeForKids: false },
-      contentDetails: { enableAutoStart: false, enableAutoStop: false, enableDvr: true, recordFromStart: true, monitorStream: { enableMonitorStream: false } } } });
+      contentDetails: { enableAutoStart: false, enableAutoStop: !!terminarSolo, enableDvr: true, recordFromStart: true, monitorStream: { enableMonitorStream: false } } } });
   const enganchado = await api('liveBroadcasts/bind', { method: 'POST', query: { id: b.id, part: 'id,snippet,status,contentDetails', streamId } });
   return envivoDe(enganchado);
 }

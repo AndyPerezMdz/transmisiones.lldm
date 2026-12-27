@@ -2,6 +2,12 @@
 // Para cada versión nueva: súbela en js/version.js (VERSION) y agrega aquí su entrada.
 // donde: en qué parte de la app está; ir: a qué página lleva el botón (se le agrega la sala abierta).
 export const NOVEDADES = [
+  { version: '1.11.0', fecha: '2026-12-27', titulo: 'Transmisión más tranquila', items: [
+    { icono: 'tv', titulo: 'Transmisión rediseñada', texto: 'El en vivo al frente (estado, calidad de la señal y botones grandes) y la preparación como lista de pendientes con palomitas.', donde: 'Cabina → menú ⋯ → Transmisión de YouTube', ir: '/transmision' },
+    { icono: 'aviso', titulo: 'EN VIVO en la cabina', texto: 'Junto al semáforo sale EN VIVO con el tiempo (o “YouTube: llega la señal”) mientras alguien tenga abierta la página de Transmisión.', donde: 'Cabina, arriba', ir: '/control' },
+    { icono: 'detener', titulo: 'Termina solo al detener OBS', texto: 'Los en vivo nuevos terminan solos cuando OBS deja de mandar la señal, aunque se haya vencido el permiso de YouTube (se puede apagar al programarlo).', donde: 'Transmisión → Programar uno nuevo', ir: '/transmision' },
+    { icono: 'texto', titulo: 'Manual con capturas nuevas', texto: 'Transmisión, Revisar el sistema, la barrita de avisos y los estilos ya salen en el manual.', donde: 'Menú ⋯ → Manual de usuario' }
+  ] },
   { version: '1.10.1', fecha: '2026-12-27', titulo: 'Quién transmite', items: [
     { icono: 'escudo', titulo: 'Papel Transmitir', texto: 'La transmisión de YouTube solo la ven los administradores y quien tenga el papel Transmitir. No se le da a nadie solo: un administrador lo marca en Equipo.', donde: 'Equipo → personas', ir: '/equipo' },
     { icono: 'salir', titulo: 'Salir de YouTube', texto: 'En Transmisión, “Salir de YouTube” cierra la cuenta del canal en esa computadora (y le quita el permiso a la app).', donde: 'Transmisión → Cuenta de YouTube', ir: '/transmision' }

@@ -737,7 +737,24 @@ let fuentesObs = 0, fuentes = [];
 const vig = vigilar(practica ? 'practica:' + room : room, lista => {
   fuentes = lista; fuentesObs = lista.filter(x => x.tipo === 'obs').length; fuentesCam = lista.filter(x => x.tipo === 'camaras').length;
   pintaSemaforo(); pintaCamaras();
-});
+}, { onYoutube: d => { ytAviso = d; ytVisto = Date.now(); pintaYt(); } });
+// En vivo de YouTube (lo cuenta la página de Transmisión si alguien la tiene abierta).
+let ytAviso = null, ytVisto = 0, ytReloj = null;
+const ytDur = desde => { const s = Math.max(0, Math.floor((Date.now() - new Date(desde)) / 1000)); return (s >= 3600 ? Math.floor(s / 3600) + ':' : '') + [Math.floor(s / 60) % 60, s % 60].map(n => String(n).padStart(2, '0')).join(':'); };
+function pintaYt() {
+  const c = $('ytChip'); if (!c) return;
+  const fresco = ytAviso && Date.now() - ytVisto < 30000;
+  c.hidden = !fresco || ytAviso.estado === 'terminado' || ytAviso.estado === 'sin-senal';
+  clearInterval(ytReloj);
+  if (c.hidden) return;
+  c.dataset.e = ytAviso.estado;
+  c.href = withDemo('/transmision', { sala: room });
+  const pinta = () => { c.textContent = ytAviso.estado === 'vivo' ? 'EN VIVO ' + ytDur(ytAviso.empezo || Date.now()) : 'YouTube: llega la señal'; };
+  pinta();
+  if (ytAviso.estado === 'vivo') ytReloj = setInterval(pinta, 1000);
+  c.title = (ytAviso.titulo ? ytAviso.titulo + ' · ' : '') + (ytAviso.estado === 'vivo' ? 'En vivo en YouTube' : 'YouTube recibe la señal; todavía no empieza') + '. Clic: abrir Transmisión.';
+}
+setInterval(pintaYt, 10000);
 function pintaSemaforo() {
   const set = (k, ok, txt, title) => { const n = document.querySelector(`#semaforo [data-s="${k}"]`); if (!n) return; n.dataset.ok = ok; n.textContent = txt; n.title = title; };
   const sync = $('navSala')?.dataset.sync;
@@ -1666,7 +1683,7 @@ if (practica) { $('practicaBar').hidden = false; document.body.classList.add('pr
   // Lo de la cabina va arriba en el menú ⋯ de la barra (debajo quedan manual, guía, tema y salir).
   const sep = document.createElement('div'); sep.className = 'menu-sep';
   nav.querySelector('.nav-menu .menu-pop')?.prepend($('btnSettings'), $('obsConfig'), $('previoToggle'), $('abrirRevision'), $('abrirNota'), $('irArranque'), $('irTransmision'), sep);
-  der.prepend($('reloj'), $('semaforo'));
+  der.prepend($('reloj'), $('semaforo'), $('ytChip'));
   extra.remove();
   document.body.classList.add('con-barra-cabina');
   pintaSemaforo();

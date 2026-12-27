@@ -657,3 +657,13 @@ body.solo-ver :is(.orden-pasos, #ordenEditar, #sigueFila .btn, #previoPoner) { p
 .directo-ip-ayuda { padding: 10px 12px; border-radius: 10px; background: var(--oro-suave); font-size: 13px; line-height: 1.45; }
 .directo-ip-ayuda ol { margin: 6px 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
 .directo-ip-ayuda[hidden] { display: none; }
+
+/* En vivo de YouTube, junto al semáforo */
+.yt-chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; font: 700 11.5px var(--sans); text-decoration: none; white-space: nowrap;
+  background: rgb(224 179 84 / .16); color: #e0b354; border: 1px solid rgb(224 179 84 / .35); }
+.yt-chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.yt-chip[data-e="vivo"] { background: #e5484d; color: #fff; border-color: #e5484d; }
+.yt-chip[data-e="vivo"]::before { animation: latir-yt 1.2s ease-in-out infinite; }
+@keyframes latir-yt { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .yt-chip::before { animation: none !important; } }
+@media (max-width: 700px) { .yt-chip { padding: 0 8px; font-size: 10.5px; } }

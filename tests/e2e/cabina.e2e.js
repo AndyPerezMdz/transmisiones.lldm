@@ -911,6 +911,9 @@ test('transmisión de YouTube: entrar, programar, poner la clave en OBS, mandar 
   assert.equal(obs.transmite, true);
   await p.click('#txEmpezar'); await p.click('dialog[open] button[value=ok]');
   await p.waitForFunction(() => /EN VIVO/.test(document.querySelector('#txEstado').textContent), null, { timeout: 8000 });
+  // La cabina ve que está EN VIVO (junto al semáforo), y el en vivo termina solo al detener OBS.
+  await cab.waitForFunction(() => /^EN VIVO \d/.test(document.querySelector('#ytChip:not([hidden])')?.textContent || ''), null, { timeout: 12000 });
+  assert.match(await p.textContent('#txSelChips'), /Termina solo al detener OBS/);
   await p.click('#txTerminar'); await p.click('dialog[open] button[value=ok]');
   await p.waitForFunction(() => /Terminó/.test(document.querySelector('#txEstado').textContent), null, { timeout: 8000 });
   assert.equal(obs.transmite, false, 'al terminar, OBS deja de mandar');

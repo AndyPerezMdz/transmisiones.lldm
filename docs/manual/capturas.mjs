@@ -88,8 +88,37 @@ const g = await ctx.newPage(); await g.setViewportSize({ width: 1280, height: 72
 await g.goto(B + '/overlay?sala=demo&demo&guia=1&preview=cam'); await g.waitForTimeout(1200);
 await foto(g, 'guia');
 await p.goto(B + '/control?sala=demo&demo'); await p.waitForFunction(() => window.simularVoz); await quitarDemo(p);
-await p.waitForSelector('#camFila:not([hidden])'); await p.click('#camBotones button'); await p.waitForTimeout(300);
+await p.waitForSelector('#camFila:not([hidden])'); await p.click('#camBotones [data-acomodo]'); await p.waitForTimeout(300);
 await p.evaluate(() => document.querySelectorAll('.toast, #toast').forEach(t => t.remove()));
 { const r = await p.locator('#camFila').boundingBox(); await foto(p, 'camaras-cabina', { clip: { x: r.x - 10, y: r.y - 50, width: r.width + 20, height: r.height + 100 } }); }
+
+// Mi perfil: estilos del sistema
+await p.goto(B + '/perfil?demo'); await p.waitForTimeout(1000); await quitarDemo(p);
+{ const r = await p.locator('#estiloSel').boundingBox(); await foto(p, 'estilos', { clip: { x: r.x - 12, y: r.y - 34, width: r.width + 24, height: r.height + 46 } }); }
+
+// Barrita de avisos y Revisar el sistema
+const fuenteObs = await ctx.newPage(); await fuenteObs.goto(B + '/overlay?sala=demo&demo'); // como si OBS estuviera abierto
+await p.goto(B + '/control?sala=demo&demo&salud'); await p.waitForFunction(() => window.simularVoz); await quitarDemo(p);
+await p.waitForSelector('#salud:not([hidden])', { timeout: 10000 });
+await p.evaluate(() => document.querySelectorAll('.toast, #toast').forEach(t => t.remove()));
+{ const r = await p.locator('#salud').boundingBox(); await foto(p, 'salud', { clip: { x: 0, y: 0, width: 1366, height: r.y + r.height + 12 } }); }
+await p.click('.nav-menu .menu-boton'); await p.click('#abrirRevision');
+await p.waitForFunction(() => !document.querySelector('#revCorrer').disabled && document.querySelectorAll('#revChecks .check').length > 3, null, { timeout: 20000 });
+// En la computadora de las capturas no hay micrófono: ese renglón no se enseña.
+await p.evaluate(() => { for (const li of document.querySelectorAll('#revChecks .check')) if (/Micrófono/.test(li.textContent)) li.remove(); document.querySelector('#revUltima').textContent = ''; });
+await foto(p, 'revision', { clip: await p.locator('#revisionDlg').boundingBox() });
+await p.keyboard.press('Escape');
+
+// Transmisión de YouTube (con el YouTube de mentira del modo de prueba)
+await p.goto(B + '/transmision?sala=demo&demo'); await p.waitForTimeout(800); await quitarDemo(p);
+await foto(p, 'youtube-entrar');
+await p.click('#txEntrar'); await p.waitForSelector('#txTablero:not([hidden])');
+await p.fill('#txForm [name=titulo]', 'Culto dominical · 3 de enero');
+await p.click('#txForm [type=submit]'); await p.waitForSelector('#txLista li.sel', { state: 'attached' });
+await p.evaluate(() => Object.assign(window.ytFalso.stream, { estado: 'active', salud: 'good' }));
+await p.waitForFunction(() => /recibe la señal/.test(document.querySelector('#txEstado').textContent), null, { timeout: 15000 });
+await p.evaluate(() => { document.querySelectorAll('.toast, #toast').forEach(t => t.remove()); scrollTo(0, 0); document.querySelector('#txPaso3').open = false; });
+await foto(p, 'youtube');
+
 await b.close();
 console.log('Capturas listas en', DIR);

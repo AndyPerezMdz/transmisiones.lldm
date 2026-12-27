@@ -691,3 +691,61 @@ test('modo Sencillo y Completo: se pregunta la primera vez y cada página enseñ
   assert.deepEqual(errores, []);
   await ctx.close();
 });
+
+test('sin internet: la cabina manda directo a OBS, los subtítulos salen y el resumen se arma', async t => {
+  const { obsFalso } = await import('./obs-falso.mjs');
+  const obs = obsFalso({ puerto: 4471, clave: 'secreta' });
+  t.after(() => obs.cerrar());
+  // Dos navegadores distintos (como dos computadoras): lo único que los une es el OBS.
+  const enObs = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  await enObs.addInitScript(() => { window.obsstudio = { pluginVersion: 'falso' }; });
+  const errObs = [];
+  // La fuente Cámaras trae la contraseña; los Gráficos (sin contraseña en su enlace) la toman de ahí.
+  const camFuente = await enObs.newPage(); camFuente.on('pageerror', e => errObs.push(e.message));
+  await camFuente.goto(BASE + '/overlay?sala=demo&demo&capa=camaras&clave=secreta&puerto=4471');
+  const ov = await enObs.newPage(); ov.on('pageerror', e => errObs.push(e.message));
+  await ov.goto(BASE + '/overlay?sala=demo&demo');
+
+  const { ctx, abrir, errores } = await nuevo();
+  t.after(() => Promise.all([ctx.close().catch(() => {}), enObs.close().catch(() => {})]));
+  const cab = await abrir(sala());
+  await cab.waitForFunction(() => window.simularVoz);
+  // Ajustes → conexión directa: probar, guardar.
+  await cab.click('.nav-menu .menu-boton'); await cab.click('#btnSettings');
+  await cab.check('input[name=directoOn]');
+  await cab.check('input[name=directoDonde][value=aqui]');
+  await cab.fill('input[name=directoClave]', 'mala');
+  await cab.fill('input[name=directoPuerto]', '4471');
+  await cab.click('#directoProbar');
+  await cab.waitForFunction(() => /contraseña no es/.test(document.querySelector('#directoEstado').textContent));
+  await cab.fill('input[name=directoClave]', 'secreta');
+  await cab.click('#directoProbar');
+  await cab.waitForFunction(() => /OBS contesta/.test(document.querySelector('#directoEstado').textContent));
+  assert.match(await cab.textContent('#directoEnlace'), /clave=secreta/);
+  await cab.click('#settingsForm button[value=save]');
+  await cab.waitForFunction(() => Object.keys(localStorage).some(k => k.startsWith('cabina-obs-directo:')));
+  assert.equal(await cab.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => k.startsWith('cabina-obs-directo:')))).clave), 'secreta');
+
+  await buscarYPoner(cab, 'h1');
+  await ov.waitForFunction(() => /Canto de prueba/.test([...document.querySelectorAll('.lt.on .lt-card')].map(x => x.textContent).join(' ')), null, { timeout: 15000 });
+  const evento = obs.ordenes.find(o => o.type === 'BroadcastCustomEvent');
+  assert.ok(evento, 'la cabina debió mandar el estado por OBS');
+  assert.doesNotMatch(JSON.stringify(evento.data), /secreta/, 'la contraseña no viaja dentro del estado');
+
+  // Subtítulos: se prenden en el menú de Sugerencias y salen en OBS.
+  await cab.click('#vozMenu .menu-boton'); await cab.click('#btnSubtitulos');
+  assert.equal(await cab.isVisible('#subtitulosBox'), true);
+  await cab.evaluate(() => window.simularVoz('y dijo el señor bienaventurados los que oyen'));
+  await ov.waitForFunction(() => document.querySelector('.subtitulos.on span')?.textContent.includes('bienaventurados'), null, { timeout: 8000 });
+  await cab.click('#subtitulosApagar');
+  await ov.waitForFunction(() => !document.querySelector('.subtitulos.on'), null, { timeout: 8000 });
+
+  // Resumen del culto.
+  await cab.click('#vozMenu .menu-boton'); await cab.click('#abrirResumen');
+  const texto = await cab.inputValue('#resumenTexto');
+  assert.match(texto, /\*Resumen del culto\*/);
+  assert.match(texto, /\*Himnos\*\n• Himno 1/);
+  assert.match(await cab.getAttribute('#resumenWhats', 'href'), /^https:\/\/wa\.me\/\?text=/);
+  assert.deepEqual([...errores, ...errObs], []);
+  await ctx.close(); await enObs.close();
+});

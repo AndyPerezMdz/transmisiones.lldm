@@ -2,7 +2,7 @@
 import { PIEZAS_OBS } from './render.js';
 import { demo, supa, qs, acceptInvites, myTeams, pickTeam, rememberTeam } from './db.js';
 import { $, el, toast, mountNav, themeButton, withDemo, absolute, modal } from './ui.js';
-import { textoRegistro, descargarTexto } from './registro.js';
+import { textoRegistro, descargarTexto, resumenRegistro, imprimirResumen } from './registro.js';
 
 function copyBox(url) {
   const copy = el('button', { class: 'btn btn-sec', type: 'button', text: 'Copiar' });
@@ -17,16 +17,33 @@ function copyBox(url) {
 const fechaCorta = f => new Date(f + 'T12:00').toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 function bloqueRegistros(room, sb, lista) {
   if (demo || !lista?.length) return null;
+  const leer = async fecha => {
+    const { data, error } = await sb.from('registros').select('datos').eq('room_id', room.id).eq('fecha', fecha).maybeSingle();
+    if (error || !data) { toast(error?.message || 'Ese registro ya no está.'); return null; }
+    return data.datos;
+  };
   const items = lista.map(r => {
     const b = el('button', { class: 'btn btn-sec', type: 'button', 'data-icon': 'bajar', 'data-icon-size': 14, text: fechaCorta(r.fecha) });
-    b.onclick = async () => {
-      const { data, error } = await sb.from('registros').select('datos').eq('room_id', room.id).eq('fecha', r.fecha).maybeSingle();
-      if (error || !data) return toast(error?.message || 'Ese registro ya no está.');
-      descargarTexto(textoRegistro(data.datos, { sala: room.name }), `culto-${r.fecha}.txt`);
-    };
-    return b;
+    b.onclick = async () => { const d = await leer(r.fecha); if (d) descargarTexto(textoRegistro(d, { sala: room.name }), `culto-${r.fecha}.txt`); };
+    const res = el('button', { class: 'btn btn-mini', type: 'button', 'data-icon': 'compartir', 'data-icon-size': 14, text: 'Resumen' });
+    res.onclick = async () => { const d = await leer(r.fecha); if (d) verResumen(resumenRegistro(d, { sala: room.name }), `Culto ${r.fecha} · ${room.name}`); };
+    return el('div', { class: 'fila registro-dia' }, b, res);
   });
   return el('div', { class: 'registros-lista' }, ...items);
+}
+
+// Resumen corto del culto para WhatsApp o PDF.
+function verResumen(texto, titulo) {
+  const area = el('textarea', { class: 'campo resumen-texto', rows: 14, spellcheck: 'false' }); area.value = texto;
+  const whats = el('a', { class: 'btn btn-sec', target: '_blank', rel: 'noopener', 'data-icon': 'enlace', 'data-icon-size': 15, text: 'Abrir en WhatsApp' });
+  const pinta = () => { whats.href = 'https://wa.me/?text=' + encodeURIComponent(area.value); };
+  area.addEventListener('input', pinta); pinta();
+  const copiar = el('button', { class: 'btn btn-primario', type: 'button', 'data-icon': 'copiar', 'data-icon-size': 15, text: 'Copiar', onclick: async () => {
+    try { await navigator.clipboard.writeText(area.value); toast('Resumen copiado.', 'ok'); } catch { area.select(); toast('Selecciónalo y cópialo con Ctrl + C.', 'info'); }
+  } });
+  const pdf = el('button', { class: 'btn btn-sec', type: 'button', 'data-icon': 'bajar', 'data-icon-size': 15, text: 'Guardar en PDF', onclick: () => imprimirResumen(area.value, titulo) });
+  ventana('Resumen del culto', el('p', { class: 'ayuda', text: 'Lo que se puso en pantalla, listo para mandar. Puedes corregirlo antes.' }), area,
+    el('div', { class: 'fila envuelve resumen-acciones' }, copiar, whats, pdf));
 }
 
 // Eliminar una sala (solo administradores). Se confirma escribiendo su nombre.

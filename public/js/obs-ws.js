@@ -6,7 +6,8 @@ async function sha256b64(texto) {
   return btoa(String.fromCharCode(...new Uint8Array(h)));
 }
 
-export function conectarObs({ puerto = 4455, clave = '', host = '127.0.0.1', onEstado = () => {} } = {}) {
+// eventos: qué avisos de OBS se quieren (1 = generales, donde llegan los CustomEvent); onEvento(tipo, datos).
+export function conectarObs({ puerto = 4455, clave = '', host = '127.0.0.1', onEstado = () => {}, eventos = 0, onEvento = () => {} } = {}) {
   let ws = null, listo = false, n = 0, reintento = null, cerrado = false, ultimoError = '', codigo = '';
   const pendientes = new Map();
   const estado = (e, extra) => { onEstado(e, extra); };
@@ -17,7 +18,7 @@ export function conectarObs({ puerto = 4455, clave = '', host = '127.0.0.1', onE
     ws.onmessage = async ev => {
       let m; try { m = JSON.parse(ev.data); } catch { return; }
       if (m.op === 0) { // Hello
-        const ident = { rpcVersion: 1, eventSubscriptions: 0 };
+        const ident = { rpcVersion: 1, eventSubscriptions: eventos };
         if (m.d.authentication) {
           if (!clave) { ultimoError = 'OBS pide contraseña y el enlace no la trae'; codigo = 'sin-clave'; estado('sin-clave'); ws.close(); return; }
           const { challenge, salt } = m.d.authentication;
@@ -25,6 +26,7 @@ export function conectarObs({ puerto = 4455, clave = '', host = '127.0.0.1', onE
         }
         ws.send(JSON.stringify({ op: 1, d: ident }));
       } else if (m.op === 2) { listo = true; ultimoError = ''; codigo = ''; estado('conectado'); }
+      else if (m.op === 5) { try { onEvento(m.d.eventType, m.d.eventData || {}); } catch (err) { console.warn(err); } }
       else if (m.op === 7) {
         const p = pendientes.get(m.d.requestId); if (!p) return;
         pendientes.delete(m.d.requestId);

@@ -60,12 +60,18 @@
               <button type="button" role="menuitem" id="btnMicTest" data-icon="mic" data-icon-size="16">Probar el micrófono</button>
               <button type="button" role="menuitem" id="abrirOido" data-icon="copiar" data-icon-size="16">Oído en otra laptop</button>
               <button type="button" role="menuitem" id="abrirRegistro" data-icon="texto" data-icon-size="16">Registro del culto</button>
+              <button type="button" role="menuitem" id="abrirResumen" data-icon="compartir" data-icon-size="16">Resumen del culto</button>
+              <button type="button" role="menuitemcheckbox" aria-checked="false" id="btnSubtitulos" data-icon="subtitulos" data-icon-size="16">Subtítulos en la transmisión</button>
             </div>
           </div>
         </div>
       </header>
       <div class="voz-estado">
         <p class="ayuda" id="micStatus">Presiona <b>Escuchar</b> y la cabina te irá sugiriendo las citas, himnos, coros y el tema que mencione.</p>
+        <div class="subtitulos-box" id="subtitulosBox" hidden>
+          <div class="fila"><b>Subtítulos en la transmisión</b><button type="button" class="btn btn-mini" id="subtitulosApagar">Apagar</button></div>
+          <span class="chico" id="subtitulosTexto">Salen en OBS mientras se escucha (con Escuchar o con el Oído).</span>
+        </div>
         <div class="mic-vivo" id="micNivelBox" hidden>
           <div class="fila"><span class="chico" id="micDevice"></span><div class="nivel"><div class="nivel-barra" id="micNivel"></div></div></div>
           <span class="mic-aviso" id="micAviso"></span>
@@ -280,6 +286,7 @@
     <div class="registro">
       <div><span class="chico" id="registroInfo">Todavía no hay nada.</span><span class="chico" id="registroNube"></span></div>
       <div class="fila envuelve">
+        <button type="button" class="btn btn-sec" id="regResumen" data-icon="compartir" data-icon-size="15">Resumen</button>
         <button type="button" class="btn btn-sec" id="regDescargar" data-icon="bajar" data-icon-size="15">Descargar</button>
         <button type="button" class="btn btn-mini" id="regBorrar">Empezar de nuevo</button>
       </div>
@@ -288,6 +295,21 @@
       <summary>Ver lo que se ha escuchado</summary>
       <div class="transcript" id="transcript" aria-live="polite"></div>
     </details>
+    <div class="dialogo-pie"><button class="btn btn-primario" type="button" data-cerrar>Listo</button></div>
+  </div>
+</dialog>
+
+<dialog id="resumenDlg">
+  <div class="dialogo">
+    <h2 class="titulo" style="font-size:22px">Resumen del culto</h2>
+    <p class="ayuda">Lo que se puso en pantalla hoy, listo para mandar por WhatsApp o guardar en PDF. Puedes corregirlo antes de mandarlo.</p>
+    <textarea class="campo resumen-texto" id="resumenTexto" rows="14" spellcheck="false"></textarea>
+    <div class="fila envuelve resumen-acciones">
+      <button type="button" class="btn btn-primario" id="resumenCopiar" data-icon="copiar" data-icon-size="15">Copiar</button>
+      <a class="btn btn-sec" id="resumenWhats" target="_blank" rel="noopener" data-icon="enlace" data-icon-size="15">Abrir en WhatsApp</a>
+      <button type="button" class="btn btn-sec" id="resumenCompartir" data-icon="compartir" data-icon-size="15" hidden>Compartir</button>
+      <button type="button" class="btn btn-sec" id="resumenPdf" data-icon="bajar" data-icon-size="15">Guardar en PDF</button>
+    </div>
     <div class="dialogo-pie"><button class="btn btn-primario" type="button" data-cerrar>Listo</button></div>
   </div>
 </dialog>
@@ -325,6 +347,39 @@
         <option value="es-ES">Español de España</option>
       </select>
     </label>
+    <label class="etiqueta">Subtítulos en la transmisión (se prenden en Sugerencias → … → Subtítulos)
+      <select class="campo" name="subtitulosLugar">
+        <option value="abajo">Abajo</option>
+        <option value="arriba">Arriba</option>
+      </select>
+    </label>
+    <div class="directo-opcion" id="directoOpcion">
+      <b>Sin internet: conexión directa con OBS</b>
+      <p class="ayuda">Si se va el internet, la cabina sigue mandando todo a OBS por la red de aquí (o dentro de la misma computadora). Se configura una vez en cada computadora de cabina.</p>
+      <label class="fila etiqueta"><input type="checkbox" name="directoOn"> Mandar también directo a OBS</label>
+      <div class="directo-campos">
+        <label class="fila etiqueta"><input type="radio" name="directoDonde" value="aqui"> OBS está en esta misma computadora</label>
+        <label class="fila etiqueta"><input type="radio" name="directoDonde" value="otra"> OBS está en otra computadora de la misma red (wifi o cable)</label>
+        <div class="fila envuelve directo-dir">
+          <label class="etiqueta directo-red">Dirección IP de la compu de OBS<input class="campo" name="directoHost" placeholder="192.168.1.20" inputmode="decimal" autocomplete="off"></label>
+          <label class="etiqueta directo-puerto">Puerto<input class="campo" name="directoPuerto" type="number" min="1" max="65535" placeholder="4455"></label>
+        </div>
+        <label class="etiqueta">Contraseña del servidor WebSocket de OBS
+          <input class="campo" name="directoClave" type="password" autocomplete="off" placeholder="Si OBS no pide contraseña, déjalo vacío">
+          <span class="chico">Se guarda solo en esta computadora: no se sube a la nube.</span>
+        </label>
+        <div class="fila envuelve"><button type="button" class="btn btn-sec" id="directoProbar" data-icon="enlace" data-icon-size="15">Probar</button><span class="chico" id="directoEstado"></span></div>
+        <details class="opcional">
+          <summary class="chico">Dónde está la dirección, la contraseña y qué hacer si no conecta</summary>
+          <ol class="chico directo-ayuda">
+            <li>En OBS: <b>Herramientas → Ajustes del servidor WebSocket</b>. Activa el servidor y da clic en <b>Mostrar información de conexión</b>: ahí salen la IP del servidor, el puerto y la contraseña.</li>
+            <li>Si OBS está en otra computadora, Chrome puede preguntar si dejas que la página use la red local: dale <b>Permitir</b>. Si dice que está bloqueado, en el candado de la barra de direcciones → <b>Configuración del sitio</b> → <b>Contenido no seguro</b> → <b>Permitir</b>, y recarga.</li>
+            <li>Las fuentes de OBS escuchan solas si ya tienes la fuente <b>Cámaras</b> (trae la contraseña). Si no, usa este enlace para la fuente de Gráficos (trae la contraseña: pégalo solo en OBS):</li>
+          </ol>
+          <code id="directoEnlace" class="chico"></code>
+        </details>
+      </div>
+    </div>
     <label class="fila etiqueta experto-opcion"><input type="checkbox" id="modoExperto"> Modo Completo: todas las herramientas (orden del culto, Previo, Mensaje, Libre, Para después) y menos explicaciones. Apagado es el modo Sencillo.</label>
     <div class="practica-opcion">
       <b>Modo práctica</b>

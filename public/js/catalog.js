@@ -10,6 +10,35 @@ const STOP = new Set(('a al ante bajo con contra de del desde el en entre hacia 
   + 'han como cual cuando donde este esta esto ese esa eso aquel').split(' '));
 const toWords = text => norm(text).replace(/[^a-z0-9ñ ]/g, ' ').split(/\s+/).filter(Boolean);
 
+// Coros completos: en el libro de coros el coro viene escrito una sola vez (casi siempre al final),
+// pero se canta después de cada estrofa. Aquí se repite: estrofa, coro, estrofa, coro…
+// No se mete coro después de partes que no son estrofa (Final, Coda, Introducción, Respuestas…),
+// ni entre dos mitades de la misma estrofa (Estrofa 1 Soprano y Alto / Estrofa 1 Tenor y Bajo),
+// ni si lo que sigue ya es un coro. Los himnos ya vienen completos y no se tocan.
+const ES_CORO = sec => sec.type === 'chorus' || /^(?:(?:primer|segundo|tercer)\s+)?coro\b/i.test(sec.label || '');
+const CORO_REPETIBLE = sec => ES_CORO(sec) && !/final|respuesta|amén|casilla/i.test(sec.label || '');
+const NO_ESTROFA = /^(?:final|solo final|coda|cierre|introducci|intro\b|puente|respuesta|secci[oó]n com|continuaci[oó]n com|lema|pregunta|campanas)|final de|texto alternativo/i;
+const numEstrofa = l => (/^(?:estrofa\s+)?(\d+)\b/i.exec(String(l || '').trim()) || [])[1] || null;
+export function coroCompleto(sections) {
+  sections = sections || [];
+  const primero = sections.find(CORO_REPETIBLE);
+  if (!primero) return sections;
+  const out = [];
+  let ultimo = null;
+  sections.forEach((sec, i) => {
+    out.push(sec);
+    if (ES_CORO(sec)) { if (CORO_REPETIBLE(sec)) ultimo = sec; return; }
+    if (NO_ESTROFA.test(String(sec.label || '').trim())) return;
+    const sig = sections[i + 1];
+    if (sig && ES_CORO(sig)) return;
+    const n = numEstrofa(sec.label);
+    if (sig && n && n === numEstrofa(sig.label) && !NO_ESTROFA.test(sig.label || '')) return;
+    const coro = ultimo || primero;
+    out.push({ type: 'chorus', label: coro.label || 'Coro', lines: [...coro.lines], repetido: true });
+  });
+  return out;
+}
+
 // Arma las diapositivas de un canto (también lo usa Cantos para la vista de cómo se ve en las TVs).
 const KIND_NAME = { hymn: 'Himno', coro: 'Coro' };
 export function diapositivasDeCanto(s) {
@@ -17,7 +46,7 @@ export function diapositivasDeCanto(s) {
   // la gente (ediciones, cantos importados). El número solo se ve en la cabina.
   const head = KIND_NAME[s.kind] || 'Canto';
   const slides = [{ header: head, title: s.title, lines: [] }];
-  for (const sec of s.sections || []) {
+  for (const sec of s.kind === 'coro' ? coroCompleto(s.sections) : s.sections || []) {
     const lines = sec.lines.filter(l => l.trim());
     if (!lines.length) continue;
     const size = Math.ceil(lines.length / Math.ceil(lines.length / MAX_LINES));

@@ -1,4 +1,5 @@
 // Oído: escucha en la computadora que tiene el micrófono y le manda el texto a la cabina.
+import './sin-red.js';
 import { demo, requireSession, roomId } from './db.js';
 import { loadRoom } from './live.js';
 import { createOidoLink } from './oido-link.js';

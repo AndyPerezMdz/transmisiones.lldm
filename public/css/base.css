@@ -178,6 +178,7 @@ code { font: 12.5px var(--mono); color: var(--oro-vivo); background: var(--campo
 .nav-sala[data-sync]::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 8px; vertical-align: 2px; background: #e0b354; }
 .nav-sala[data-sync="ok"]::before { background: #6fcf97; box-shadow: 0 0 0 3px rgb(111 207 151 / .15); }
 .nav-sala[data-sync="error"]::before { background: #e26464; }
+.nav-sala[data-sync="directo"]::before { background: #6fa8dc; box-shadow: 0 0 0 3px rgb(111 168 220 / .18); }
 @media (max-width: 1100px) { .nav-marca span { display: none; } .nav-links { gap: 22px; } }
 @media (max-width: 760px) {
   .nav-in { flex-wrap: wrap; height: auto; padding: 10px 14px 0; gap: 8px 12px; }
@@ -330,3 +331,8 @@ h3 { font: 800 11px/1.4 var(--sans); letter-spacing: .12em; }
   animation: toque-onda .6s cubic-bezier(.2, .7, .3, 1) forwards; }
 @keyframes toque-onda { from { scale: .1; opacity: .22; } to { scale: 1; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .apretado { scale: 1; } .suelto, .toque-onda { animation: none; } }
+
+/* Resumen del culto */
+.resumen-texto { width: 100%; font: 14px/1.5 ui-monospace, Consolas, monospace; resize: vertical; min-height: 220px; }
+.resumen-acciones { gap: 8px; }
+.registro-dia { gap: 4px; }

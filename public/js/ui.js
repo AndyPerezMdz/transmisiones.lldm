@@ -3,6 +3,7 @@ import { demo, supa, qs, myTeams, pickTeam, manualUrl } from './db.js';
 import { SUPABASE_URL } from '../config.js';
 import './errores.js';
 import './toque.js';
+import { olvidarDatosGuardados } from './sin-red.js';
 import { icon, hydrateIcons } from './icons.js';
 import { miPerfil, iniciarPreferencias } from './perfil-datos.js';
 import { esCompleto, yaEligio, ponerModo, aplicarModo, escucharModo } from './modo.js';
@@ -151,7 +152,7 @@ export function mountNav(active, { roomName = '' } = {}) {
     { id: 'equipo', n: 'Equipo', icon: 'personas', href: withDemo('/equipo', { sala }) }
   ];
   const salir = el('button', { type: 'button', class: 'nav-boton', title: 'Cerrar sesión', 'aria-label': 'Cerrar sesión' }, icon('salir', { size: 18 }));
-  salir.onclick = async () => { const sb = await supa(); await sb?.auth.signOut(); location.href = '/'; };
+  salir.onclick = async () => { const sb = await supa(); await sb?.auth.signOut(); olvidarDatosGuardados(); location.href = '/'; };
   const help = el('button', { type: 'button', class: 'nav-boton', id: 'navAyuda', title: 'Cómo se usa', 'aria-label': 'Cómo se usa' }, icon('ayuda', { size: 18 }));
   const manual = el('button', { type: 'button', class: 'nav-boton', title: 'Manual de usuario (PDF)', 'aria-label': 'Manual de usuario' }, icon('texto', { size: 17 }), el('span', { class: 'nav-manual', text: 'Manual' }));
   manual.onclick = async () => {

@@ -96,7 +96,8 @@ export const PIEZAS_OBS = [
   { id: 'expositor', name: 'Nombre', icon: 'usuario' },
   { id: 'logos', name: 'Logos fijos', icon: 'imagen' },
   { id: 'mensaje', name: 'Mensajes en pantalla completa', icon: 'texto' },
-  { id: 'marco', name: 'Marco de las cámaras', icon: 'camara' }
+  { id: 'marco', name: 'Marco de las cámaras', icon: 'camara' },
+  { id: 'subtitulos', name: 'Subtítulos', icon: 'subtitulos' }
 ];
 
 // Cada letrero arranca en un lugar distinto para que no se encimen cuando salen varios a la vez.

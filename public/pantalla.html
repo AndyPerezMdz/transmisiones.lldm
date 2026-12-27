@@ -20,7 +20,7 @@
 <div class="aviso" id="aviso">Arrastra esta ventana a la TV y presiona <b>F11</b> para pantalla completa.</div>
 <script type="module">
 import { subscribe } from '/js/live.js';
-import { roomId } from '/js/db.js';
+import { roomId, qs } from '/js/db.js';
 import { createScreen, applyScreenDesign, fitStage } from '/js/render.js';
 
 const stage = document.getElementById('stage');
@@ -34,7 +34,9 @@ let idle;
 const wake = () => { document.body.classList.remove('oculta-cursor'); clearTimeout(idle); idle = setTimeout(() => { document.body.classList.add('oculta-cursor'); aviso?.style.setProperty('opacity', '0'); }, 4000); };
 addEventListener('mousemove', wake); wake();
 
-subscribe(roomId(), state => screen.render(state), design => { applyScreenDesign(stage, design.screen); screen.refit(); });
+// Dentro de OBS también escucha lo que la cabina manda directo (sin internet).
+subscribe(roomId(), state => screen.render(state), design => { applyScreenDesign(stage, design.screen); screen.refit(); },
+  { obsLocal: { clave: qs.get('clave') || '', puerto: Number(qs.get('puerto')) || 0 } });
 screen.render({ item: null, index: 0, blank: false, theme: '' });
 </script>
 </body>

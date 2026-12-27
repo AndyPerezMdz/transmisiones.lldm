@@ -1,8 +1,11 @@
 // Sincroniza lo que está al aire y el diseño de cada sala.
 // - Misma computadora (cabina → TVs): BroadcastChannel, instantáneo y sin internet.
 // - Otras ventanas o programas (OBS, otra compu): Supabase Realtime.
+// - Dentro de OBS, además, lo que la cabina manda directo por el WebSocket de OBS (sirve sin internet, ver obs-directo.js).
 // Cada estado lleva "rev"; se aplica solo el más nuevo, venga de donde venga.
 import { demo, supa } from './db.js';
+import './sin-red.js';
+import { escucharObsLocal } from './obs-directo.js';
 
 const channelName = room => 'cabina-en-vivo:' + room;
 const DEMO_DESIGN_KEY = room => 'cabina-diseno:' + room;
@@ -78,7 +81,8 @@ export async function saveDesign(room, design) {
 }
 
 // previo: true → el estado llega solo de la vista previa de la cabina de esta computadora ("Previo", nunca sale al aire).
-export function subscribe(room, onState, onDesign = () => {}, { practica = false, previo = false } = {}) {
+// obsLocal: { clave, puerto } → dentro de OBS, también escucha lo que la cabina manda directo (sin internet).
+export function subscribe(room, onState, onDesign = () => {}, { practica = false, previo = false, obsLocal = null } = {}) {
   const local = practica ? 'practica:' : previo ? 'previo:' : null;
   let rev = -1, designJson = null;
   const apply = state => {
@@ -105,6 +109,7 @@ export function subscribe(room, onState, onDesign = () => {}, { practica = false
       bp.postMessage({ type: 'hello' });
     } else bc.postMessage({ type: 'hello' });
   }
+  if (obsLocal && !local) escucharObsLocal(room, apply, obsLocal);
   const refresh = () => loadRoom(room).then(r => { if (r) { applyDesign(r.design); if (!local) apply(r.state); } }).catch(() => {});
   refresh();
   if (!demo) {

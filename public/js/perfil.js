@@ -1,4 +1,5 @@
 // Mi perfil: nombre, foto, contraseña, sesiones y preferencias que siguen a la persona.
+import { olvidarDatosGuardados } from './sin-red.js';
 import { demo, supa, requireSession } from './db.js';
 import { $, toast, mountNav, modal, pintarAvatar } from './ui.js';
 import { ponerModo } from './modo.js';
@@ -104,7 +105,7 @@ $('salirOtras').onclick = async () => {
   toast(error ? error.message : 'Listo: solo sigues dentro en esta computadora.', error ? 'error' : 'ok');
 };
 $('salirAqui').onclick = async () => {
-  const sb = await supa(); await sb?.auth.signOut(); location.href = '/';
+  const sb = await supa(); await sb?.auth.signOut(); olvidarDatosGuardados(); location.href = '/';
 };
 
 // ---------- Preferencias ----------

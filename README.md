@@ -129,6 +129,20 @@ Arriba de la vista previa de la cabina se elige **Simulada** (el overlay sobre u
 
 Si el receptor (DJI) va a la laptop de la transmisión y la cabina se maneja en otra, abre en la del micrófono **`/oido?sala=…`** (el enlace viene en la sala y en la cabina, en *¿El micrófono está conectado en otra laptop?*). Presiona **Empezar a escuchar**: lo que reconozca le llega a la cabina como sugerencias por Supabase Realtime. No viaja audio, solo texto, y la cabina muestra el nivel del micrófono remoto y si se perdió la conexión.
 
+### Sin internet: conexión directa con OBS
+
+- **La app abre sin internet**: `public/sw.js` (service worker, solo en https) guarda las páginas, el código, la Biblia y lo último que se leyó de Supabase (solo lecturas `GET` de `/rest/v1/`). Siempre intenta la red primero, así que con internet se usa lo más nuevo. Al cerrar sesión se borra la copia de los datos.
+- **La cabina le habla directo a OBS** (`js/obs-directo.js`): en *Ajustes → Sin internet*, cada computadora de cabina guarda (solo en su `localStorage`, nunca en la base ni en el estado) dónde está OBS y la contraseña del WebSocket. Cada cambio se manda con `BroadcastCustomEvent`; OBS lo reparte a sus fuentes de Navegador, que escuchan con `escucharObsLocal` (solo dentro de OBS: `window.obsstudio`). El estado lleva `rev`, así que no importa si llega por la nube y por OBS a la vez.
+- **La contraseña en las fuentes**: la fuente *Cámaras* ya la trae en su enlace y la deja en el navegador de OBS (misma computadora) para que Gráficos y Letra también escuchen. Sin fuente Cámaras, el enlace de Gráficos con `&clave=` sale en los mismos Ajustes.
+- **OBS en otra computadora**: desde una página https, Chrome puede pedir permiso de red local o bloquear `ws://` a otra IP; se permite en *Configuración del sitio → Contenido no seguro*. En la misma computadora (`127.0.0.1`) no hace falta.
+- El punto de la sala se pone azul si no hay internet pero la conexión directa sí está.
+
+### Subtítulos, coros completos y resumen
+
+- **Subtítulos en la transmisión** (⋯ de Sugerencias): lo que se escucha aquí o en el Oído va en `state.subtitulos` (como mucho ~3 veces por segundo, se borra tras 4.5 s de silencio) y lo dibuja el overlay abajo o arriba (`settings.subtitulosLugar`). Pieza suelta para OBS: `?solo=subtitulos`.
+- **Coros completos**: en el libro de coros el coro viene una vez; `coroCompleto()` (`js/catalog.js`) lo repite después de cada estrofa (no después de Final, Coda, Introducción, Respuestas, ni entre dos mitades de la misma estrofa). Los himnos ya vienen completos.
+- **Resumen del culto**: `resumenRegistro()` (`js/registro.js`) arma el texto para WhatsApp (participantes, tema, himnos, coros, citas por punto, avisos); se copia, se abre en WhatsApp o se guarda en PDF con la ventana de impresión. En la cabina y en Salas → Registros.
+
 ### En vivo: semáforo, para después, registro y práctica
 
 - **Semáforo** (arriba del escenario): *OBS* se pone verde cuando hay al menos una fuente de Navegador de OBS abierta en esa sala; *Micrófono* cuando se está escuchando aquí o en el Oído; *Internet* cuando hay conexión.

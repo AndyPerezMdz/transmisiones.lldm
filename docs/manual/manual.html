@@ -196,6 +196,7 @@
     <li><b>Himnario</b> y <b>Coros</b> son pestañas; busca por número, título o un pedazo de letra.</li>
     <li>En la letra, deja <b>una línea en blanco</b> entre estrofas. Para nombrar una parte, escríbelo entre corchetes: <b>[Coro]</b>.</li>
     <li>A la derecha, <b>Así se ve en las TVs</b> se arma mientras escribes: revisa que cada estrofa quepa. Si trae muchos renglones, se parte sola.</li>
+    <li><b>Coros completos</b>: en los coros, el coro se escribe una sola vez y la cabina lo repite solo después de cada estrofa (estrofa, coro, estrofa, coro…), como se canta.</li>
     <li><b>Leer de una foto</b> saca la letra de una foto del himnario o de las hojas de una partitura.</li>
     <li><b>Importar</b> agrega muchos cantos de un archivo; también está el himnario y coros base.</li>
     <li>Lo que guardes aparece al instante en el buscador de la cabina.</li>
@@ -244,6 +245,13 @@
   <p>En la laptop de OBS: <b>Iniciar cámara virtual</b> y abre el enlace de <b>Cómo conectar OBS</b> (menú ⋯ de la cabina), eligiendo <b>OBS Virtual Camera</b>. En la cabina elige <b>OBS en vivo</b> arriba de la transmisión.</p>
   <h3>El Oído (micrófono en otra laptop)</h3>
   <p>En el ⋯ de Sugerencias, <b>Oído en otra laptop</b> → copia el enlace y ábrelo en Chrome en la laptop del micrófono; presiona <b>Empezar a escuchar</b>. Solo viaja el texto, no el audio.</p>
+  <h3>Sin internet: conexión directa con OBS</h3>
+  <p>Para que la transmisión siga si se va el internet, en cada computadora de cabina: menú ⋯ → <b>Ajustes de la sala</b> → <b>Sin internet: conexión directa con OBS</b>. Marca <b>Mandar también directo a OBS</b>, di si OBS está en esa misma computadora o en otra de la misma red (con su IP), escribe la contraseña del servidor WebSocket y presiona <b>Probar</b>. La IP, el puerto y la contraseña salen en OBS → Herramientas → Ajustes del servidor WebSocket → <b>Mostrar información de conexión</b>. La contraseña se queda solo en esa computadora.</p>
+  <p>Las fuentes de OBS escuchan solas si ya está la fuente <b>Cámaras</b>; si no, usa el enlace que aparece ahí mismo para la fuente de Gráficos. Con la conexión directa, el punto de la sala se pone <b>azul</b> cuando no hay internet pero OBS sí recibe. La app y lo último que se leyó de la nube quedan guardados en el navegador, así que también abren sin internet (la voz sí necesita internet).</p>
+  <h3>Subtítulos en la transmisión</h3>
+  <p>En el ⋯ de Sugerencias → <b>Subtítulos en la transmisión</b>: lo que se escucha (con Escuchar o con el Oído) sale abajo en OBS, dos renglones como mucho, y se borra solo tras unos segundos de silencio. Se apagan ahí mismo o con <b>Apagar</b>. Arriba o abajo se elige en Ajustes. Es transcripción automática: puede equivocarse.</p>
+  <h3>Resumen del culto</h3>
+  <p>En el ⋯ de Sugerencias → <b>Resumen del culto</b> (o en Registro del culto → <b>Resumen</b>): quién participó, el tema, los himnos, los coros y las citas (por punto del tema), listo para <b>Copiar</b>, <b>Abrir en WhatsApp</b> o <b>Guardar en PDF</b>. Los de otros días, en Salas → Registros → <b>Resumen</b>.</p>
 </section>
 
 <section class="seccion">
@@ -289,7 +297,8 @@
     <tr><th style="width:36%">Pasa esto</th><th>Haz esto</th></tr>
     <tr><td>En OBS no se ven los cambios nuevos (animaciones, diseño)</td><td>Clic derecho en la fuente de Navegador → Propiedades → <b>Actualizar caché de la página actual</b>. En la cabina, <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd>.</td></tr>
     <tr><td>Las cámaras de Iriun se congelan en OBS o salen negras en otra escena</td><td>Cierra lo que use la cámara (Chrome, Zoom…); en OBS, Desactivar/Activar la fuente; usa <b>una sola fuente por cámara</b> en todas las escenas (Agregar existente) y desmarca “Desactivar cuando no se muestre”.</td></tr>
-    <tr><td>El punto <b>Red</b> está rojo</td><td>Sin internet: las TVs de esta laptop siguen, pero OBS no recibe cambios. Al volver el internet se manda solo lo pendiente.</td></tr>
+    <tr><td>El punto <b>Red</b> está rojo</td><td>Sin internet: las TVs de esta laptop siguen, pero OBS no recibe cambios (salvo con la conexión directa, que lo pone azul). Al volver el internet se manda solo lo pendiente.</td></tr>
+    <tr><td>La conexión directa no conecta con OBS en otra computadora</td><td>Revisa la IP y que estén en la misma red. Si Chrome pregunta por la red local, <b>Permitir</b>; si dice bloqueado: candado → Configuración del sitio → <b>Contenido no seguro → Permitir</b>, y recarga.</td></tr>
     <tr><td>El micrófono no entiende o no oye</td><td>⋯ de Sugerencias → <b>Probar el micrófono</b>. Si grita y no entiende, baja la ganancia (que no llegue a lo rojo).</td></tr>
     <tr><td>Sale “Solo ver” o un botón no hace nada</td><td>Tu papel no lo permite: pídele a un administrador el papel en Equipo.</td></tr>
     <tr><td>Las cámaras no se mueven al elegir un acomodo</td><td>Diseño → Cámaras → <b>Revisar conexión</b>. Si no contesta, falta la fuente “Cámaras” en OBS; si dice que no se pudo conectar, revisa el servidor WebSocket y la contraseña del enlace. Revisa también que los nombres en <b>Cámaras de OBS</b> sean iguales a los de OBS.</td></tr>

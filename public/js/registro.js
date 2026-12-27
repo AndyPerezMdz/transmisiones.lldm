@@ -46,6 +46,54 @@ export function textoRegistro(r, { sala = '', practica = false } = {}) {
   return L.join('\r\n');
 }
 
+// Resumen corto para mandar por WhatsApp (los *asteriscos* salen en negritas allá).
+// Solo lo que se puso en pantalla, sin repetidos y en el orden en que salió.
+export function resumenRegistro(r, { sala = '' } = {}) {
+  r = { puestos: [], ...r };
+  const fecha = new Date(r.inicio || r.fecha + 'T12:00').toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const unicos = kind => [...new Map(r.puestos.filter(x => x.kind === kind).map(x => [x.label, x])).values()];
+  const L = ['*Resumen del culto*', fecha.charAt(0).toUpperCase() + fecha.slice(1) + (sala ? ' · ' + sala : '')];
+  if (r.puestos.length) {
+    const t0 = r.puestos[0].at, t1 = r.puestos.at(-1).at;
+    if (t1 - t0 > 5 * 60000) L.push(`De ${hora(t0)} a ${hora(t1)}`);
+  }
+  const bloque = (titulo, lista, fmt = x => x.label) => { if (lista.length) L.push('', `*${titulo}*`, ...lista.map(x => '• ' + fmt(x))); };
+  bloque('Participaron', unicos('expositor'));
+  bloque('Tema', unicos('theme'));
+  bloque('Himnos', unicos('hymn'));
+  bloque('Coros', unicos('coro'));
+  const citas = unicos('bible');
+  if (citas.some(x => x.punto)) {
+    L.push('', '*Citas*');
+    const puntos = [...new Set(citas.map(x => x.punto || ''))].sort((a, b) => (parseInt(a) || 999) - (parseInt(b) || 999));
+    for (const p of puntos) {
+      const de = citas.filter(x => (x.punto || '') === p).map(x => x.label);
+      L.push((p ? `Punto ${p}: ` : 'Otras: ') + de.join(', '));
+    }
+  } else bloque('Citas', citas);
+  bloque('Avisos', unicos('aviso'));
+  if (!r.puestos.length) L.push('', 'Todavía no se ha puesto nada en pantalla.');
+  return L.join('\n');
+}
+
+// Versión para imprimir o guardar en PDF (el navegador abre su ventana de impresión).
+export function imprimirResumen(texto, titulo = 'Resumen del culto') {
+  const esc = t => t.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+  const html = texto.split('\n').map(l => {
+    const t = esc(l).replace(/\*([^*]+)\*/g, '<b>$1</b>');
+    return !l.trim() ? '<div class="sep"></div>' : /^\*[^*]+\*$/.test(l.trim()) ? `<h2>${t}</h2>` : `<p>${t}</p>`;
+  }).join('');
+  const f = document.createElement('iframe');
+  f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+  f.srcdoc = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${esc(titulo)}</title><style>
+    @page { margin: 18mm; } body { font: 12pt/1.45 system-ui, sans-serif; color: #111; }
+    h2 { font-size: 13pt; margin: 0 0 4px; } h2:first-child { font-size: 18pt; }
+    p { margin: 0 0 2px; } .sep { height: 12px; } footer { margin-top: 24px; font-size: 9pt; color: #777; }
+  </style></head><body>${html}<footer>Hecho con Cabina en Vivo</footer></body></html>`;
+  f.onload = () => { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => f.remove(), 60000); };
+  document.body.append(f);
+}
+
 export function descargarTexto(texto, nombre) {
   const blob = new Blob(['﻿' + texto], { type: 'text/plain;charset=utf-8' });
   const a = document.createElement('a');

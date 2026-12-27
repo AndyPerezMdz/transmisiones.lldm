@@ -1,6 +1,7 @@
 // Cabina: escucha al expositor, sugiere lo que dijo y controla TVs y OBS.
 import { demo, requireSession, loadSongs, loadBible, roomId, qs, supa, miEquipo, puede } from './db.js';
-import { hoy, nuevoRegistro, textoRegistro, descargarTexto, juntar, subirRegistro } from './registro.js';
+import { hoy, nuevoRegistro, textoRegistro, descargarTexto, juntar, subirRegistro, resumenRegistro, imprimirResumen } from './registro.js';
+import { leerDirecto, guardarDirecto, crearEnvioDirecto, probarDirecto, hostDe, TEXTO_ESTADO } from './obs-directo.js';
 import { vigilar } from './presencia.js';
 import { createCatalog } from './catalog.js';
 import { createPublisher, loadRoom, subscribe } from './live.js';
@@ -21,7 +22,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const ICON_NAME = { bible: 'biblia', hymn: 'himno', coro: 'coro', theme: 'tema', mensaje: 'texto' };
 const kindIcon = (kind, size = 18) => icon(ICON_NAME[kind] || 'texto', { size });
 const KIND = { bible: 'Cita', hymn: 'Himno', coro: 'Coro', theme: 'Tema' };
-const DEFAULT_SETTINGS = { bannerSeconds: 25, speakerSeconds: 0, location: '', showBanner: true, voiceLang: 'es-MX' };
+const DEFAULT_SETTINGS = { bannerSeconds: 25, speakerSeconds: 0, location: '', showBanner: true, voiceLang: 'es-MX', subtitulosLugar: 'abajo' };
 
 const room = roomId();
 const practica = qs.has('practica');
@@ -31,7 +32,7 @@ const seen = new Map();
 let results = [], sel = 0;
 let state = { rev: 0, item: null, index: 0, blank: false, theme: '', tema: { subtema: '', puntos: [], punto: -1 }, letreros: {}, cola: [],
   speaker: { visible: false, tag: '', title: '', seq: 0, until: 0 }, speakers: [], cargos: [], avisos: [], orden: { pasos: [] },
-  settings: { ...DEFAULT_SETTINGS }, history: [] };
+  settings: { ...DEFAULT_SETTINGS }, history: [], subtitulos: { on: false, texto: '' } };
 
 let camCfg = normalizarCamaras(null), fuentesCam = 0; // acomodos de cámara (ver más abajo)
 
@@ -39,18 +40,39 @@ let camCfg = normalizarCamaras(null), fuentesCam = 0; // acomodos de cámara (ve
 const ago = t => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? 'ahora' : 'hace ' + Math.round(s / 60) + ' min'; };
 
 // ---------- estado y acciones ----------
+let sync = { status: '', message: '' };
+function pintaSync() {
+  const s = $('navSala');
+  if (!s) return;
+  const { status, message } = sync, directo = envioDirecto?.estado === 'conectado';
+  s.dataset.sync = status === 'error' && directo ? 'directo' : status;
+  s.title = status === 'ok' ? 'Conectado: la transmisión recibe los cambios' + (directo ? ' (y también directo a OBS)' : '')
+    : status === 'demo' ? 'Modo de prueba: solo esta computadora'
+    : status === 'practica' ? 'Modo práctica: no sale nada a la transmisión'
+    : directo ? 'Sin internet, pero OBS recibe los cambios por la conexión directa. Las demás computadoras se ponen al día cuando regrese.'
+    : 'Sin internet: las TVs de esta laptop siguen funcionando, pero OBS no recibe cambios. ' + (message || '')
+      + ' Para que OBS siga sin internet: Ajustes → Sin internet: conexión directa con OBS.';
+}
 const publisher = createPublisher(room, {
   practica,
   getState: () => state,
-  onSyncChange(status, message) {
-    const s = $('navSala');
-    if (!s) return;
-    s.dataset.sync = status;
-    s.title = status === 'ok' ? 'Conectado: la transmisión recibe los cambios' : status === 'demo' ? 'Modo de prueba: solo esta computadora'
-      : status === 'practica' ? 'Modo práctica: no sale nada a la transmisión'
-      : 'Sin internet: las TVs de esta laptop siguen funcionando, pero OBS no recibe cambios. ' + (message || '');
-  }
+  onSyncChange(status, message) { sync = { status, message }; pintaSync(); }
 });
+// Sin internet: además de la nube, todo se manda directo al OBS (configurado en Ajustes, solo en esta computadora).
+let directoAviso = '';
+const envioDirecto = practica ? null : crearEnvioDirecto(room, { getState: () => state, onEstado: e => {
+  pintaSync();
+  if ($('directoEstado') && $('settings').open) $('directoEstado').textContent = TEXTO_ESTADO[e] || '';
+  // Se avisa una vez si se pierde la conexión directa que sí estaba.
+  if (e === 'conectado') directoAviso = 'ok';
+  else if (directoAviso === 'ok' && e !== 'apagado') { directoAviso = 'perdida'; toast('Se perdió la conexión directa con OBS. Se reintenta sola.', 'info'); }
+} });
+envioDirecto?.configurar(leerDirecto(room));
+function publicar() {
+  state.rev = Math.max(state.rev + 1, Date.now());
+  publisher.publish(state);
+  envioDirecto?.enviar(state);
+}
 
 // Solo ver (sin el papel Cabina): la cabina muestra lo que está al aire, pero no cambia nada.
 let soloVer = false, remoto = null, avisoSoloVer = 0;
@@ -61,8 +83,7 @@ function commit() {
     if (Date.now() - avisoSoloVer > 4000) { avisoSoloVer = Date.now(); toast('Estás en Solo ver: tu papel no te deja poner cosas al aire.', 'info'); }
     return render();
   }
-  state.rev = Math.max(state.rev + 1, Date.now());
-  publisher.publish(state);
+  publicar();
   render();
 }
 
@@ -165,6 +186,7 @@ const actions = {
 // ---------- pintar ----------
 const KIND_LONG = { bible: 'Lectura', hymn: 'Himno', coro: 'Coro', theme: 'Tema del culto', mensaje: 'Mensaje en pantalla completa' };
 function render() {
+  pintaSubtitulos();
   const item = state.item;
   const est = $('estado');
   const soloLetreros = !item && LT_TIPOS.some(ltOn);
@@ -392,9 +414,10 @@ function startListening() {
     let interim = '';
     for (let i = e.resultIndex; i < e.results.length; i++) {
       const r = e.results[i];
-      if (r.isFinal) heard(r[0].transcript.trim()); else interim += r[0].transcript;
+      if (r.isFinal) { const t = r[0].transcript.trim(); heard(t); if (!micTest) subtitulo(t, true); } else interim += r[0].transcript;
     }
     interimEl.textContent = interim;
+    if (interim && !micTest) subtitulo(interim, false);
   };
   rec.onerror = e => {
     if (e.error === 'no-speech' || e.error === 'aborted') return;
@@ -445,14 +468,14 @@ function heard(text) {
   finalsEl.prepend(line);
   while (finalsEl.children.length > 40) finalsEl.lastChild.remove();
 }
-window.simularVoz = heard; // para probar sin micrófono desde la consola
+window.simularVoz = t => { heard(t); if (!micTest) subtitulo(t, true); }; // para probar sin micrófono desde la consola
 
 // ---------- Oído en otra computadora ----------
 // La laptop que tiene el micrófono abre /oido y manda aquí el texto que reconoce.
 let oidoVisto = 0, oidoNombre = '';
 const oido = createOidoLink(room, msg => {
-  if (msg.t === 'voz') heard(String(msg.text || '').slice(0, 500));
-  else if (msg.t === 'parcial') $('oidoParcial').textContent = String(msg.text || '').slice(-160);
+  if (msg.t === 'voz') { const t = String(msg.text || '').slice(0, 500); heard(t); subtitulo(t, true); }
+  else if (msg.t === 'parcial') { $('oidoParcial').textContent = String(msg.text || '').slice(-160); subtitulo(String(msg.text || '').slice(-300), false); }
   else if (msg.t === 'estado') {
     oidoVisto = msg.bye ? 0 : Date.now(); oidoNombre = msg.name || '';
     const box = $('oidoRemoto');
@@ -751,6 +774,72 @@ function activarSoloVer(inicial) {
 // Los menús ⋯ los abre y cierra ui.js (en todas las páginas).
 $('abrirOido').onclick = () => $('oidoDlg').showModal();
 $('abrirRegistro').onclick = () => $('registroDlg').showModal();
+
+// ---------- Resumen del culto (para WhatsApp o PDF) ----------
+const nombreSala = () => $('navSala')?.textContent || '';
+function abrirResumen() {
+  $('resumenTexto').value = resumenRegistro(registro, { sala: nombreSala() });
+  pintaResumen();
+  $('resumenCompartir').hidden = !navigator.share;
+  if ($('registroDlg').open) $('registroDlg').close();
+  $('resumenDlg').showModal();
+}
+function pintaResumen() { $('resumenWhats').href = 'https://wa.me/?text=' + encodeURIComponent($('resumenTexto').value); }
+$('abrirResumen').onclick = abrirResumen;
+$('regResumen').onclick = abrirResumen;
+$('resumenTexto').addEventListener('input', pintaResumen);
+$('resumenCopiar').onclick = async () => {
+  try { await navigator.clipboard.writeText($('resumenTexto').value); toast('Resumen copiado. Pégalo en WhatsApp.', 'ok'); }
+  catch { $('resumenTexto').select(); toast('Selecciónalo y cópialo con Ctrl + C.', 'info'); }
+};
+$('resumenCompartir').onclick = () => navigator.share({ title: 'Resumen del culto', text: $('resumenTexto').value }).catch(() => {});
+$('resumenPdf').onclick = () => imprimirResumen($('resumenTexto').value, `Culto ${registro.fecha}${nombreSala() ? ' · ' + nombreSala() : ''}`);
+
+// ---------- Subtítulos en la transmisión ----------
+// Lo que se escucha (con Escuchar o con el Oído) sale como subtítulo en OBS. Se manda seguido pero
+// sin saturar: como mucho unas 3 veces por segundo, y se borra solo tras unos segundos de silencio.
+let subFinales = [], subTimer = null, subBorrar = null, subUltimo = '';
+const SUB_MAX = 120;
+function recorta(t) {
+  t = t.replace(/\s+/g, ' ').trim();
+  if (t.length <= SUB_MAX) return t;
+  t = t.slice(-SUB_MAX);
+  const i = t.indexOf(' ');
+  return i > 0 && i < 30 ? t.slice(i + 1) : t;
+}
+function subtitulo(texto, final) {
+  if (!state.subtitulos?.on || soloVer) return;
+  if (final) { subFinales.push(texto); subFinales = subFinales.slice(-3); }
+  const t = recorta([...subFinales, final ? '' : texto].join(' '));
+  if (t === subUltimo) return;
+  subUltimo = t;
+  $('subtitulosTexto').textContent = t || 'Esperando voz…';
+  clearTimeout(subBorrar);
+  subBorrar = setTimeout(() => { subFinales = []; subUltimo = ''; mandarSub(''); $('subtitulosTexto').textContent = 'Esperando voz…'; }, 4500);
+  if (subTimer) return;
+  subTimer = setTimeout(() => { subTimer = null; mandarSub(subUltimo); }, 320);
+}
+function mandarSub(texto) {
+  if (!state.subtitulos?.on || state.subtitulos.texto === texto) return;
+  state.subtitulos = { ...state.subtitulos, texto };
+  publicar(); // sin volver a dibujar la cabina
+}
+function pintaSubtitulos() {
+  const on = !!state.subtitulos?.on;
+  $('btnSubtitulos').setAttribute('aria-checked', String(on));
+  $('btnSubtitulos').textContent = on ? 'Apagar los subtítulos' : 'Subtítulos en la transmisión';
+  $('subtitulosBox').hidden = !on;
+}
+function ponerSubtitulos(on) {
+  if (soloVer) return commit();
+  clearTimeout(subBorrar); subFinales = []; subUltimo = '';
+  state.subtitulos = { on, texto: '' };
+  $('subtitulosTexto').textContent = listening || oidoVisto ? 'Esperando voz…' : 'Salen en OBS mientras se escucha: presiona Escuchar (o usa el Oído en otra laptop).';
+  commit();
+  if (on) toast('Subtítulos encendidos: lo que se escuche sale en la transmisión.', 'ok');
+}
+$('btnSubtitulos').onclick = () => ponerSubtitulos(!state.subtitulos?.on);
+$('subtitulosApagar').onclick = () => ponerSubtitulos(false);
 for (const b of document.querySelectorAll('dialog [data-cerrar]')) b.onclick = () => b.closest('dialog').close();
 
 // ---------- mensaje en pantalla completa ----------
@@ -1148,6 +1237,15 @@ $('btnSettings').onclick = () => {
   form.showBanner.checked = s.showBanner !== false;
   form.voiceLang.value = s.voiceLang || 'es-MX';
   form.speakerSeconds.value = s.speakerSeconds ?? 0;
+  form.subtitulosLugar.value = s.subtitulosLugar || 'abajo';
+  const d = leerDirecto(room);
+  form.directoOn.checked = d.on;
+  form.directoDonde.value = d.donde;
+  form.directoHost.value = d.host || '';
+  form.directoPuerto.value = d.puerto || 4455;
+  form.directoClave.value = d.clave || '';
+  pintaDirecto();
+  $('directoEstado').textContent = d.on ? TEXTO_ESTADO[envioDirecto?.estado] || '' : '';
   $('urlObs').textContent = absolute('/overlay', { sala: room });
   $('urlTv').textContent = absolute('/pantalla', { sala: room });
   $('urlPiezas').replaceChildren(...PIEZAS_OBS.flatMap(p => [el('span', 'chico', p.name), el('code', '', absolute('/overlay', { sala: room, solo: p.id }))]));
@@ -1158,11 +1256,41 @@ dlg.addEventListener('close', () => {
   const secs = Math.max(0, Math.min(3600, parseInt(form.bannerSeconds.value, 10) || 0));
   const spSecs = Math.max(0, Math.min(3600, parseInt(form.speakerSeconds.value, 10) || 0));
   state.settings = { ...state.settings, location: form.location.value.trim().slice(0, 120), bannerSeconds: secs, speakerSeconds: spSecs,
-    showBanner: form.showBanner.checked, voiceLang: form.voiceLang.value };
+    showBanner: form.showBanner.checked, voiceLang: form.voiceLang.value, subtitulosLugar: form.subtitulosLugar.value === 'arriba' ? 'arriba' : 'abajo' };
+  const d = directoForm();
+  guardarDirecto(room, d);
+  envioDirecto?.configurar(d);
   if (!state.settings.showBanner) hideLetreros();
   commit();
   if (listening) { stopListening(); setTimeout(startListening, 400); }
 });
+
+// Conexión directa con OBS (sin internet): se guarda solo en esta computadora.
+function directoForm() {
+  return { on: form.directoOn.checked, donde: form.directoDonde.value === 'otra' ? 'otra' : 'aqui', host: form.directoHost.value.trim().slice(0, 120),
+    puerto: Math.max(1, Math.min(65535, parseInt(form.directoPuerto.value, 10) || 4455)), clave: form.directoClave.value };
+}
+function pintaDirecto() {
+  const d = directoForm();
+  $('directoOpcion').classList.toggle('apagado', !d.on);
+  $('directoOpcion').querySelector('.directo-red').hidden = d.donde !== 'otra';
+  const q = { sala: room };
+  if (d.clave) q.clave = d.clave;
+  if (d.puerto !== 4455) q.puerto = d.puerto;
+  $('directoEnlace').textContent = absolute('/overlay', q);
+}
+form.addEventListener('input', e => { if (e.target.name?.startsWith('directo')) pintaDirecto(); });
+form.addEventListener('change', e => { if (e.target.name?.startsWith('directo')) pintaDirecto(); });
+$('directoProbar').onclick = async () => {
+  const d = directoForm();
+  if (d.donde === 'otra' && !hostDe(d)) { $('directoEstado').textContent = 'Escribe la dirección IP de la computadora de OBS.'; return; }
+  $('directoProbar').disabled = true;
+  $('directoEstado').textContent = 'Probando…';
+  const r = await probarDirecto(d);
+  $('directoProbar').disabled = false;
+  $('directoEstado').textContent = r === 'conectado' ? 'Listo: OBS contesta. Guarda los ajustes para dejarlo prendido.'
+    : (TEXTO_ESTADO[r] || '') + (r === 'desconectado' && d.donde === 'otra' ? ' Si OBS está bien, puede ser el permiso de Chrome: abre la ayuda de abajo.' : '');
+};
 
 // ---------- ayuda ----------
 function setupGuide() {
@@ -1306,6 +1434,7 @@ if (practica) { $('practicaBar').hidden = false; document.body.classList.add('pr
       state.cargos ??= [];
       state.avisos ??= [];
       if (!Array.isArray(state.orden?.pasos)) state.orden = { pasos: [] };
+      state.subtitulos = { on: !!state.subtitulos?.on, texto: '' };
     }
     if (!practica && (saved?.team_id || demo)) {
       const eq = await miEquipo(saved.team_id).catch(() => null);

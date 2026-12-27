@@ -24,6 +24,9 @@ export function obsFalso({ puerto, clave }) {
       case 'GetSceneItemList': return { sceneItems: items.map(({ t, ...i }) => ({ ...i })) };
       case 'GetSceneItemTransform': return { sceneItemTransform: { ...it.t } };
       case 'SetSceneItemTransform': Object.assign(it.t, data.sceneItemTransform); return {};
+      case 'BroadcastCustomEvent': // como OBS: se reparte a todos los que pidieron avisos generales
+        for (const c of wss.clients) if (c.subs & 1) c.send(JSON.stringify({ op: 5, d: { eventType: 'CustomEvent', eventIntent: 1, eventData: data.eventData } }));
+        return {};
       case 'SetSceneItemEnabled': it.sceneItemEnabled = data.sceneItemEnabled; return {};
       default: throw new Error('No sé hacer ' + type);
     }
@@ -37,7 +40,7 @@ export function obsFalso({ puerto, clave }) {
       const m = JSON.parse(raw);
       if (m.op === 1) {
         if (m.d.authentication !== b64sha(b64sha(clave + salt) + challenge)) return ws.close(4009, 'Authentication failed');
-        ok = true; ws.send(JSON.stringify({ op: 2, d: { negotiatedRpcVersion: 1 } }));
+        ok = true; ws.subs = m.d.eventSubscriptions || 0; ws.send(JSON.stringify({ op: 2, d: { negotiatedRpcVersion: 1 } }));
       } else if (!ok) ws.close(4007);
       else if (m.op === 6) {
         const d = m.d;

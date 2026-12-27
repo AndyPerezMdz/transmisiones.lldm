@@ -607,3 +607,20 @@ body.con-previo .monitor-caja > .monitor.previo { width: calc(33% - 8px); flex: 
 
 /* Solo ver: el orden y lo que sigue se ven, pero no se tocan */
 body.solo-ver :is(.orden-pasos, #ordenEditar, #sigueFila .btn, #previoPoner) { pointer-events: none; opacity: .5; }
+
+/* Subtítulos encendidos (debajo del estado del micrófono) */
+.subtitulos-box { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 10px; background: var(--campo); border: 1px solid var(--oro); }
+.subtitulos-box .fila { justify-content: space-between; gap: 8px; }
+.subtitulos-box #subtitulosTexto { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+/* Ajustes: conexión directa con OBS (sin internet) */
+.directo-opcion { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 12px; background: var(--campo); border: 1px solid var(--borde); }
+.directo-opcion.apagado .directo-campos { display: none; }
+.directo-campos { display: flex; flex-direction: column; gap: 8px; }
+.directo-dir { gap: 10px; align-items: flex-end; }
+.directo-red { flex: 1 1 180px; min-width: 0; }
+.directo-puerto { flex: 0 1 110px; min-width: 0; }
+.directo-red[hidden] { display: none; }
+.directo-ayuda { margin: 6px 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+#directoEnlace { display: block; overflow-wrap: anywhere; }
+

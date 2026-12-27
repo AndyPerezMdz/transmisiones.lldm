@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 import { readFile } from 'node:fs/promises';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
+const { VERSION } = await import('../../public/js/version.js');
 const PORT = 5199, BASE = `http://127.0.0.1:${PORT}`;
 let server, browser;
 
@@ -20,12 +21,14 @@ after(async () => { await browser?.close(); server?.kill(); });
 
 // Contexto nuevo por prueba, con la guía de "primera vez" ya vista.
 // completo: con qué modo arranca (Sencillo o Completo); elegido: si ya se respondió la pregunta de la primera vez.
-async function nuevo(viewport = { width: 1366, height: 768 }, { completo = true, elegido = true } = {}) {
+// novedades: la versión de novedades que ya vio (por defecto la actual, para que no salga la ventana de "Lo nuevo").
+async function nuevo(viewport = { width: 1366, height: 768 }, { completo = true, elegido = true, novedades = VERSION } = {}) {
   const ctx = await browser.newContext({ viewport, acceptDownloads: true });
-  await ctx.addInitScript(([completo, elegido]) => { try {
+  await ctx.addInitScript(([completo, elegido, novedades]) => { try {
     localStorage.setItem('cabina-guia-vista', '1');
+    if (novedades && !localStorage.getItem('cabina-novedades-vista')) localStorage.setItem('cabina-novedades-vista', novedades);
     if (elegido) { localStorage.setItem('cabina-modo-elegido', '1'); if (!localStorage.getItem('cabina-experto')) localStorage.setItem('cabina-experto', JSON.stringify({ on: completo })); }
-  } catch {} }, [completo, elegido]);
+  } catch {} }, [completo, elegido, novedades]);
   const errores = [];
   const abrir = async ruta => {
     const p = await ctx.newPage();
@@ -816,5 +819,43 @@ test('estilo del sistema: se elige en Mi perfil, pone su tema y se queda en toda
   // Regresar al actual.
   await p.click('#estiloSel [data-estilo="actual"]');
   assert.equal(await p.evaluate(() => document.documentElement.dataset.estilo), undefined);
+  assert.deepEqual(errores, []);
+});
+
+test('novedades: quien ya usaba la app ve lo nuevo una vez; cada ventana enlaza a su parte del manual', async t => {
+  const { ctx, abrir, errores } = await nuevo(undefined, { novedades: '1.7.0' });
+  t.after(() => ctx.close().catch(() => {}));
+  const p = await abrir('/?demo');
+  await p.waitForSelector('dialog.novedades[open]', { timeout: 8000 });
+  const txt = await p.innerText('dialog.novedades');
+  assert.match(txt, new RegExp('versión ' + VERSION.replace(/\./g, '\\.')));
+  assert.match(txt, /Revisar el sistema y simulacro/);
+  assert.match(txt, /Conexión directa con OBS/);
+  assert.doesNotMatch(txt, /Modo Sencillo y modo Completo/, 'lo que ya había visto (1.7.0) no se repite');
+  // El enlace al manual va a su página.
+  await p.waitForFunction(() => /#page=\d+/.test(document.querySelector('dialog.novedades .manual-link')?.href || ''));
+  await p.click('dialog.novedades .btn-primario');
+  await p.waitForFunction(v => localStorage.getItem('cabina-novedades-vista') === v, VERSION);
+  await p.reload(); await p.waitForTimeout(3500);
+  assert.equal(await p.locator('dialog.novedades[open]').count(), 0, 'no vuelve a salir');
+  // Desde el menú: todas, con el número de versión.
+  await p.click('.nav-menu .menu-boton');
+  assert.match(await p.textContent('.nav-novedades'), new RegExp('v' + VERSION.replace(/\./g, '\\.')));
+  await p.click('.nav-novedades');
+  assert.match(await p.textContent('dialog.novedades[open]'), /Modo Sencillo y modo Completo/);
+  // Una ventana de la cabina lleva a su sección del manual (y el PDF viene dentro de la app).
+  const cab = await abrir(sala());
+  await cab.waitForFunction(() => window.simularVoz);
+  await cab.click('.nav-menu .menu-boton'); await cab.click('#abrirRevision');
+  await cab.waitForFunction(() => /#page=\d+/.test(document.querySelector('#revisionDlg .manual-link')?.href || ''));
+  const href = await cab.getAttribute('#revisionDlg .manual-link', 'href');
+  const paginas = JSON.parse(await readFile(new URL('../../public/manual/paginas.json', import.meta.url), 'utf8'));
+  assert.ok(href.endsWith('#page=' + paginas['Revisar el sistema (entre semana)']), href);
+  assert.equal((await fetch(BASE + '/manual/manual-cabina-en-vivo.pdf', { method: 'HEAD' })).status, 200);
+  // Quien entra por primera vez no la ve (para él todo es nuevo).
+  const nuevo2 = await browser.newContext();
+  const q = await nuevo2.newPage(); await q.goto(BASE + '/?demo'); await q.waitForTimeout(3000);
+  assert.equal(await q.locator('dialog.novedades[open]').count(), 0);
+  await nuevo2.close();
   assert.deepEqual(errores, []);
 });

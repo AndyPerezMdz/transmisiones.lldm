@@ -1,0 +1,25 @@
+// Lista de novedades (la usan la app y el manual). La más nueva va ARRIBA.
+// Para cada versión nueva: súbela en js/version.js (VERSION) y agrega aquí su entrada.
+// donde: en qué parte de la app está; ir: a qué página lleva el botón (se le agrega la sala abierta).
+export const NOVEDADES = [
+  { version: '1.9.0', fecha: '2026-12-27', titulo: 'El sistema se cuida solo', items: [
+    { icono: 'escudo', titulo: 'Revisar el sistema y simulacro', texto: 'Revisa internet, OBS, la conexión directa, el micrófono, los cantos y el respaldo sin poner nada en pantalla. El simulacro pone 30 segundos de prueba y confirma que todo llegó.', donde: 'Cabina → menú ⋯ → Revisar el sistema', ir: '/control' },
+    { icono: 'aviso', titulo: 'Barrita de avisos', texto: 'Arriba de la cabina aparece solo cuando algo falla: sin internet, OBS sin fuentes, versión vieja en OBS o el micrófono callado. Cada problema queda anotado con su hora.', donde: 'Cabina, arriba', ir: '/control' },
+    { icono: 'calendario', titulo: 'Historial del diseño', texto: 'Las últimas 40 veces que se guardó el diseño y quién lo hizo; regresas a cualquiera.', donde: 'Diseño → Historial (abajo)', ir: '/diseno' },
+    { icono: 'refrescar', titulo: 'Respaldos con un clic', texto: 'Cada copia semanal tiene Restaurar, y los administradores pueden hacer una copia cuando quieran.', donde: 'Equipo → Respaldos', ir: '/equipo' },
+    { icono: 'editar', titulo: 'Nota para el siguiente turno', texto: 'Quien abra la cabina después ve tu nota y lo que ya está listo (orden, tema, letreros).', donde: 'Cabina → menú ⋯', ir: '/control' },
+    { icono: 'play', titulo: 'Arranque de un clic', texto: 'Abre la cabina, la letra en la TV, el Oído y la imagen de OBS con un solo botón.', donde: 'Salas → Arranque', ir: '/arranque' },
+    { icono: 'paleta', titulo: 'Estilo del sistema', texto: 'Elige cómo se ve la app para ti: Actual, Noche y oro, Atril o Consola oscura.', donde: 'Mi perfil → Estilo del sistema', ir: '/perfil' },
+    { icono: 'texto', titulo: 'Manual en cada ventana', texto: 'Cada ventana trae un enlace a su parte del manual, y el manual siempre es el de la versión que usas.', donde: 'Abajo de cada ventana' }
+  ] },
+  { version: '1.8.0', fecha: '2026-12-27', titulo: 'Aunque se vaya el internet', items: [
+    { icono: 'enlace', titulo: 'Conexión directa con OBS', texto: 'Si se va el internet, la cabina sigue mandando todo a OBS por la red de aquí. La app también abre sin internet.', donde: 'Cabina → Ajustes de la sala → Sin internet', ir: '/control' },
+    { icono: 'subtitulos', titulo: 'Subtítulos en la transmisión', texto: 'Lo que se escucha sale como subtítulo en OBS. Su diseño y lugar se eligen como cualquier letrero.', donde: 'Cabina → ⋯ de Sugerencias → Subtítulos', ir: '/control' },
+    { icono: 'compartir', titulo: 'Resumen del culto', texto: 'Quién participó, el tema, himnos, coros y citas, listo para WhatsApp o PDF.', donde: 'Cabina → ⋯ de Sugerencias → Resumen del culto', ir: '/control' },
+    { icono: 'coro', titulo: 'Coros completos', texto: 'El coro se repite solo después de cada estrofa, como se canta.', donde: 'Al poner un coro' }
+  ] },
+  { version: '1.7.0', fecha: '2026-12-20', titulo: 'Sencillo o Completo', items: [
+    { icono: 'capas', titulo: 'Modo Sencillo y modo Completo', texto: 'Sencillo enseña lo necesario con todo explicado; Completo, todas las herramientas.', donde: 'Menú ⋯ → Cambiar de modo' },
+    { icono: 'camara', titulo: 'Cámaras: acomodos, marcos y guía', texto: 'Arma acomodos de cámaras (lado a lado, recuadro…) y la cabina mueve las cámaras en OBS con un botón.', donde: 'Diseño → Cámaras', ir: '/camaras' }
+  ] }
+];

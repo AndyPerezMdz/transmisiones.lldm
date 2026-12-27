@@ -1,5 +1,7 @@
 // Piezas de interfaz compartidas: tema claro/oscuro, barra de navegación y avisos.
-import { demo, supa, qs, myTeams, pickTeam, manualUrl } from './db.js';
+import { demo, supa, qs, myTeams, pickTeam, MANUAL_RUTA } from './db.js';
+import { VERSION } from './version.js';
+import { mostrarNovedades, revisarNovedades } from './novedades.js';
 import { SUPABASE_URL } from '../config.js';
 import './errores.js';
 import './toque.js';
@@ -156,12 +158,10 @@ export function mountNav(active, { roomName = '' } = {}) {
   salir.onclick = async () => { const sb = await supa(); await sb?.auth.signOut(); olvidarDatosGuardados(); location.href = '/'; };
   const help = el('button', { type: 'button', class: 'nav-boton', id: 'navAyuda', title: 'Cómo se usa', 'aria-label': 'Cómo se usa' }, icon('ayuda', { size: 18 }));
   const manual = el('button', { type: 'button', class: 'nav-boton', title: 'Manual de usuario (PDF)', 'aria-label': 'Manual de usuario' }, icon('texto', { size: 17 }), el('span', { class: 'nav-manual', text: 'Manual' }));
-  manual.onclick = async () => {
-    // La pestaña se abre antes de pedir el enlace para que el navegador no la bloquee.
-    const w = window.open('', '_blank');
-    try { const url = await manualUrl(); if (w) w.location = url; else location.href = url; }
-    catch (err) { w?.close(); toast(err.message, 'info'); }
-  };
+  manual.onclick = () => { window.open(MANUAL_RUTA + '?v=' + VERSION, '_blank', 'noopener'); };
+  const novedades = el('button', { type: 'button', class: 'nav-boton nav-novedades', title: 'Novedades', 'aria-label': 'Novedades' },
+    icon('aviso', { size: 17 }), el('span', { text: 'Novedades' }), el('small', { class: 'nav-version', text: 'v' + VERSION }));
+  novedades.onclick = () => mostrarNovedades({ todas: true });
   help.hidden = true;
   // Mi perfil: la inicial (o la foto) de quien tiene la sesión abierta.
   const perfil = el('a', { class: 'nav-boton nav-perfil' + (active === 'perfil' ? ' activo' : ''), href: withDemo('/perfil'), title: 'Mi perfil', 'aria-label': 'Mi perfil' },
@@ -170,7 +170,7 @@ export function mountNav(active, { roomName = '' } = {}) {
   // Lo que se usa poco va en el menú ⋯: manual, guía, tema claro u oscuro y salir.
   const menu = el('div', { class: 'menu nav-menu' },
     el('button', { type: 'button', class: 'menu-boton', 'aria-haspopup': 'true', 'aria-expanded': 'false', 'aria-label': 'Más opciones', title: 'Más opciones', 'data-icon': 'mas-opciones', 'data-icon-size': 18 }),
-    el('div', { class: 'menu-pop', role: 'menu', hidden: true }, manual, help, modoButton(), themeButton(), demo ? null : salir));
+    el('div', { class: 'menu-pop', role: 'menu', hidden: true }, manual, novedades, help, modoButton(), themeButton(), demo ? null : salir));
   const sala_ = sala ? el('span', { class: 'nav-sala', id: 'navSala', text: roomName || '…' }) : el('span', { class: 'nav-sala', id: 'navSala', hidden: true });
   const linkList = () => el('nav', { class: 'nav-links' }, links.map(l => el('a', { href: l.href, class: l.id === active ? 'activo' : null },
     icon(l.icon, { size: 16 }), el('span', { text: l.n }))));
@@ -186,6 +186,7 @@ export function mountNav(active, { roomName = '' } = {}) {
   iniciarPreferencias();
   aplicarModo(); escucharModo();
   setTimeout(() => elegirModo(), 700);
+  revisarNovedades();
   marcarDesliz(header.querySelector('.nav-links'));
   // Modo de prueba: que nadie lo confunda con la cabina real.
   if (demo && SUPABASE_URL) {
@@ -259,3 +260,37 @@ export function modal({ title, text = '', ok = 'Aceptar', cancel = 'Cancelar', d
 // Íconos declarados en el HTML con data-icon="nombre".
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => hydrateIcons());
 else hydrateIcons();
+
+// ---------- Manual en cada ventana ----------
+// Toda ventana (dialog) trae abajo un enlace a su parte del manual. Qué parte: por el id de la ventana
+// (o su data-manual), y si no, por la página. Las páginas del manual salen de /manual/paginas.json
+// (lo arma docs/manual/armar-pdf.mjs junto con el PDF).
+const MANUAL_DE = {
+  guia: '3. La cabina', settings: 'Sin internet', micTest: 'Escuchar', notaDlg: 'Nota para el siguiente turno', turnoDlg: 'Nota para el siguiente turno',
+  obsDlg: 'Ver lo de OBS', oidoDlg: 'El Oído', ordenDlg: '4. Antes del culto', registroDlg: 'Resumen del culto', resumenDlg: 'Resumen del culto',
+  revisionDlg: 'Revisar el sistema', historialDlg: 'Historial y respaldos', plantillasDlg: '13. Cámaras', fotoDlg: '9. Cantos', novedades: '17. Novedades'
+};
+const MANUAL_PAGINA = { control: '3. La cabina', diseno: '8. Diseño', cantos: '9. Cantos', equipo: '10. Equipo', perfil: '11. Mi perfil', '': '2. Entrar y Salas',
+  index: '2. Entrar y Salas', camaras: '13. Cámaras', oido: 'El Oído', arranque: 'Arranque de un clic' };
+let paginasManual = null;
+const cargarPaginas = () => paginasManual ??= fetch('/manual/paginas.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));
+function paginaDe(tema, paginas) {
+  if (!tema) return 0;
+  const k = Object.keys(paginas).find(h => h.toLowerCase().startsWith(tema.toLowerCase()));
+  return k ? paginas[k] : 0;
+}
+function ponerManual(dlg) {
+  if (dlg.querySelector('.manual-link') || dlg.classList.contains('sin-manual')) return;
+  const tema = MANUAL_DE[dlg.dataset.manual] || MANUAL_DE[dlg.id] || MANUAL_PAGINA[location.pathname.replace(/^\/|\.html$/g, '')] || '';
+  const a = el('a', { class: 'manual-link', href: MANUAL_RUTA + '?v=' + VERSION, target: '_blank', rel: 'noopener', title: 'Abre el manual en esta parte' },
+    icon('texto', { size: 14 }), el('span', { text: 'Ver en el manual' }));
+  cargarPaginas().then(p => { const n = paginaDe(tema, p); if (n) a.href = MANUAL_RUTA + '?v=' + VERSION + '#page=' + n; });
+  const pie = dlg.querySelector('.dialogo-pie');
+  if (pie) pie.prepend(a);
+  else (dlg.querySelector('.dialogo') || dlg).append(el('div', { class: 'manual-pie' }, a));
+}
+if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.showModal.conManual) {
+  const original = HTMLDialogElement.prototype.showModal;
+  HTMLDialogElement.prototype.showModal = function () { try { ponerManual(this); } catch {} return original.apply(this, arguments); };
+  HTMLDialogElement.prototype.showModal.conManual = true;
+}

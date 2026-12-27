@@ -105,17 +105,11 @@ export function rememberTeam(id) { try { localStorage.setItem(TEAM_KEY, id); } c
 // Equipo actual de quien está usando la app (o null si todavía no lo invitan).
 export async function currentTeam() { return pickTeam(await myTeams()); }
 
-// ---------- Manual de usuario (PDF en el bucket "manual" de Supabase) ----------
+// ---------- Manual de usuario (PDF) ----------
+// El manual viene dentro de la app (public/manual/): siempre es el de la versión que se está usando,
+// sin subir nada a mano. Se arma con `node docs/manual/armar-pdf.mjs`.
 export const MANUAL_ARCHIVO = 'manual-cabina-en-vivo.pdf';
-export async function manualUrl() {
-  if (demo) throw new Error('En modo de prueba no hay manual: ábrelo desde el sitio con tu cuenta.');
-  const sb = await supa();
-  const bucket = sb.storage.from('manual');
-  // Si el bucket es privado se usa un enlace firmado (dura 1 hora); si es público, el enlace directo.
-  const { data, error } = await bucket.createSignedUrl(MANUAL_ARCHIVO, 3600);
-  if (!error && data?.signedUrl) return data.signedUrl;
-  const pub = bucket.getPublicUrl(MANUAL_ARCHIVO).data.publicUrl;
-  const r = await fetch(pub, { method: 'HEAD' }).catch(() => null);
-  if (r?.ok) return pub;
-  throw new Error('Todavía no está el manual. Súbelo en Supabase → Storage → manual con el nombre ' + MANUAL_ARCHIVO + '.');
+export const MANUAL_RUTA = '/manual/' + MANUAL_ARCHIVO;
+export async function manualUrl(pagina = 0) {
+  return MANUAL_RUTA + (pagina ? '#page=' + pagina : '');
 }

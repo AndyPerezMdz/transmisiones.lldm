@@ -97,6 +97,12 @@ Cada tipo de letrero (cita, himno, coro, tema, ubicación y letrero libre) es in
 - No lleva letrero. Queda en *Lo último que pusiste* y se puede apartar *Para después*.
 - La lógica está en `public/js/mensaje.js`, que tiene pruebas.
 
+### Versión y novedades
+
+- **Número de versión** (`VERSION` en `public/js/version.js`, por ejemplo 1.9.0): sale en el menú ⋯ → *Novedades*, en el pie y la portada del manual.
+- **Novedades** (`public/js/novedades-lista.js`): al entrar después de una actualización, quien ya usaba la app ve una vez qué es lo nuevo, dónde está y un botón *Llévame*. Quien entra por primera vez no la ve. Todas las versiones, en el menú ⋯ → *Novedades* y en el capítulo 17 del manual.
+- **Para publicar una versión**: 1) sube `VERSION`; 2) agrega su entrada ARRIBA en `novedades-lista.js`; 3) si cambió lo que corre en OBS, sube también `VERSION_APP`; 4) `node docs/manual/armar-pdf.mjs` (arma el PDF con la versión y las novedades, lo copia a `public/manual/` y saca `paginas.json`; necesita python3 con pypdf).
+
 ### Estilo del sistema
 
 Cada persona elige en **Mi perfil → Estilo del sistema** cómo se ve la app (te sigue a tus computadoras con las preferencias): **Actual** (como OBS), **Noche y oro**, **Atril** (claro y cálido) y **Consola oscura**. Solo cambia el aspecto (colores, letras, esquinas, sombras); el acomodo es el mismo y los gráficos de la transmisión no cambian. Al elegir uno se pone su tema natural (claro u oscuro), que luego se cambia con el sol/luna.
@@ -171,7 +177,7 @@ Si el receptor (DJI) va a la laptop de la transmisión y la cabina se maneja en 
 - **Celular**: la cabina queda como control remoto (vista chica junto al título, barra de abajo, Escuchar plegado con el número de sugerencias). En teléfonos se ofrece el Oído en una laptop en vez de la voz del celular, con opción de forzarla.
 - **Modo Completo**: después de 3 días de uso real en modo Sencillo, se ofrece una vez pasarse a Completo; si dicen que no, queda en el menú ⋯.
 - **Modo práctica** (`/control?sala=…&practica=1`, o desde Salas y Ajustes): la cabina funciona igual pero nada sale a OBS ni a las TVs.
-- **Manual**: el botón *Manual* de la barra abre el PDF del bucket `manual` de Supabase (archivo `manual-cabina-en-vivo.pdf`; se sube desde Storage).
+- **Manual**: viene dentro de la app (`public/manual/manual-cabina-en-vivo.pdf`), así siempre es el de la versión publicada; ya no se sube a Supabase. Cada ventana (`dialog`) trae abajo **Ver en el manual**, que abre el PDF en la página de su sección (`#page=N`, con el mapa `public/manual/paginas.json`). Qué sección le toca a cada ventana: `MANUAL_DE` en `js/ui.js` (por id o `data-manual`) y, si no, la de la página.
 - **Teclado**: no hay atajos de letras (escribir fuera de un campo ponía cosas al aire); lo que se teclee fuera de un campo va al buscador. Quedan las flechas y `AvPág`/`RePág` (control de presentaciones) y `F13`–`F16` para Stream Deck (siguiente, anterior, quitar, ocultar).
 - **Letreros en escalera**: si dos letreros al aire se enciman, el que salió después se recorre hacia abajo (o hacia arriba si ya no cabe).
 

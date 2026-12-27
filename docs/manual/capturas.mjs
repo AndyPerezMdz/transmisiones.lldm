@@ -13,7 +13,7 @@ const quitarDemo = p => p.evaluate(() => document.querySelector('.aviso-demo')?.
 
 const b = await chromium.launch();
 const ctx = await b.newContext({ viewport: { width: 1366, height: 720 }, deviceScaleFactor: 1.5 });
-await ctx.addInitScript(() => { localStorage.setItem('cabina-guia-vista', '1'); localStorage.setItem('tema', 'oscuro'); localStorage.setItem('cabina-historial-plegado', '1'); localStorage.setItem('cabina-modo-elegido', '1'); if (!localStorage.getItem('cabina-experto')) localStorage.setItem('cabina-experto', '{"on":true}'); });
+await ctx.addInitScript(() => { localStorage.setItem('cabina-guia-vista', '1'); localStorage.setItem('tema', 'oscuro'); localStorage.setItem('cabina-historial-plegado', '1'); localStorage.setItem('cabina-modo-elegido', '1'); localStorage.setItem('cabina-novedades-vista', '9.9.9'); if (!localStorage.getItem('cabina-experto')) localStorage.setItem('cabina-experto', '{"on":true}'); });
 
 // Salas
 const p = await ctx.newPage();

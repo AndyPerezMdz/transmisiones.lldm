@@ -52,6 +52,10 @@
   .foto-info { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
   .foto-info b { color: var(--titulo); font: 400 18px var(--display); }
   .foto-aviso { color: var(--titulo); }
+  .foto-otros { display: flex; flex-direction: column; gap: 6px; }
+  .foto-otros .chip-btn { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--borde-fuerte); background: var(--campo); color: var(--tinta); font: inherit; font-size: 13px; cursor: pointer; }
+  .foto-otros .chip-btn:hover { border-color: var(--oro); }
+  .foto-otros .chip-btn.activo { background: var(--oro); border-color: var(--oro); color: var(--boton-oro-texto); }
   .foto-opciones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .foto-opcion { cursor: pointer; text-align: left; font: inherit; color: inherit; }
   .foto-paso { display: flex; flex-direction: column; gap: 12px; }
@@ -143,6 +147,7 @@
             <b id="fotoTitulo">Leyendo la foto…</b>
             <span class="chico" id="fotoEstado"></span>
             <span class="chico foto-aviso" id="fotoAviso" hidden></span>
+            <div class="foto-otros" id="fotoOtros" hidden><span class="chico">En la foto hay más de un himno. ¿Cuál pasamos al editor?</span><div class="fila envuelve" id="fotoOtrosBtns"></div></div>
             <div class="fila envuelve"><button type="button" class="btn btn-mini" id="fotoDescartar">Cerrar la foto</button></div>
           </div>
         </div>

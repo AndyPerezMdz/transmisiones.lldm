@@ -2,6 +2,10 @@
 // Para cada versión nueva: súbela en js/version.js (VERSION) y agrega aquí su entrada.
 // donde: en qué parte de la app está; ir: a qué página lleva el botón (se le agrega la sala abierta).
 export const NOVEDADES = [
+  { version: '1.12.0', fecha: '2026-12-27', titulo: 'Leer cantos de una foto, mejor', items: [
+    { icono: 'coro', titulo: 'Entiende el himnario', texto: 'Separa las estrofas por el número suelto, reconoce CORO arriba del coro y quita la cita bíblica y el pie de página. Si en la página vienen dos o tres himnos, escoges cuál pasar al editor.', donde: 'Cantos → Leer de una foto', ir: '/cantos' },
+    { icono: 'texto', titulo: 'Partituras más limpias', texto: 'Junta las sílabas sueltas ("Cier ta men te" → "Ciertamente"), separa palabras pegadas ("deDios"), quita autores y créditos, y lee cada hoja de dos formas para quedarse con la mejor.', donde: 'Cantos → Leer de una foto', ir: '/cantos' }
+  ] },
   { version: '1.11.0', fecha: '2026-12-27', titulo: 'Transmisión más tranquila', items: [
     { icono: 'tv', titulo: 'Transmisión rediseñada', texto: 'El en vivo al frente (estado, calidad de la señal y botones grandes) y la preparación como lista de pendientes con palomitas.', donde: 'Cabina → menú ⋯ → Transmisión de YouTube', ir: '/transmision' },
     { icono: 'aviso', titulo: 'EN VIVO en la cabina', texto: 'Junto al semáforo sale EN VIVO con el tiempo (o “YouTube: llega la señal”) mientras alguien tenga abierta la página de Transmisión.', donde: 'Cabina, arriba', ir: '/control' },

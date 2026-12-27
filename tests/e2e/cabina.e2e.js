@@ -243,6 +243,34 @@ test('cantos: se juntan varias hojas de partitura, se reordenan y se quitan', as
   await ctx.close();
 });
 
+test('cantos: la foto del himnario con dos himnos deja escoger cuál pasar al editor', async () => {
+  const { ctx, abrir, errores } = await nuevo();
+  // El lector de verdad (OCR) es lento y baja cosas de internet: aquí se finge lo que leyó.
+  await ctx.route(/\/js\/foto-canto\.js/, r => r.fulfill({ contentType: 'text/javascript', body: `
+    export const MAX_HOJAS = { coro: 30, himno: 2 };
+    export async function leerFotos() { return {
+      numero: 142, titulo: 'Démosle gracias', secciones: [{ tipo: 'estrofa', lineas: ['Démosle gracias a Jehová'] }],
+      otros: [{ numero: 143, titulo: '¿De pesar estás rodeado?', secciones: [{ tipo: 'coro', lineas: ['//Sigue orando//'] }] }] }; }` }));
+  const p = await abrir('/cantos?demo');
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+  await p.click('#btnFoto');
+  await p.click('#fotoDlg .foto-opcion[data-tipo="himno"]');
+  await p.setInputFiles('#fotoInput', [{ name: 'a.png', mimeType: 'image/png', buffer: png }]);
+  await p.click('#fotoLeer');
+  await p.waitForSelector('#fotoOtros:not([hidden])');
+  const form = p.locator('#fotoPanel').locator('xpath=ancestor::form');
+  assert.equal(await form.locator('[name=number]').inputValue(), '142');
+  assert.match(await form.locator('[name=lyrics]').inputValue(), /Démosle gracias a Jehová/);
+  assert.equal(await p.locator('#fotoOtrosBtns .chip-btn').count(), 2);
+  await p.click('#fotoOtrosBtns .chip-btn:nth-child(2)');
+  assert.equal(await form.locator('[name=number]').inputValue(), '143');
+  assert.equal(await form.locator('[name=title]').inputValue(), '¿De pesar estás rodeado?');
+  assert.match(await form.locator('[name=lyrics]').inputValue(), /\[Coro\]\n\/\/Sigue orando/);
+  assert.ok(await p.locator('#fotoOtrosBtns .chip-btn:nth-child(2).activo').count());
+  assert.deepEqual(errores, []);
+  await ctx.close();
+});
+
 test('mensaje en pantalla completa: formato de WhatsApp, partes y ocultar', async () => {
   const { ctx, abrir, errores } = await nuevo();
   const ov = await abrir('/overlay?sala=demo&demo');

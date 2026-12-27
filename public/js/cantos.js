@@ -181,15 +181,20 @@ $('fotoLeer').onclick = async () => {
   try {
     const res = await leerFotos({ files, tipo, onEstado: estado });
     if (foto !== mio) return; // ya la cerraron
-    if (!current) {
-      form.kind.value = kind;
-      if (res.numero) form.number.value = res.numero;
-      if (res.titulo) form.title.value = res.titulo;
-    } else {
-      if (!form.number.value && res.numero) form.number.value = res.numero;
-      if (!form.title.value && res.titulo) form.title.value = res.titulo;
-    }
-    form.lyrics.value = aTextoEditor(res.secciones);
+    if (!current) form.kind.value = kind;
+    ponerLeido(res, !current);
+    // En una página del himnario suelen venir varios himnos: se puede escoger cuál pasar al editor.
+    const todos = [res, ...(res.otros || [])].filter(c => c.secciones?.length);
+    $('fotoOtros').hidden = todos.length < 2;
+    $('fotoOtrosBtns').replaceChildren(...(todos.length < 2 ? [] : todos.map((c, i) => {
+      const b = el('button'); b.type = 'button'; b.className = 'chip-btn' + (i ? '' : ' activo');
+      b.textContent = (c.numero ? c.numero + ' · ' : '') + (c.titulo || 'Sin título');
+      b.onclick = () => {
+        $('fotoOtrosBtns').querySelectorAll('.chip-btn').forEach(x => x.classList.toggle('activo', x === b));
+        ponerLeido(c, !current); form.lyrics.focus();
+      };
+      return b;
+    })));
     $('fotoTitulo').textContent = 'Revisa la letra y corrige lo que haga falta';
     estado('Compárala con las fotos (tócalas para verlas grandes) y luego presiona Guardar canto.');
     if (tipo === 'coro') { $('fotoAviso').hidden = false; $('fotoAviso').textContent = 'En partituras el lector se equivoca más: revisa sobre todo que las estrofas no se hayan mezclado y los cambios de hoja.'; }
@@ -201,6 +206,14 @@ $('fotoLeer').onclick = async () => {
     estado(err.message);
   }
 };
+
+// Pasa al formulario lo leído. Al editar un canto que ya existe no se pisan número ni título que ya tenga.
+function ponerLeido(c, pisar) {
+  if (c.numero && (pisar || !form.number.value)) form.number.value = c.numero;
+  if (c.titulo && (pisar || !form.title.value)) form.title.value = c.titulo;
+  form.lyrics.value = aTextoEditor(c.secciones);
+  form.lyrics.dispatchEvent(new Event('input')); // que se actualice la vista de las TVs
+}
 
 // ---------- Bienvenida: equipo sin cantos ----------
 function showWelcome() { $('bienvenida').hidden = songs.length > 0; }

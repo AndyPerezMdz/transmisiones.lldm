@@ -159,8 +159,9 @@ export function mountNav(active, { roomName = '' } = {}) {
   const help = el('button', { type: 'button', class: 'nav-boton', id: 'navAyuda', title: 'Cómo se usa', 'aria-label': 'Cómo se usa' }, icon('ayuda', { size: 18 }));
   const manual = el('button', { type: 'button', class: 'nav-boton', title: 'Manual de usuario (PDF)', 'aria-label': 'Manual de usuario' }, icon('texto', { size: 17 }), el('span', { class: 'nav-manual', text: 'Manual' }));
   manual.onclick = () => { window.open(MANUAL_RUTA + '?v=' + VERSION, '_blank', 'noopener'); };
-  const novedades = el('button', { type: 'button', class: 'nav-boton nav-novedades', title: 'Novedades', 'aria-label': 'Novedades' },
-    icon('aviso', { size: 17 }), el('span', { text: 'Novedades' }), el('small', { class: 'nav-version', text: 'v' + VERSION }));
+  // Sin title: en el menú, el title se pinta como texto y saldría dos veces.
+  const novedades = el('button', { type: 'button', class: 'nav-boton nav-novedades', 'aria-label': 'Novedades' },
+    icon('aviso', { size: 17 }), el('span', { text: 'Novedades' }));
   novedades.onclick = () => mostrarNovedades({ todas: true });
   help.hidden = true;
   // Mi perfil: la inicial (o la foto) de quien tiene la sesión abierta.

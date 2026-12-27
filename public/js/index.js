@@ -2,6 +2,8 @@
 import { PIEZAS_OBS } from './render.js';
 import { demo, supa, qs, acceptInvites, myTeams, pickTeam, rememberTeam } from './db.js';
 import { $, el, toast, mountNav, themeButton, withDemo, absolute, modal } from './ui.js';
+import { VERSION } from './version.js';
+import { mostrarNovedades } from './novedades.js';
 import { textoRegistro, descargarTexto, resumenRegistro, imprimirResumen } from './registro.js';
 
 function copyBox(url) {
@@ -311,3 +313,7 @@ async function showNoTeam(sb) {
     e.target.reset(); toast('Sala creada', 'ok'); showHome(sb);
   });
 })();
+
+// La versión, arriba a la derecha de Salas (clic: las novedades).
+$('versionApp').textContent = 'Versión ' + VERSION;
+$('versionApp').onclick = () => mostrarNovedades({ todas: true });

@@ -99,7 +99,7 @@ Cada tipo de letrero (cita, himno, coro, tema, ubicación y letrero libre) es in
 
 ### Versión y novedades
 
-- **Número de versión** (`VERSION` en `public/js/version.js`, por ejemplo 1.9.0): sale en el menú ⋯ → *Novedades*, en el pie y la portada del manual.
+- **Número de versión** (`VERSION` en `public/js/version.js`, por ejemplo 1.9.0): sale arriba a la derecha en Salas (clic: las novedades), en el pie y la portada del manual.
 - **Novedades** (`public/js/novedades-lista.js`): al entrar después de una actualización, quien ya usaba la app ve una vez qué es lo nuevo, dónde está y un botón *Llévame*. Quien entra por primera vez no la ve. Todas las versiones, en el menú ⋯ → *Novedades* y en el capítulo 17 del manual.
 - **Para publicar una versión**: 1) sube `VERSION`; 2) agrega su entrada ARRIBA en `novedades-lista.js`; 3) si cambió lo que corre en OBS, sube también `VERSION_APP`; 4) `node docs/manual/armar-pdf.mjs` (arma el PDF con la versión y las novedades, lo copia a `public/manual/` y saca `paginas.json`; necesita python3 con pypdf).
 

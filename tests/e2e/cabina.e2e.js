@@ -838,9 +838,10 @@ test('novedades: quien ya usaba la app ve lo nuevo una vez; cada ventana enlaza 
   await p.waitForFunction(v => localStorage.getItem('cabina-novedades-vista') === v, VERSION);
   await p.reload(); await p.waitForTimeout(3500);
   assert.equal(await p.locator('dialog.novedades[open]').count(), 0, 'no vuelve a salir');
-  // Desde el menú: todas, con el número de versión.
+  // La versión, arriba a la derecha de Salas; en el menú solo dice "Novedades" (una vez).
+  assert.equal(await p.textContent('#versionApp'), 'Versión ' + VERSION);
   await p.click('.nav-menu .menu-boton');
-  assert.match(await p.textContent('.nav-novedades'), new RegExp('v' + VERSION.replace(/\./g, '\\.')));
+  assert.equal((await p.innerText('.nav-novedades')).trim(), 'Novedades');
   await p.click('.nav-novedades');
   assert.match(await p.textContent('dialog.novedades[open]'), /Modo Sencillo y modo Completo/);
   // Una ventana de la cabina lleva a su sección del manual (y el PDF viene dentro de la app).

@@ -186,6 +186,21 @@ $('borrar').onclick = async () => {
   todo(); changed();
 };
 
+// La prueba se queda en la transmisión (con su marco y fondo) hasta que alguien elija un acomodo en la cabina,
+// o se quita aquí.
+function pintaQuitarPrueba(design) { $('quitarPrueba').hidden = !normalizar(design?.camaras).prueba?.acomodo; }
+$('quitarPrueba').onclick = async () => {
+  try {
+    const fresco = (await loadRoom(room))?.design || {};
+    const c = normalizar(fresco.camaras); c.prueba = null;
+    await saveDesign(room, { ...fresco, camaras: c });
+    disenoGuardado = { ...fresco, camaras: c };
+    pintaQuitarPrueba(disenoGuardado);
+    $('probarMsg').textContent = 'Listo: se quitó la prueba. En la transmisión queda el acomodo que esté elegido en la cabina (o ninguno).';
+  } catch (err) { toast('No se pudo quitar: ' + err.message); }
+};
+loadRoom(room).then(r => pintaQuitarPrueba(r?.design)).catch(() => {});
+
 // Probar en OBS: se guarda solo la prueba (con las cámaras de esta página) y la fuente "Cámaras" acomoda OBS.
 $('probar').onclick = async () => {
   const msg = $('probarMsg');
@@ -196,7 +211,8 @@ $('probar').onclick = async () => {
     camGuardado.prueba = { at: Date.now(), acomodo: clone(ac()), fuentes: clone(cam.fuentes) };
     await saveDesign(room, { ...fresco, camaras: camGuardado });
     disenoGuardado = { ...fresco, camaras: camGuardado };
-    msg.textContent = 'Listo: OBS debe estar acomodándose. Si no se mueve nada, revisa Conexión y guía.';
+    pintaQuitarPrueba(disenoGuardado);
+    msg.textContent = 'Listo: OBS debe estar acomodándose. La prueba (con su marco) se queda en la transmisión hasta que elijas un acomodo en la cabina o presiones “Quitar la prueba”.';
     if (!demo) setTimeout(async () => {
       try {
         const e = await pregunta('estado');

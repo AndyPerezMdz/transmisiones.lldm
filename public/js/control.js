@@ -1831,22 +1831,31 @@ function pintaCamaras() {
   fila.hidden = !camCfg.acomodos.length;
   $('camAjustar').href = withDemo('/camaras', { sala: room });
   const act = state.camaras?.acomodo;
-  const firma = JSON.stringify([camCfg.acomodos.map(a => [a.id, a.nombre]), act, fuentesCam]);
+  // La prueba de Diseño → Cámaras manda mientras nadie elija un acomodo aquí después de ella.
+  const p = camCfg.prueba, enPrueba = !!(p?.acomodo && (!state.camaras?.at || (p.at || 0) > state.camaras.at));
+  fila.hidden = !camCfg.acomodos.length && !enPrueba;
+  const firma = JSON.stringify([camCfg.acomodos.map(a => [a.id, a.nombre]), act, fuentesCam, enPrueba]);
   if (fila.dataset.firma === firma) return;
   fila.dataset.firma = firma;
   fila.classList.toggle('sin-obs', !fuentesCam && !practica && !demo);
   fila.title = !fuentesCam && !practica && !demo ? 'La fuente “Cámaras” no está abierta en OBS: el marco y el fondo cambian, pero las cámaras no se mueven solas.' : '';
-  $('camBotones').replaceChildren(...camCfg.acomodos.map(a => {
+  const boton = (texto, activo, onclick, title = '') => {
     const b = document.createElement('button');
-    b.type = 'button'; b.setAttribute('role', 'radio'); b.textContent = a.nombre; b.dataset.acomodo = a.id;
-    b.setAttribute('aria-checked', String(a.id === act));
-    b.onclick = () => ponerAcomodo(a);
+    b.type = 'button'; b.setAttribute('role', 'radio'); b.textContent = texto; b.title = title;
+    b.setAttribute('aria-checked', String(activo));
+    b.onclick = onclick;
     return b;
-  }));
+  };
+  $('camBotones').replaceChildren(
+    // Sin acomodo: quita el marco y el fondo de la transmisión; las cámaras se quedan donde están.
+    boton('Sin marco', !enPrueba && !act, () => ponerAcomodo(null), 'Quita el marco y el fondo de la transmisión. Las cámaras se quedan como están en OBS.'),
+    ...(enPrueba ? [boton('Prueba de Diseño', true, () => {}, 'Es la prueba de Diseño → Cámaras (Probar en OBS). Elige “Sin marco” u otro acomodo para quitarla.')] : []),
+    ...camCfg.acomodos.map(a => { const b = boton(a.nombre, !enPrueba && a.id === act, () => ponerAcomodo(a)); b.dataset.acomodo = a.id; return b; }));
 }
 function ponerAcomodo(a) {
-  state.camaras = { acomodo: a.id, at: Date.now() };
+  state.camaras = { acomodo: a ? a.id : null, at: Date.now() };
   commit();
+  if (!a) toast('Sin marco: se quitó el marco y el fondo de la transmisión. Las cámaras se quedan como están.', 'ok');
 }
 addEventListener('focus', cargarCamaras);
 setInterval(cargarCamaras, 30000);

@@ -582,10 +582,11 @@ test('cámaras: se arma un acomodo, la cabina lo elige y OBS acomoda las cámara
 
     // La cabina tiene su botón; al elegirlo, OBS mueve y prende las cámaras
     const cab = await abrir(sala());
-    await cab.waitForSelector('#camFila:not([hidden]) #camBotones button');
-    await cab.click('#camBotones button');
+    await cab.waitForSelector('#camFila:not([hidden]) #camBotones [data-acomodo]');
+    assert.equal(await cab.getAttribute('#camBotones button:has-text("Sin marco")', 'aria-checked'), 'true', 'sin elegir nada: sin marco');
+    await cab.click('#camBotones [data-acomodo]');
     const it = n => obs.items.find(i => i.sourceName === n);
-    await cab.waitForFunction(() => document.querySelector('#camBotones button').getAttribute('aria-checked') === 'true');
+    await cab.waitForFunction(() => document.querySelector('#camBotones [data-acomodo]').getAttribute('aria-checked') === 'true');
     // En la página de Cámaras, cada caja enseña su cámara de verdad (la imagen que manda OBS)
     await ed.click('#menuCam >> text=Lado a lado con marco');
     await ed.waitForFunction(() => document.querySelectorAll('.cam-ejemplo.en-vivo').length === 2, null, { timeout: 8000 });
@@ -609,6 +610,15 @@ test('cámaras: se arma un acomodo, la cabina lo elige y OBS acomoda las cámara
     for (let i = 0; i < 40 && (it('Iriun 2').sceneItemEnabled || it('Iriun 1').t.boundsWidth !== 1920); i++) await ed.waitForTimeout(100);
     assert.equal(it('Iriun 2').sceneItemEnabled, false, 'la que no está en el acomodo se apaga');
     assert.deepEqual([it('Iriun 1').t.boundsWidth, it('Iriun 1').t.cropLeft, it('Iriun 1').t.cropRight], [1920, 320, 320]);
+    // La prueba se queda en la transmisión: la cabina lo dice, y con "Sin marco" se quita el marco (sin mover cámaras).
+    await cab.waitForFunction(() => [...document.querySelectorAll('#camBotones button')].some(b => b.textContent === 'Prueba de Diseño' && b.getAttribute('aria-checked') === 'true'), null, { timeout: 8000 });
+    assert.equal(await ed.isVisible('#quitarPrueba'), true);
+    const antes = JSON.stringify(it('Iriun 1').t);
+    await cab.click('#camBotones button:has-text("Sin marco")');
+    await graficos.waitForFunction(() => !document.querySelector('.cam-marco .cam-linea'), null, { timeout: 8000 });
+    await cab.waitForTimeout(800);
+    assert.equal(JSON.stringify(it('Iriun 1').t), antes, 'Sin marco no mueve las cámaras');
+    assert.equal(await cab.locator('#camBotones button:has-text("Prueba de Diseño")').count(), 0);
 
     // Copiar de como está en OBS
     await ed.click('#leerObs');
@@ -659,7 +669,7 @@ test('cámaras paso a paso: conectar, elegir cámaras y acomodos, guardar, y la 
     await ed.waitForSelector('#pasoCuerpo .paso-caja:not([hidden]) >> text=Ir a la cabina');
     const cab = await abrir(sala());
     await cab.waitForSelector('#camFila:not([hidden])');
-    assert.deepEqual(await cab.$$eval('#camBotones button', bs => bs.map(b => b.textContent)), ['Lado a lado con marco', 'Una cámara']);
+    assert.deepEqual(await cab.$$eval('#camBotones button', bs => bs.map(b => b.textContent)), ['Sin marco', 'Lado a lado con marco', 'Una cámara']);
     await cab.click('#camBotones button:has-text("Una cámara")');
     const it = n => obs.items.find(i => i.sourceName === n);
     for (let i = 0; i < 40 && it('Iriun 1').t.boundsWidth !== 1920; i++) await cab.waitForTimeout(100);

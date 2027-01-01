@@ -24,10 +24,14 @@ import { roomId, qs } from '/js/db.js';
 import { anunciar } from '/js/presencia.js';
 import { VERSION_APP } from '/js/version.js';
 import { createScreen, applyScreenDesign, fitStage } from '/js/render.js';
+import { crearCapaVideo } from '/js/video-aire.js';
 
 const stage = document.getElementById('stage');
 fitStage(stage);
 const screen = createScreen(stage);
+// Video de YouTube (Cabina → Video), encima de la letra. Sin sonido: el sonido sale por OBS o la consola
+// (con &sonido=1 en el enlace, esta TV también lo reproduce con sonido).
+const video = crearCapaVideo(stage, { arriba: true, silencio: !qs.has('sonido') });
 const embedded = window.self !== window.top;
 const aviso = document.getElementById('aviso');
 if (embedded) aviso.remove();
@@ -42,7 +46,7 @@ const quienSoy = Math.random().toString(36).slice(2, 10);
 const eco = () => ({ de: quienSoy, tipo: 'letra', version: VERSION_APP, rev });
 // Avisa que está abierta (en OBS o en una TV), para el semáforo y la revisión del sistema.
 if (!embedded) anunciar(roomId(), { tipo: 'letra' }, eco);
-subscribe(roomId(), state => { rev = state.rev || rev; screen.render(state); }, design => { applyScreenDesign(stage, design.screen); screen.refit(); },
+subscribe(roomId(), state => { rev = state.rev || rev; screen.render(state); video.pintar(state.video); }, design => { applyScreenDesign(stage, design.screen); screen.refit(); },
   { obsLocal: { clave: qs.get('clave') || '', puerto: Number(qs.get('puerto')) || 0, eco } });
 screen.render({ item: null, index: 0, blank: false, theme: '' });
 </script>

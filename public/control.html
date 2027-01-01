@@ -188,6 +188,7 @@
         <button type="button" class="tab" data-tab="expositor" role="tab" title="Nombre y cargo de quien sea: el expositor o cualquier otra persona">Nombre <i class="tab-on" id="tabSpOn"></i></button>
         <button type="button" class="tab" data-tab="aviso" role="tab" title="Letrero libre" data-completo>Libre <i class="tab-on" id="tabAvOn"></i></button>
         <button type="button" class="tab" data-tab="mensaje" role="tab" data-completo>Mensaje <i class="tab-on" id="tabMsgOn"></i></button>
+        <button type="button" class="tab" data-tab="video" role="tab" title="Un video de YouTube en pantalla completa">Video <i class="tab-on" id="tabVidOn" hidden></i></button>
       </header>
       <div class="col-cuerpo tab-panel" data-panel="buscar" id="searchPanel">
         <input class="campo buscar" id="search" type="search" autocomplete="off" spellcheck="false" placeholder="Cita, número de himno o un pedazo de letra">
@@ -258,6 +259,31 @@
             <button class="btn btn-mini" id="msgLimpiar" type="button">Limpiar</button>
           </div>
         </form>
+      </div>
+      <div class="col-cuerpo tab-panel" data-panel="video" hidden>
+        <p class="ayuda">Un video de YouTube en <b>pantalla completa</b> (tapa la cámara) en OBS y en las TVs. Pega el enlace o el código para insertar (<i>Compartir → Insertar</i> en YouTube). Puede empezar ahora o solo a una hora.</p>
+        <form class="expositor" id="vidForm" autocomplete="off">
+          <textarea class="campo vid-enlace" id="vidEnlace" rows="3" placeholder="https://www.youtube.com/watch?v=…  o el código &lt;iframe …&gt;"></textarea>
+          <input class="campo" id="vidTitulo" maxlength="120" placeholder="Título (opcional), ej. Mensaje especial">
+          <div class="fila envuelve vid-cuando">
+            <span class="chico">Empieza</span>
+            <div class="vid-opciones" id="vidCuando" role="radiogroup" aria-label="Cuándo empieza">
+              <button type="button" role="radio" aria-checked="true" data-cuando="ahora">Ahora</button>
+              <button type="button" role="radio" aria-checked="false" data-cuando="hora">A una hora</button>
+            </div>
+            <input class="campo vid-hora" id="vidHora" type="time" hidden aria-label="Hora a la que empieza">
+          </div>
+          <span class="chico" id="vidInfo"></span>
+          <div class="fila envuelve">
+            <button class="btn btn-oro" id="btnVideo" type="submit" data-icon="play" data-icon-size="15" disabled>Poner video</button>
+            <button class="btn btn-mini" id="vidLimpiar" type="button">Limpiar</button>
+          </div>
+        </form>
+        <div class="vid-aire" id="vidAire" hidden>
+          <span class="chico" id="vidAireTxt"></span>
+          <button class="btn btn-sec" id="vidQuitar" type="button" data-icon="cerrar" data-icon-size="14">Quitar video</button>
+        </div>
+        <p class="chico">El sonido sale por OBS (en la fuente de Gráficos, marca <b>Controlar audio mediante OBS</b>). Las TVs lo ponen sin sonido. Si alguna pantalla se recarga a la mitad, sigue donde iba.</p>
       </div>
     </section>
   </div>

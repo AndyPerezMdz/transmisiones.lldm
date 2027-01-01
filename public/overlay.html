@@ -28,6 +28,7 @@ import { crearCapa, normalizar, acomodoActivo } from '/js/camaras.js';
 import { crearControlObs, VERSION_CAMARAS } from '/js/camaras-obs.js';
 import { atender } from '/js/obs-puente.js';
 import { recordarClaveLocal } from '/js/obs-directo.js';
+import { crearCapaVideo } from '/js/video-aire.js';
 
 if (qs.has('preview')) document.body.classList.add(qs.get('preview') === 'cam' ? 'camara' : 'preview');
 const stage = document.getElementById('stage');
@@ -37,7 +38,7 @@ fitStage(stage, document.documentElement, { center: qs.get('preview') === 'cam' 
 //   ?capa=camaras   → el fondo del acomodo (debajo de las cámaras) y quien mueve las cámaras en OBS
 //   ?guia=1         → guía de encuadre: dónde va cada cámara, margen seguro y dónde salen los letreros
 // ?solo=himno (o varios: ?solo=lectura,tema) muestra solo esas piezas, para tener una fuente
-// de OBS por letrero. Piezas: los tipos de letrero, "expositor", "logos" y "marco". Sin ?solo sale todo.
+// de OBS por letrero. Piezas: los tipos de letrero, "expositor", "logos", "marco", "mensaje" y "video". Sin ?solo sale todo.
 const modoCam = qs.get('capa') === 'camaras', modoGuia = qs.has('guia');
 if (modoGuia) document.body.classList.add('guia');
 const solo = qs.get('solo') ? new Set(qs.get('solo').split(',').map(s => s.trim())) : null;
@@ -51,6 +52,8 @@ const speaker = quiero('expositor') ? createBanner(stage, { kind: 'speaker' }) :
 const capa = quiero('mensaje') && !modoGuia ? Object.assign(document.createElement('div'), { className: 'tv capa-mensaje' }) : null;
 const pantalla = capa ? createScreen(capa) : null;
 if (capa) stage.prepend(capa);
+// Video de YouTube (Cabina → Video): tapa la cámara; los logos siguen encima. En las vistas previas, sin sonido.
+const video = quiero('video') && !modoGuia ? crearCapaVideo(stage, { silencio: qs.has('preview') || qs.has('previo') || qs.has('practica') }) : null;
 // Cámaras: el marco va encima de las cámaras pero debajo de todo lo demás; el fondo, en su propia fuente.
 const capaCam = modoCam ? crearCapa(stage, 'fondo') : modoGuia ? crearCapa(stage, 'guia') : quiero('marco') ? crearCapa(stage, 'marco') : null;
 if (capaCam) stage.prepend(capaCam.capa);
@@ -100,6 +103,7 @@ function show(state) {
   if (speaker) pinta('speaker', speaker, state.speaker);
   mensaje(state);
   subtitulos(state);
+  video?.pintar(state.video);
   reacomodar();
   setTimeout(reacomodar, 1200); // por si cambió el texto tras la animación de salida/entrada
 }

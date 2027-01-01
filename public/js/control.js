@@ -21,6 +21,7 @@ import { confirmarTema, mostrarTema, oirPuntos, pintaTema, preguntarPunto } from
 import { pintaSemaforo, vig } from './cabina/salud.js';
 import { palomear, pintaOrden, pintaPrevio, ponerLoQueSigue } from './cabina/orden.js';
 import { cargarCamaras, pintaCamaras } from './cabina/camaras.js';
+import { pintaVideo, quitarVideo, textoVideo } from './cabina/video.js';
 
 // Lo que las partes de la cabina (cabina/*.js) usan de aquí: se lee cuando se usa (getters), no al importar.
 conectar({
@@ -179,7 +180,7 @@ const actions = {
   },
   next() { if (state.item) actions.go(state.index + 1); },
   prev() { if (state.item) actions.go(state.index - 1); },
-  clear() { state.item = null; state.index = 0; state.blank = false; hideLetreros(); commit(); },
+  clear() { state.item = null; state.index = 0; state.blank = false; state.video = null; hideLetreros(); commit(); },
   blank() { state.blank = !state.blank; commit(); },
   // Muestra u oculta el letrero de lo que está en pantalla (o del tema si no hay nada).
   banner() {
@@ -220,7 +221,7 @@ function render() {
   $('btnPrev').disabled = !item || state.index === 0;
   $('mPrev').disabled = !item || state.index === 0;
   $('mNext').disabled = !item || state.index >= item.slides.length - 1;
-  $('mClear').disabled = !item && !LT_TIPOS.some(ltOn);
+  $('mClear').disabled = !item && !LT_TIPOS.some(ltOn) && !state.video;
   $('btnNext').disabled = !item || state.index >= item.slides.length - 1;
   $('btnBlank').disabled = !item;
   $('btnBlank').textContent = state.blank ? 'Mostrar' : 'Ocultar';
@@ -234,7 +235,14 @@ function render() {
   // Letreros al aire: uno por tipo, cada uno se quita con su ✕.
   const act = $('letrerosActivos'); act.replaceChildren();
   const on = LT_TIPOS.filter(ltOn);
-  if (!on.length) act.append(el('span', 'letrero-estado', state.settings.showBanner ? 'Ninguno al aire' : 'Apagados en Ajustes'));
+  if (state.video) {
+    const chip = el('span', 'chip chip-nombre chip-aire');
+    chip.append(el('span', 'usar', 'Video: ' + textoVideo()));
+    const del = el('button', 'quitar'); del.append(icon('cerrar', { size: 14 })); del.type = 'button'; del.title = 'Quitar el video'; del.setAttribute('aria-label', 'Quitar el video');
+    del.onclick = quitarVideo;
+    chip.append(del); act.append(chip);
+  }
+  if (!on.length && !state.video) act.append(el('span', 'letrero-estado', state.settings.showBanner ? 'Ninguno al aire' : 'Apagados en Ajustes'));
   for (const t of on) {
     const o = state.letreros[t];
     const chip = el('span', 'chip chip-nombre chip-aire');
@@ -252,6 +260,7 @@ function render() {
   $('tabSpOn').hidden = !state.speaker.visible;
   $('tabAvOn').hidden = !ltOn('aviso');
   $('tabMsgOn').hidden = state.item?.kind !== 'mensaje' || state.blank;
+  pintaVideo();
   const sp = state.speaker;
   $('btnSpeaker').textContent = sp.visible ? 'Ocultar nombre' : 'Mostrar nombre';
   $('btnSpeaker').className = 'btn ' + (sp.visible ? 'btn-sec activo' : 'btn-oro');

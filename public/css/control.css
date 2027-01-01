@@ -681,3 +681,15 @@ body.solo-ver :is(.orden-pasos, #ordenEditar, #sigueFila .btn, #previoPoner) { p
 @keyframes latir-yt { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .yt-chip::before { animation: none !important; } }
 @media (max-width: 700px) { .yt-chip { padding: 0 8px; font-size: 10.5px; } }
+
+/* Cabina → Video */
+.vid-enlace { resize: vertical; min-height: 70px; font-size: 13.5px; }
+.vid-cuando { align-items: center; gap: 8px; }
+.vid-hora { width: auto; padding: 6px 10px; }
+.vid-hora[hidden] { display: none; }
+.vid-aire { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: var(--r-chico); background: var(--oro-suave); }
+.vid-aire[hidden] { display: none; }
+.vid-aire .chico { color: var(--titulo); font-weight: 600; }
+.vid-opciones { display: inline-flex; border: 1px solid var(--borde-fuerte); border-radius: 999px; padding: 2px; background: var(--campo); }
+.vid-opciones button { border: 0; background: none; color: var(--suave); font: 500 13px var(--sans); padding: 5px 12px; border-radius: 999px; cursor: pointer; }
+.vid-opciones button[aria-checked="true"] { background: var(--oro); color: var(--boton-oro-texto); }

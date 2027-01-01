@@ -2,6 +2,9 @@
 // Para cada versión nueva: súbela en js/version.js (VERSION) y agrega aquí su entrada.
 // donde: en qué parte de la app está; ir: a qué página lleva el botón (se le agrega la sala abierta).
 export const NOVEDADES = [
+  { version: '1.14.0', fecha: '2026-12-31', titulo: 'Videos de YouTube', items: [
+    { icono: 'play', titulo: 'Video en pantalla completa', texto: 'Pega el enlace o el código para insertar de YouTube y sale en OBS (con sonido) y en las TVs (sin sonido). Puede empezar ahora o quedar listo para una hora; si una pantalla se recarga, sigue donde iba. Hay que darle “Actualizar caché” a las fuentes de OBS una vez.', donde: 'Cabina → pestaña Video', ir: '/control' }
+  ] },
   { version: '1.13.1', fecha: '2026-12-28', titulo: 'Lo que dice, a la vista', items: [
     { icono: 'texto', titulo: 'Lo que dice el expositor', texto: 'En Sugerencias se ve lo que va diciendo, de arriba hacia abajo y con todo el espacio libre. Si subes a leer algo anterior, no te mueve; “Ir a lo último” te regresa.', donde: 'Cabina → Sugerencias', ir: '/control' },
     { icono: 'detener', titulo: 'El contador del culto se detiene', texto: 'Clic en el contador rojo de arriba → Terminar el culto. También se detiene solo si cierran OBS (a los 10 minutos). Si después pones algo, vuelve a contar desde ahí.', donde: 'Cabina, arriba junto a la hora', ir: '/control' },

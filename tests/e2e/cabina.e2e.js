@@ -64,6 +64,47 @@ test('lo que dice el expositor: de arriba hacia abajo, y si subes a leer no te j
   await ctx.close();
 });
 
+test('video de YouTube: con el código de inserción sale en OBS (con sonido) y en las TVs (sin sonido); a una hora espera', async () => {
+  const { ctx, abrir, errores } = await nuevo();
+  // YouTube no se carga de verdad en las pruebas: se contesta una página vacía
+  await ctx.route(/youtube\.com\/embed\//, r => r.fulfill({ contentType: 'text/html', body: '<body style="background:#123">video</body>' }));
+  const ov = await abrir('/overlay?sala=demo&demo');
+  const tv = await abrir('/pantalla?sala=demo&demo');
+  const cab = await abrir(sala());
+  await cab.waitForFunction(() => window.simularVoz);
+  await cab.click('.tab[data-tab="video"]');
+  await cab.fill('#vidEnlace', '<iframe width="834" height="469" src="https://www.youtube.com/embed/_uEc-zIs1Ik" title="[América Central] Mensaje Especial" frameborder="0" allowfullscreen></iframe>');
+  assert.equal(await cab.isDisabled('#btnVideo'), false);
+  await cab.click('#btnVideo');
+  await ov.waitForSelector('.capa-video.on iframe');
+  const srcObs = await ov.getAttribute('.capa-video iframe', 'src');
+  assert.match(srcObs, /embed\/_uEc-zIs1Ik\?autoplay=1/); assert.doesNotMatch(srcObs, /mute=1/);
+  await tv.waitForSelector('.capa-video.on iframe');
+  assert.match(await tv.getAttribute('.capa-video iframe', 'src'), /mute=1/);
+  assert.match(await cab.textContent('#letrerosActivos'), /Video: \[América Central\] Mensaje Especial/);
+  // Quitar todo también quita el video
+  await cab.click('#btnClear');
+  await ov.waitForSelector('.capa-video.on', { state: 'detached' }).catch(() => {});
+  await ov.waitForFunction(() => !document.querySelector('.capa-video.on'));
+  // A una hora: queda listo y no sale todavía
+  await cab.fill('#vidEnlace', 'https://youtu.be/_uEc-zIs1Ik');
+  await cab.click('#vidCuando [data-cuando="hora"]');
+  const en5 = await cab.evaluate(() => { const d = new Date(Date.now() + 5 * 60000); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); });
+  await cab.fill('#vidHora', en5);
+  assert.match(await cab.textContent('#btnVideo'), /Dejarlo listo/);
+  await cab.click('#btnVideo');
+  await cab.waitForFunction(() => /empieza a las/.test(document.querySelector('#vidAireTxt').textContent));
+  await ov.waitForTimeout(1500);
+  assert.equal(await ov.locator('.capa-video.on').count(), 0, 'todavía no es hora');
+  await cab.click('#vidQuitar');
+  await cab.waitForSelector('#vidAire', { state: 'hidden' });
+  // Lo que no es de YouTube no se acepta
+  await cab.fill('#vidEnlace', 'https://evil.com/embed/_uEc-zIs1Ik');
+  assert.equal(await cab.isDisabled('#btnVideo'), true);
+  assert.deepEqual(errores, []);
+  await ctx.close();
+});
+
 test('varios letreros al aire a la vez (tema y letrero libre)', async () => {
   const { ctx, abrir } = await nuevo();
   const ov = await abrir('/overlay?sala=demo&demo');

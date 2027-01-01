@@ -5,7 +5,7 @@ export const hoy = () => new Date().toLocaleDateString('sv'); // AAAA-MM-DD
 export const nuevoRegistro = () => ({ fecha: hoy(), inicio: Date.now(), oido: [], detectados: [], puestos: [], eventos: [] });
 
 const hora = t => new Date(t).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' });
-const NOMBRE = { bible: 'Citas', hymn: 'Himnos', coro: 'Coros', theme: 'Tema', expositor: 'Nombres', aviso: 'Letreros libres', mensaje: 'Mensajes' };
+const NOMBRE = { bible: 'Citas', hymn: 'Himnos', coro: 'Coros', theme: 'Tema', expositor: 'Nombres', aviso: 'Letreros libres', mensaje: 'Mensajes', video: 'Videos' };
 
 export function textoRegistro(r, { sala = '', practica = false } = {}) {
   r = { oido: [], detectados: [], puestos: [], eventos: [], ...r };

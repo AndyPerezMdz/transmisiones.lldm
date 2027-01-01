@@ -10,7 +10,7 @@ import { icon } from './icons.js';
 import { openMeter, METER_TXT } from './voz.js';
 import { PIEZAS_OBS } from './render.js';
 import { armarMensaje, MAX_TEXTO } from './mensaje.js';
-import { obsPushUrl, obsViewUrl } from './obs-vista.js';
+import { obsPushUrl, obsViewUrl, obsVentanaUrl } from './obs-vista.js';
 import { esCompleto, ponerModo } from './modo.js';
 import { createOidoLink } from './oido-link.js';
 import { cab, state, setState, room, practica, DEFAULT_SETTINGS, el, conectar } from './cabina/nucleo.js';
@@ -967,6 +967,15 @@ function setVista(v) {
   $('monitorTag').classList.toggle('vivo', v === 'obs');
 }
 for (const b of document.querySelectorAll('[data-vista]')) b.onclick = () => setVista(b.dataset.vista);
+// Separar: lo que se ve en la vista previa, solo, en una ventana aparte (como el proyector de OBS).
+// Con "OBS en vivo" es la imagen real de OBS; con "Simulada", la simulación.
+$('btnSeparar').onclick = () => {
+  const obs = vistaGuardada() === 'obs' && !practica;
+  const url = obs ? obsVentanaUrl(room) : new URL(withDemo('/overlay', { sala: room, preview: 'cam', practica: practica ? '1' : '' }), location.href).href;
+  const w = window.open(url, 'cabina-video-' + room, 'popup=yes,width=1280,height=720');
+  if (!w) return toast('El navegador bloqueó la ventana. Permite las ventanas emergentes de este sitio e intenta otra vez.');
+  toast(obs ? 'Listo: la imagen de OBS está en otra ventana. En Meet, compártela con Presentar → Una ventana.' : 'Se abrió la simulación. Para la imagen real de OBS, cambia la vista a OBS en vivo y separa otra vez.', 'info');
+};
 $('obsPush').value = obsPushUrl(room);
 $('obsConfig').onclick = () => $('obsDlg').showModal();
 $('obsPushCopiar').onclick = async () => {

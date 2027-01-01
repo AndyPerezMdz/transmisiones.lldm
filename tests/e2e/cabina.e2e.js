@@ -105,6 +105,20 @@ test('video de YouTube: con el código de inserción sale en OBS (con sonido) y 
   await ctx.close();
 });
 
+test('separar el video: abre la vista en otra ventana (la de OBS si está en OBS en vivo)', async () => {
+  const { ctx, abrir, errores } = await nuevo();
+  await ctx.route(/vdo\.ninja/, r => r.fulfill({ contentType: 'text/html', body: '<body>obs</body>' }));
+  const cab = await abrir(sala());
+  await cab.waitForFunction(() => window.simularVoz);
+  let [w] = await Promise.all([cab.waitForEvent('popup'), cab.click('#btnSeparar')]);
+  assert.match(w.url(), /\/overlay\?sala=demo/); await w.close();
+  await cab.click('[data-vista="obs"]');
+  [w] = await Promise.all([cab.waitForEvent('popup'), cab.click('#btnSeparar')]);
+  assert.match(w.url(), /vdo\.ninja\/\?view=cevdemo&cleanoutput$/);
+  assert.deepEqual(errores, []);
+  await ctx.close();
+});
+
 test('varios letreros al aire a la vez (tema y letrero libre)', async () => {
   const { ctx, abrir } = await nuevo();
   const ov = await abrir('/overlay?sala=demo&demo');

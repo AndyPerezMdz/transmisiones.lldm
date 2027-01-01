@@ -2,6 +2,9 @@
 // Para cada versión nueva: súbela en js/version.js (VERSION) y agrega aquí su entrada.
 // donde: en qué parte de la app está; ir: a qué página lleva el botón (se le agrega la sala abierta).
 export const NOVEDADES = [
+  { version: '1.14.1', fecha: '2026-12-31', titulo: 'Separar el video', items: [
+    { icono: 'pantalla', titulo: 'Separar el video en otra ventana', texto: 'El botón junto a “Ver en grande” saca la vista a una ventana aparte, como el proyector de OBS. Con “OBS en vivo” es la imagen real de OBS: sirve para compartirla en Meet o mandarla a otra pantalla (sin sonido).', donde: 'Cabina → vista previa, abajo a la derecha', ir: '/control' }
+  ] },
   { version: '1.14.0', fecha: '2026-12-31', titulo: 'Videos de YouTube', items: [
     { icono: 'play', titulo: 'Video en pantalla completa', texto: 'Pega el enlace o el código para insertar de YouTube y sale en OBS (con sonido) y en las TVs (sin sonido). Puede empezar ahora o quedar listo para una hora; si una pantalla se recarga, sigue donde iba. Hay que darle “Actualizar caché” a las fuentes de OBS una vez.', donde: 'Cabina → pestaña Video', ir: '/control' }
   ] },

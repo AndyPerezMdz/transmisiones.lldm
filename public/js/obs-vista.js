@@ -4,3 +4,5 @@ const streamId = room => 'cev' + String(room).replace(/[^a-z0-9]/gi, '').slice(0
 export const obsPushUrl = room => `https://vdo.ninja/?push=${streamId(room)}&videodevice=obs&audiodevice=0&autostart&quality=2&label=OBS`;
 // Se ve dentro de la cabina, sin controles ni sonido.
 export const obsViewUrl = room => `https://vdo.ninja/?view=${streamId(room)}&cleanoutput&noaudio`;
+// "Separar": la misma imagen de OBS sola en una ventana, para compartirla en Meet o mandarla a otra pantalla.
+export const obsVentanaUrl = room => `https://vdo.ninja/?view=${streamId(room)}&cleanoutput`;

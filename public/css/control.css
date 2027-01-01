@@ -97,6 +97,7 @@ body.practica .col-aire { box-shadow: inset 0 0 0 1px rgb(91 141 239 / .45); }
 .ampliar { position: absolute; right: 10px; bottom: 10px; z-index: 2; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px;
   background: rgb(10 10 12 / .6); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; backdrop-filter: blur(6px); }
 .ampliar:hover { background: rgb(10 10 12 / .85); }
+.ampliar.separar { right: 48px; }
 .pasos-obs { display: flex; flex-direction: column; gap: 12px; padding-left: 20px; margin: 4px 0; }
 .pasos-obs .copiar { margin-top: 8px; }
 
@@ -497,6 +498,7 @@ body.celular:not(.voz-forzada) #micStatus { display: none; }
   .monitor-pie { display: none; }
   .estado { left: 6px; top: 6px; padding: 2px 7px; font-size: 9.5px; }
   .ampliar { right: 6px; bottom: 6px; width: 26px; height: 26px; }
+  .ampliar.separar { right: 38px; }
   .controles #btnPrev, .controles #btnNext, .controles #btnClear { display: none; }
   .tema-fila { flex-wrap: wrap; }
   .tema-fila .modo-tema { order: 3; flex-basis: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); }
